@@ -105,8 +105,8 @@ function frame(row) {
     view.srcdoc = sample;
     if (row.library === "magic-ui") view.className = "magic";
   } else {
-    const url = safeUrl(row.preview.embed || row.preview.url);
-    if (!url || new URL(url).origin === location.origin) return null;
+    const url = safeUrl(row.preview.embed);
+    if (!url || new URL(url).origin !== "https://ui.shadcn.com" || new URL(url).origin === location.origin) return null;
     view.setAttribute("sandbox", "allow-scripts allow-same-origin");
     view.src = url;
   }
@@ -129,8 +129,9 @@ const observer = new IntersectionObserver(
 );
 function stage(row, detail = false) {
   const area = element("div", "stage");
-  const inline = example(row) || safeUrl(row.preview.embed);
-  const url = safeUrl(row.preview.url || row.preview.embed);
+  const embed = safeUrl(row.preview.embed);
+  const inline = example(row) || (embed && new URL(embed).origin === "https://ui.shadcn.com" && new URL(embed).origin !== location.origin);
+  const url = safeUrl(row.preview.url) || embed;
   const lib = registry.libraries.get(row.library);
   const fallback = element("div", "cover");
   const status = element("p", "", inline ? "Interactive preview" :
@@ -155,6 +156,7 @@ function stage(row, detail = false) {
     const view = frame(row);
     if (!view) return;
     status.textContent = "Loading preview…";
+    launch.replaceChildren(icon("panels-top-left"), "Play demo");
     area.setAttribute("aria-busy", "true");
     let timeout;
     const cleanup = () => {
@@ -166,7 +168,8 @@ function stage(row, detail = false) {
       cleanup();
       view.remove();
       status.textContent = "Preview unavailable. Retry or open the publisher demo.";
-      launch.textContent = "Retry demo";
+      launch.replaceChildren(icon("panels-top-left"), "Retry demo");
+      area.releaseFrame = null;
       area.auto = false;
     };
     view.onload = () => {
@@ -184,8 +187,9 @@ function stage(row, detail = false) {
       status.textContent = "Interactive preview";
     };
   };
-  if (detail && inline) queueMicrotask(area.mount);
-  else if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (detail) {
+    if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches) queueMicrotask(area.mount);
+  } else if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     area.auto = true;
     observer.observe(area);
   }
@@ -439,7 +443,9 @@ function showComponent(id) {
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
     active = control;
+    if (view !== preview) preview.releaseFrame?.();
     surface.replaceChildren(view);
+    if (view === preview && !matchMedia("(prefers-reduced-motion: reduce)").matches) preview.mount();
   }
   const show = button(
     "Preview",
@@ -503,7 +509,7 @@ function showComponent(id) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,
-        codeBox(example(row) || frame(row).outerHTML, "Copy demo HTML"),
+        codeBox(example(row) || frame(row)?.outerHTML || "Preview unavailable", "Copy demo HTML"),
       ),
     );
     tabs.append(demo);
@@ -883,6 +889,7 @@ panel.querySelector(".close").addEventListener("click", () => panel.close());
 panel.addEventListener("close", () => {
   activeId = "";
   pushState();
+  for (const stage of panelContent.querySelectorAll(".stage")) stage.releaseFrame?.();
   panelContent.replaceChildren();
 });
 panel.addEventListener("click", (event) => {
