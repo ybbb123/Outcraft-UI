@@ -290,6 +290,29 @@ function codeBox(code) {
   return wrapper;
 }
 
+// Keep the original string for the clipboard. Only text nodes enter the code view.
+function sourceBox(source) {
+  const box = codeBox(source);
+  if (source.length > 120000) return box;
+  const tokens =
+    /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<keyword>\b(?:export|import|from|as|function|async|await|const|let|return|default|if|else|type|interface|class|new|extends|true|false|null|undefined)\b)|(?<symbol>\b[A-Z][\w$]*\b)/g;
+  const fragment = document.createDocumentFragment();
+  let offset = 0;
+  for (const match of source.matchAll(tokens)) {
+    const kind = Object.keys(match.groups).find(
+      (key) => match.groups[key] !== undefined,
+    );
+    fragment.append(
+      source.slice(offset, match.index),
+      element("span", kind, match[0]),
+    );
+    offset = match.index + match[0].length;
+  }
+  fragment.append(source.slice(offset));
+  box.querySelector("code").replaceChildren(fragment);
+  return box;
+}
+
 function openPanel() {
   if (!panel.open) panel.showModal();
   panel.scrollTop = 0;
@@ -364,7 +387,7 @@ function showComponent(id) {
         if (files.length === 1) pick.onchange();
       }
       pick.onchange = () =>
-        display.replaceChildren(codeBox(files[pick.selectedIndex]));
+        display.replaceChildren(sourceBox(files[pick.selectedIndex]));
       const html = example(row);
       if (html) addFile("Interactive example · HTML", html);
       try {
@@ -388,7 +411,6 @@ function showComponent(id) {
         files.length > (html ? 1 : 0)
           ? ""
           : "Open the publisher’s source for the implementation.";
-      append(holder, outbound(row.source.url, "Open original source", "text"));
     },
     "code-xml",
   );
@@ -401,7 +423,8 @@ function showComponent(id) {
     tabs.append(original);
   }
   panelContent.append(tabs, surface);
-  show.click();
+  if (example(row) || row.preview.embed) show.click();
+  else code.click();
   const actions = element("div", "panel-actions");
   append(
     actions,

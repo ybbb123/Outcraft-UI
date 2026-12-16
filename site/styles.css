@@ -708,3 +708,35 @@ dialog p {
 .note {
   font-size: 12px;
 }
+.files .keyword {
+  color: #d6a7ff;
+}
+.files .comment {
+  color: #a8adbf;
+}
+.files .string {
+  color: #a0e9c8;
+}
+.files .symbol {
+  color: #95caff;
+}
+.files code {
+  tab-size: 2;
+  scrollbar-color: #55586a transparent;
+}
+.files p:empty {
+  display: none;
+}
+@media (max-width: 635px) {
+  .actions {
+    top: 0;
+  }
+  .bar p {
+    padding-top: 7px;
+  }
+  .info button:not(.title) {
+    min-width: 38px;
+    min-height: 38px;
+    justify-content: center;
+  }
+}
