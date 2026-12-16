@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { createSearch } from "../lib/search.mjs";
-import { createLoader, getComponent, installationPlan } from "../lib/registry.mjs";
+import { createLoader, currentInstallationPlan, getComponent, installationPlan } from "../lib/registry.mjs";
 import { mcpHandler } from "../lib/mcp.mjs";
 import { https } from "../scripts/upstream.mjs";
 
@@ -62,6 +62,20 @@ test("related implementations and dependency resolution retain original referenc
   assert.ok(plan.registryItems.includes("shadcn/sidebar"));
   assert.ok(plan.dependencies.some(name => name.startsWith("@tanstack/react-table")));
   assert.equal(installationPlan(registry, "invalid/value"), null);
+});
+
+test("installation plans can read missing requirements from the exact upstream item", async t => {
+  const id = "animate-ui/backgrounds-bubble";
+  const expected = registry.items.get(id).source.manifest;
+  const mock = t.mock.method(globalThis, "fetch", async url => {
+    assert.equal(url.href, expected);
+    return new Response(JSON.stringify({ type: "registry:ui", dependencies: ["motion"], registryDependencies: [] }));
+  });
+  const plan = await currentInstallationPlan(registry, id, true);
+  assert.equal(mock.mock.callCount(), 1);
+  assert.equal(plan.dependencyScope, "live upstream item manifest");
+  assert.deepEqual(plan.dependencies, ["motion"]);
+  assert.equal(plan.complete, true);
 });
 
 test("cache coalesces requests and continues serving previous data on refresh failure", async () => {
