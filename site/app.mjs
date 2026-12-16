@@ -116,8 +116,9 @@ const observer = new IntersectionObserver(
   (entries) => {
     for (const { target, isIntersecting } of entries) {
       clearTimeout(target.release);
-      if (isIntersecting) target.mount();
-      else
+      if (isIntersecting) {
+        if (target.auto) target.mount();
+      } else
         target.release = setTimeout(() => {
           if (!target.contains(document.activeElement))
             target.querySelector("iframe")?.remove();
@@ -132,9 +133,14 @@ function stage(row, detail = false) {
   const url = safeUrl(row.preview.embed || row.preview.url);
   const lib = registry.libraries.get(row.library);
   const fallback = element("div", "cover");
+  const auto =
+    inline && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const launch = button(
     inline ? "Play demo" : "Load publisher page",
-    () => area.mount(),
+    () => {
+      area.mount();
+      if (!detail) observer.observe(area);
+    },
     "panels-top-left",
   );
   fallback.append(logo(lib));
@@ -159,8 +165,10 @@ function stage(row, detail = false) {
     area.append(view);
   };
   if (detail) queueMicrotask(area.mount);
-  else if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+  else if (auto) {
+    area.auto = true;
     observer.observe(area);
+  }
   return area;
 }
 function card({ row, variants }) {
@@ -449,6 +457,16 @@ function showComponent(id) {
           } else addFile(url.split("/").at(-1), await response.text());
         }
       } catch {}
+      if (!files.length && row.library === "magic-ui" && example(row)) {
+        try {
+          const pinned = await fetch(
+            new URL("demos/" + row.name + ".json", import.meta.url),
+          );
+          if (pinned.ok)
+            for (const file of await pinned.json())
+              addFile(file.path + " · bundled version", file.content);
+        } catch {}
+      }
       pick.hidden = !files.length;
       status.textContent = files.length
         ? ""
@@ -696,7 +714,8 @@ async function start() {
     registry.categories.includes(query.get("category"))
       ? query.get("category")
       : "";
-  searchInput.value = query.get("q")?.slice(0, 240) ?? "";
+  if (!searchInput.value)
+    searchInput.value = query.get("q")?.slice(0, 240) ?? "";
   activeId = query.get("component") ?? "";
   const countByCategory = new Map();
   for (const row of data.components) {
@@ -815,6 +834,8 @@ byId("saved").onclick = () => {
 for (const view of ["grid", "list"])
   byId(view).onclick = () => {
     cards.classList.toggle("list", view === "list");
+    if (view === "list")
+      for (const view of cards.querySelectorAll("iframe")) view.remove();
     for (const id of ["grid", "list"])
       byId(id).setAttribute("aria-pressed", id === view);
   };

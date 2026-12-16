@@ -87,6 +87,14 @@ try {
     minify: true,
     outExtension: { ".js": ".mjs" },
   });
+  await Promise.all(
+    Object.entries(items).map(([name, [component]]) =>
+      writeFile(
+        "dist/demos/" + name + ".json",
+        JSON.stringify(component.files),
+      ),
+    ),
+  );
   const utilities = await compile(
     (await readFile("node_modules/tailwindcss/index.css", "utf8")) +
       "@custom-variant dark (&:where(.dark, .dark *));@theme inline {--color-background:#fff;--color-foreground:#16161d;--color-primary:#18181b;--color-muted-foreground:#71717a;--color-primary-foreground:white;--color-border:#e4e4e7;" +
@@ -97,7 +105,7 @@ try {
     "dist/demos/style.css",
     utilities.build([...tokens]) +
       css +
-      "*{border-color:#e4e4e7}body{margin:0;overflow:hidden;color:#15151c}#root{width:100%;height:100dvh;display:flex;align-items:center;justify-content:center;isolation:isolate;border-color:#e4e4e7}#root>*{flex-shrink:0}@media(max-height:360px){#root{height:100dvh}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}",
+      "*{border-color:#e4e4e7}body{margin:0;overflow:hidden;color:#15151c}#root{width:100%;height:100dvh;display:flex;align-items:center;justify-content:center;isolation:isolate;border-color:#e4e4e7}#root>*{flex-shrink:0}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}",
   );
   await writeFile(
     "dist/demos.mjs",

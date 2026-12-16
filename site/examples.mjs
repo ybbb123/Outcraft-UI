@@ -22,8 +22,8 @@ export const featured = [
   "aceternity/3d-card",
   "motion-primitives/animated-group",
 ];
+const base = new URL("demos/", import.meta.url).href;
 export function example(row) {
-  const base = new URL("demos/", import.meta.url).href;
   if (html[row.id]) {
     const assets =
       row.library === "shoelace"

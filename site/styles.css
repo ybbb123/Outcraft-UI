@@ -854,8 +854,30 @@ article .stage iframe.magic {
   height: 125%;
   transform: scale(0.8);
 }
-article .stage:has(iframe) .cover {
+.stage:has(iframe:not(.ready)) .cover button {
   visibility: hidden;
+}
+.stage:has(iframe:not(.ready)) .cover .logo {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  animation: waiting 1.25s ease-in-out infinite alternate;
+}
+.stage:has(iframe:not(.ready)) .cover p {
+  visibility: hidden;
+}
+@keyframes waiting {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage:has(iframe:not(.ready)) .cover .logo {
+    animation: none;
+  }
 }
 .stage:has(iframe.ready) .cover {
   visibility: hidden;

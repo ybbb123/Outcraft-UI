@@ -44,10 +44,17 @@ for (const snapshot of snapshots) {
     }
     if (signature) fingerprints.set(signature, row);
     if (["shadcn","shadcn-base"].includes(row.library)) {
-      row.install.command = "npx shadcn@latest add " + (row.install.method === "recipe" ?
-        row.registryDependencies.join(" ") + (row.name === "data-table" ? " input && npm install @tanstack/react-table" : " && npm install date-fns") : row.name);
+      const recipe = row.install.method === "recipe";
+      if (recipe && row.name === "data-table" && !row.registryDependencies.includes("input")) {
+        row.registryDependencies.push("input");
+      }
+      if (recipe && row.name === "date-picker" && !row.dependencies.includes("date-fns")) {
+        row.dependencies.push("date-fns");
+      }
+      const names = recipe ? row.registryDependencies.join(" ") : row.name;
+      row.install.command = "npx shadcn@latest add " + names +
+        (recipe && row.dependencies.length ? " && npm install " + row.dependencies.join(" ") : "");
       row.install.base = row.library === "shadcn" ? "radix" : "base";
-      row.dependencies = row.dependencies.filter(dep => dep !== "cn");
       if (row.library === "shadcn-base" || row.name === "sidebar") {
         row.preview.embed = null;
         delete row.preview.variant;
