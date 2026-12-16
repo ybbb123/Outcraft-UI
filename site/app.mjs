@@ -139,6 +139,7 @@ function stage(row, detail = false) {
     inline ? "Play demo" : "Load publisher page",
     () => {
       area.mount();
+      area.dataset.started = "true";
       if (!detail) observer.observe(area);
     },
     "panels-top-left",
@@ -761,6 +762,8 @@ async function start() {
       searchInput.value.trim() &&
       !pageOffset &&
       !panel.open &&
+      !cards.contains(document.activeElement) &&
+      !cards.querySelector("[data-started] iframe") &&
       window.scrollY < 180
     )
       render();
