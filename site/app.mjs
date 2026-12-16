@@ -105,8 +105,8 @@ function frame(row) {
     view.srcdoc = sample;
     if (row.library === "magic-ui") view.className = "magic";
   } else {
-    const url = safeUrl(row.preview.embed || row.preview.url);
-    if (!url || new URL(url).origin === location.origin) return null;
+    const url = safeUrl(row.preview.embed);
+    if (!url || new URL(url).origin !== "https://ui.shadcn.com" || new URL(url).origin === location.origin) return null;
     view.setAttribute("sandbox", "allow-scripts allow-same-origin");
     view.src = url;
   }
@@ -121,7 +121,7 @@ const observer = new IntersectionObserver(
       } else
         target.release = setTimeout(() => {
           if (!target.contains(document.activeElement))
-            target.querySelector("iframe")?.remove();
+            target.releaseFrame?.();
         }, 900);
     }
   },
@@ -129,44 +129,67 @@ const observer = new IntersectionObserver(
 );
 function stage(row, detail = false) {
   const area = element("div", "stage");
-  const inline = example(row) || row.preview.embed;
-  const url = safeUrl(row.preview.embed || row.preview.url);
+  const embed = safeUrl(row.preview.embed);
+  const inline = example(row) || (embed && new URL(embed).origin === "https://ui.shadcn.com" && new URL(embed).origin !== location.origin);
+  const url = safeUrl(row.preview.url) || embed;
   const lib = registry.libraries.get(row.library);
   const fallback = element("div", "cover");
-  const auto =
-    inline && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const launch = button(
-    inline ? "Play demo" : "Load publisher page",
-    () => {
-      area.mount();
-      area.dataset.started = "true";
-      if (!detail) observer.observe(area);
-    },
-    "panels-top-left",
-  );
-  fallback.append(logo(lib));
-  if (!inline)
-    fallback.append(
-      element("p", "", row.description || row.framework + " · " + row.category),
-    );
-  if (inline || url) fallback.append(launch);
-  else append(fallback, outbound(row.source.url, "View source ↗"));
+  const status = element("p", "", inline ? "Interactive preview" :
+    row.description || row.framework + " · " + row.category);
+  status.setAttribute("role", "status");
+  const launch = button("Play demo", () => {
+    area.mount();
+    area.dataset.started = "true";
+    if (!detail) observer.observe(area);
+  }, "panels-top-left");
+  fallback.append(logo(lib), status);
+  if (inline) fallback.append(launch);
+  append(fallback, outbound(url, "Open publisher demo ↗"));
+  if (!inline && !url) append(fallback, outbound(row.source.url, "View source ↗"));
   area.append(fallback);
-  if (!inline && url) area.classList.add("docs");
   area.mount = () => {
     if (
-      !area.isConnected ||
+      !inline || !area.isConnected ||
       area.querySelector("iframe") ||
       (!detail && cards.classList.contains("list"))
-    )
-      return;
+    ) return;
     const view = frame(row);
     if (!view) return;
-    view.onload = () => view.classList.add("ready");
+    status.textContent = "Loading preview…";
+    launch.replaceChildren(icon("panels-top-left"), "Play demo");
+    area.setAttribute("aria-busy", "true");
+    let timeout;
+    const cleanup = () => {
+      clearTimeout(timeout);
+      area.removeAttribute("aria-busy");
+    };
+    const fail = () => {
+      if (view.parentNode !== area) return;
+      cleanup();
+      view.remove();
+      status.textContent = "Preview unavailable. Retry or open the publisher demo.";
+      launch.replaceChildren(icon("panels-top-left"), "Retry demo");
+      area.releaseFrame = null;
+      area.auto = false;
+    };
+    view.onload = () => {
+      if (view.parentNode !== area) return;
+      cleanup();
+      view.classList.add("ready");
+      status.textContent = "Interactive preview";
+    };
+    view.onerror = fail;
+    timeout = setTimeout(fail, 10000);
     area.append(view);
+    area.releaseFrame = () => {
+      cleanup();
+      view.remove();
+      status.textContent = "Interactive preview";
+    };
   };
-  if (detail) queueMicrotask(area.mount);
-  else if (auto) {
+  if (detail) {
+    if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches) queueMicrotask(area.mount);
+  } else if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     area.auto = true;
     observer.observe(area);
   }
@@ -268,6 +291,10 @@ function render(reset = true) {
   document.querySelector("kbd").hidden = !!query;
   if (reset) {
     observer.disconnect();
+    for (const stage of cards.querySelectorAll(".stage")) {
+      clearTimeout(stage.release);
+      stage.releaseFrame?.();
+    }
     cards.replaceChildren();
   }
   byId("featured").classList.toggle("active", category === "Featured");
@@ -416,7 +443,9 @@ function showComponent(id) {
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
     active = control;
+    if (view !== preview) preview.releaseFrame?.();
     surface.replaceChildren(view);
+    if (view === preview && !matchMedia("(prefers-reduced-motion: reduce)").matches) preview.mount();
   }
   const show = button(
     "Preview",
@@ -480,7 +509,7 @@ function showComponent(id) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,
-        codeBox(example(row) || frame(row).outerHTML, "Copy demo HTML"),
+        codeBox(example(row) || frame(row)?.outerHTML || "Preview unavailable", "Copy demo HTML"),
       ),
     );
     tabs.append(demo);
@@ -837,8 +866,15 @@ byId("saved").onclick = () => {
 for (const view of ["grid", "list"])
   byId(view).onclick = () => {
     cards.classList.toggle("list", view === "list");
-    if (view === "list")
-      for (const view of cards.querySelectorAll("iframe")) view.remove();
+    if (view === "list") {
+      for (const stage of cards.querySelectorAll(".stage")) stage.releaseFrame?.();
+    } else {
+      for (const stage of cards.querySelectorAll(".stage")) {
+        if (stage.auto || stage.dataset.started) observer.observe(stage);
+        if (stage.auto && stage.getBoundingClientRect().bottom > 0 &&
+          stage.getBoundingClientRect().top < innerHeight) stage.mount();
+      }
+    }
     for (const id of ["grid", "list"])
       byId(id).setAttribute("aria-pressed", id === view);
   };
@@ -853,6 +889,7 @@ panel.querySelector(".close").addEventListener("click", () => panel.close());
 panel.addEventListener("close", () => {
   activeId = "";
   pushState();
+  for (const stage of panelContent.querySelectorAll(".stage")) stage.releaseFrame?.();
   panelContent.replaceChildren();
 });
 panel.addEventListener("click", (event) => {
