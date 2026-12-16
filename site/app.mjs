@@ -1,13 +1,18 @@
 import { createSearch } from "./lib/search.mjs";
 
-const byId = id => document.getElementById(id);
+const byId = (id) => document.getElementById(id);
 const searchInput = byId("query");
 const cards = byId("cards");
 const panel = byId("panel");
 const panelContent = byId("panel-content");
 const filters = ["library", "framework", "license", "kind"];
 const mcpUrl = "https://ybc-ui-components.vercel.app/mcp";
-const filterLabels = { library: "All libraries", framework: "All frameworks", license: "All licenses", kind: "All types" };
+const filterLabels = {
+  library: "All libraries",
+  framework: "All frameworks",
+  license: "All licenses",
+  kind: "All types",
+};
 
 let registry;
 let category = "";
@@ -25,7 +30,9 @@ function element(tag, className, text) {
 function safeUrl(value) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.href
+      : null;
   } catch {
     return null;
   }
@@ -45,118 +52,149 @@ function append(parent, ...nodes) {
   parent.append(...nodes.filter(Boolean));
 }
 
-function sample(row) {
-  const tile = element("div", "tile");
-  tile.dataset.tone = String([...row.library].reduce((sum, char) => sum + char.charCodeAt(0), row.category.length) % 5);
-  tile.setAttribute("aria-hidden", "true");
-  if (safeUrl(row.preview.image)) {
-    const image = document.createElement("img");
-    image.alt = "";
-    image.loading = "lazy";
-    image.referrerPolicy = "no-referrer";
-    image.src = row.preview.image;
-    tile.append(image);
-    image.addEventListener("error", () => { image.remove(); tile.append(sketch(row)); }, { once: true });
-  } else {
-    tile.append(sketch(row));
+import { icons } from "./icons.mjs";
+import { example, featured } from "./examples.mjs";
+const icon = (name) => {
+  const span = element("span", "icon");
+  span.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+  return span;
+};
+for (const node of document.querySelectorAll("[data-icon]"))
+  node.append(icon(node.dataset.icon));
+let savedOnly = false;
+let saved = new Set();
+try {
+  saved = new Set(JSON.parse(localStorage.getItem("saved") || "[]"));
+} catch {}
+const categoryIcons = [
+  "mouse-pointer-click",
+  "text-cursor-input",
+  "compass",
+  "panels-top-left",
+  "message-circle",
+  "table-2",
+  "layout-dashboard",
+  "megaphone",
+  "sparkles",
+  "shapes",
+];
+function button(label, action, name) {
+  const control = element("button");
+  control.type = "button";
+  if (name) control.append(icon(name));
+  control.append(label);
+  control.onclick = action;
+  return control;
+}
+function frame(row, source) {
+  const view = element("iframe");
+  view.title = row.title + " interactive example";
+  view.referrerPolicy = "no-referrer";
+  view.setAttribute("sandbox", "allow-scripts");
+  if (source) view.srcdoc = source;
+  else if (
+    safeUrl(row.preview.embed) &&
+    new URL(row.preview.embed).origin === "https://ui.shadcn.com"
+  ) {
+    view.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    view.src = row.preview.embed;
   }
-  return tile;
+  return view;
 }
-
-function sketch(row) {
-  const { family, category: kind, title } = row;
-  const sample = element("div", "sample");
-  const mini = element("div", "mini-window");
-  const line = (short = false) => element("i", short ? "mini-line short" : "mini-line");
-  const flags = text => element("span", "mini-badge", text);
-  const mockRow = (left, right) => {
-    const entry = element("div", "mini-row");
-    entry.append(element("span", "", left), element("span", "", right));
-    return entry;
-  };
-
-  if (family === "button" || kind === "Actions") {
-    const flex = element("div", "mini-flex");
-    flex.append(element("span", "mini-button", "Continue →"), element("span", "mini-button light", "Back"));
-    sample.append(flex);
-  } else if (family === "accordion" || family === "collapsible") {
-    mini.append(mockRow("Getting started", "−"), line(), line(true), mockRow("Configuration", "+"), mockRow("Examples", "+"));
-    sample.append(mini);
-  } else if (family === "avatar") {
-    const flex = element("div", "mini-flex");
-    for (const initial of ["N", "J", "A"]) flex.append(element("i", "mini-avatar", initial));
-    sample.append(flex);
-  } else if (family === "calendar" || family === "date-picker") {
-    const grid = element("div", "mini-cells");
-    for (let index = 0; index < 21; index += 1) grid.append(element("i"));
-    mini.append(mockRow("December", "‹  ›"), grid);
-    sample.append(mini);
-  } else if (family === "slider" || family === "progress") {
-    sample.append(element("i", "mini-track"));
-  } else if (family === "dialog" || family === "alert-dialog") {
-    mini.append(mockRow("Save changes?", "×"), line(), line(true), flags("Save"));
-    sample.append(mini);
-  } else if (family === "command" || family === "dropdown-menu" || family === "select" || family === "combobox") {
-    mini.append(mockRow(family === "command" ? "⌕  Type a command" : "Choose an option", "⌄"), mockRow("Overview", ""), mockRow("Settings", ""), mockRow("Preferences", ""));
-    sample.append(mini);
-  } else if (family.includes("chart") || row.kind === "block" || kind === "Marketing") {
-    const bars = element("div", "mini-bars");
-    for (let index = 0; index < 7; index += 1) bars.append(element("i"));
-    mini.append(mockRow(family.includes("pricing") ? "Choose a plan" : "Overview", "↗"), bars);
-    sample.append(mini);
-  } else if (family.includes("table")) {
-    mini.append(mockRow("Name", "Status"), mockRow("Design", "Active"), mockRow("Engineering", "Active"), mockRow("Research", "Draft"));
-    sample.append(mini);
-  } else if (kind === "Motion" && /beam|flow|grid/.test(family)) {
-    const flow = element("div", "mini-flow");
-    flow.append(element("i"), element("b"), element("i"), element("b"), element("i"));
-    sample.append(flow);
-  } else if (kind === "Motion") {
-    sample.append(element("div", "mini-motion tilt"));
-  } else if (kind === "Forms") {
-    mini.append(mockRow("Label", ""), mockRow("Enter a value", "▯"), line(true));
-    sample.append(mini);
-  } else if (kind === "Navigation") {
-    mini.append(mockRow("Home / Library", "→"), line(), line(true));
-    sample.append(mini);
+function stage(row, detail = false) {
+  const area = element("div", "stage");
+  const sample = example(row);
+  if (sample) area.append(frame(row, sample));
+  else if (row.preview.embed) {
+    const load = button(
+      "Load New York demo",
+      () => area.replaceChildren(frame(row)),
+      "expand",
+    );
+    area.append(load);
+    if (detail) load.click();
   } else {
-    mini.append(element("div", "mini-heading", title.split(" ").slice(0, 2).join(" ")), line(), line(true));
-    sample.append(mini);
+    const link = outbound(
+      row.preview.url || row.docs || row.source.url,
+      row.preview.url ? "Open publisher demo" : "Open source",
+      "external",
+    );
+    link?.prepend(icon("arrow-up-right"));
+    append(area, link);
   }
-  return sample;
+  return area;
 }
-
-function card(hit) {
-  const { row, variants } = hit;
-  const library = registry.libraries.get(row.library)?.name;
-  const result = element("article", "card");
-  const detail = element("button", "card-main");
-  detail.type = "button";
-  detail.setAttribute("aria-label", `View ${row.title} from ${library}`);
-  const copy = element("div", "card-copy");
-  const description = row.description || `${row.category} · ${row.framework}`;
-  copy.append(element("span", "card-name", row.title), element("span", "card-description", description));
-  detail.append(sample(row), copy);
-  detail.addEventListener("click", () => showComponent(row.id));
-  const meta = element("div", "card-foot");
-  const preview = outbound(row.preview.url, "Demo ↗", "");
-  if (preview) preview.setAttribute("aria-label", `Open ${row.title} upstream demo`);
-  append(meta, element("span", "pill", variants.length > 1 ? `${variants.length} implementations` : library), preview);
-  result.append(detail, meta);
-  return result;
+function card({ row, variants }) {
+  const item = element("article");
+  const title = button(row.title, () => showComponent(row.id));
+  title.className = "title";
+  title.title = row.title;
+  const info = element("div", "info");
+  const text = element("div", "label");
+  const library = registry.libraries.get(row.library).name;
+  const subtitle = element("div", "sub", library);
+  if (variants.length > 1)
+    subtitle.append(element("span", "extra", "+" + (variants.length - 1)));
+  text.append(title, subtitle);
+  const save = button(
+    "",
+    () => {
+      if (saved.has(row.id)) saved.delete(row.id);
+      else saved.add(row.id);
+      try {
+        localStorage.setItem("saved", JSON.stringify([...saved]));
+      } catch {}
+      save.setAttribute("aria-pressed", saved.has(row.id));
+      byId("savedCount").textContent = saved.size;
+      if (savedOnly) render();
+    },
+    "bookmark",
+  );
+  save.setAttribute("aria-label", "Save " + row.title);
+  save.setAttribute("aria-pressed", saved.has(row.id));
+  const expand = button("", () => showComponent(row.id), "expand");
+  expand.setAttribute("aria-label", "Inspect " + row.title);
+  info.append(text, save, expand);
+  if (example(row)) item.append(stage(row));
+  else {
+    item.className = "reference";
+    const description = element(
+      "p",
+      "description",
+      row.description || row.category + " · " + row.framework,
+    );
+    const open = button(
+      row.preview.embed ? "Preview" : "Code & details",
+      () => showComponent(row.id),
+      "code-xml",
+    );
+    const demo = outbound(row.preview.url, "Demo", "publisher");
+    demo?.append(icon("arrow-up-right"));
+    const links = element("div", "links");
+    append(links, open, demo);
+    item.append(info, description, links);
+    return item;
+  }
+  item.append(info);
+  return item;
 }
-
 function countLabel(count, label) {
   return `${count.toLocaleString("en")} ${label}${count === 1 ? "" : "s"}`;
 }
 
 function getFilters() {
-  return Object.fromEntries(filters.map(key => [key, byId(key).value]));
+  return Object.fromEntries(filters.map((key) => [key, byId(key).value]));
 }
 
 function pushState() {
   const url = new URL(location.href);
-  for (const [key, value] of Object.entries({ ...getFilters(), q: searchInput.value.trim(), category, component: activeId })) {
+  for (const [key, value] of Object.entries({
+    ...getFilters(),
+    q: searchInput.value.trim(),
+    category,
+    component: activeId,
+    saved: savedOnly ? "1" : "",
+  })) {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   }
@@ -168,22 +206,63 @@ function render(reset = true) {
   if (reset) pageOffset = 0;
   const selected = getFilters();
   const query = searchInput.value.trim();
-  const found = registry.find({ query, category, ...selected, limit: 24, offset: pageOffset });
+  const found = registry.find({
+    query,
+    category,
+    ...selected,
+    limit: 24,
+    offset: pageOffset,
+    saved: savedOnly ? saved : null,
+    group: !savedOnly,
+  });
+  byId("savedCount").textContent = saved.size;
+  byId("saved").classList.toggle("active", savedOnly);
+  document
+    .querySelector(".all")
+    .classList.toggle("active", !category && !savedOnly && !selected.library);
+  for (const b of byId("libraries").children)
+    b.classList.toggle("active", b.dataset.id === selected.library);
+  byId("filter").classList.toggle("on", Object.values(selected).some(Boolean));
+  document.querySelector("kbd").hidden = !!query;
   if (reset) cards.replaceChildren();
   if (found.hits.length) cards.append(...found.hits.map(card));
   else if (reset) {
     const empty = element("div", "empty");
-    empty.append(element("h3", "", "No matching components"), element("p", "", "Try a shorter query or clear a filter."));
+    empty.append(
+      element("h3", "", "No matching components"),
+      element(
+        "p",
+        "",
+        savedOnly && !saved.size
+          ? "Use the bookmark on a component to save it here."
+          : "Try a shorter query or clear a filter.",
+      ),
+    );
     cards.append(empty);
   }
-  byId("results-title").textContent = query ? "Search results" : category || "All components";
-  byId("result-count").textContent = `${countLabel(found.total, "component family").replace("familys", "families")} · ${countLabel(found.implementations, "implementation")}`;
+  byId("results-title").textContent = savedOnly
+    ? "Saved"
+    : query
+      ? "Search results"
+      : category ||
+        registry.libraries.get(selected.library)?.name ||
+        "All components";
+  byId("result-count").textContent =
+    `${countLabel(found.total, "component family").replace("familys", "families")} · ${countLabel(found.implementations, "implementation")}`;
   byId("paging").hidden = found.nextOffset === null;
   byId("more").dataset.offset = found.nextOffset ?? "";
   byId("clear-search").hidden = !query;
-  byId("reset-filters").hidden = !category && !Object.values(selected).some(Boolean);
-  for (const button of document.querySelectorAll(".category")) button.setAttribute("aria-pressed", String(category === button.dataset.category));
-  for (const button of document.querySelectorAll("[data-example]")) button.setAttribute("aria-pressed", String(query === button.dataset.example));
+
+  for (const button of document.querySelectorAll(".category"))
+    button.setAttribute(
+      "aria-pressed",
+      String(category === button.dataset.category),
+    );
+  for (const button of document.querySelectorAll("[data-example]"))
+    button.setAttribute(
+      "aria-pressed",
+      String(query === button.dataset.example),
+    );
   cards.setAttribute("aria-busy", "false");
   pushState();
 }
@@ -197,6 +276,7 @@ function codeBox(code) {
     try {
       await navigator.clipboard.writeText(code);
       button.textContent = "Copied";
+      setTimeout(() => (button.textContent = "Copy"), 1600);
     } catch {
       const selection = getSelection();
       const range = document.createRange();
@@ -218,71 +298,190 @@ function openPanel() {
 function addDependencies(parent, label, values) {
   if (!values?.length) return;
   const details = element("div", "dep-list");
-  for (const dependency of values) details.append(element("code", "", dependency));
+  for (const dependency of values)
+    details.append(element("code", "", dependency));
   parent.append(element("h3", "", label), details);
 }
 
 function showComponent(id) {
-  const row = registry?.items.get(id) ?? [...registry?.items.values() ?? []].find(item => item.aliases?.some(alias => alias.id === id));
+  const row =
+    registry?.items.get(id) ??
+    [...(registry?.items.values() ?? [])].find((item) =>
+      item.aliases?.some((alias) => alias.id === id),
+    );
   if (!row) return;
   activeId = row.id;
   panelContent.replaceChildren();
   const title = element("h2", "", row.title);
   title.id = "panel-title";
   const tags = element("div", "panel-tags");
-  for (const text of [registry.libraries.get(row.library)?.name, row.framework, row.category]) {
+  for (const text of [
+    registry.libraries.get(row.library)?.name,
+    row.framework,
+    row.category,
+  ]) {
     if (text) tags.append(element("span", "pill", text));
   }
   panelContent.append(tags, title);
   if (row.description) panelContent.append(element("p", "", row.description));
-  panelContent.append(sample(row));
-  if (!row.preview.image) panelContent.append(element("p", "", "Illustrative thumbnail. Open the upstream demo to see the original component."));
-  const actions = element("div", "panel-actions");
-  append(actions, outbound(row.preview.url, "Open upstream demo ↗", "primary"),
-    row.docs !== row.preview.url && outbound(row.docs, "Documentation ↗", "secondary"),
-    outbound(row.source.url, row.source.manifest ? "Source manifest ↗" : "Source code ↗", "secondary"));
-  if (safeUrl(row.preview.embed) && new URL(row.preview.embed).origin === "https://ui.shadcn.com") {
-    const embed = element("button", "secondary", row.preview.variant ? "Preview New York style" : "Load live preview");
-    embed.type = "button";
-    embed.addEventListener("click", () => {
-      const iframe = element("iframe");
-      iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
-      iframe.referrerPolicy = "no-referrer";
-      iframe.title = `${row.title} upstream demo`;
-      iframe.src = row.preview.embed;
-      actions.after(iframe);
-      embed.remove();
-      iframe.focus();
-    }, { once: true });
-    actions.append(embed);
+  const tabs = element("div", "tabs");
+  const surface = element("div", "surface");
+  let active;
+  const preview = stage(row, true);
+  if (example(row))
+    panelContent.append(
+      element(
+        "p",
+        "note",
+        "Interactive example by YBC UI. See Code for the example and available publisher files.",
+      ),
+    );
+  function switchTo(control, view) {
+    active?.setAttribute("aria-pressed", false);
+    control.setAttribute("aria-pressed", true);
+    active = control;
+    surface.replaceChildren(view);
   }
-  panelContent.append(actions, element("h3", "", "Installation"), codeBox(row.install.command));
-  if (row.install.method === "recipe") append(panelContent, outbound(row.install.setup, "Follow the recipe after installing the primitives ↗"));
+  const show = button(
+    "Preview",
+    () => switchTo(show, preview),
+    "panels-top-left",
+  );
+  const code = button(
+    "Code",
+    async () => {
+      const holder = element("div", "files");
+      switchTo(code, holder);
+      const pick = element("select");
+      pick.setAttribute("aria-label", "Source file");
+      const display = element("div");
+      const status = element("p", "", "Loading upstream source…");
+      holder.append(pick, display, status);
+      const files = [];
+      function addFile(name, content) {
+        files.push(content);
+        pick.add(new Option(name, files.length - 1));
+        if (files.length === 1) pick.onchange();
+      }
+      pick.onchange = () =>
+        display.replaceChildren(codeBox(files[pick.selectedIndex]));
+      const html = example(row);
+      if (html) addFile("Interactive example · HTML", html);
+      try {
+        const url = row.source.manifest || row.source.raw;
+        if (url && safeUrl(url)) {
+          const response = await fetch(url, {
+            credentials: "omit",
+            signal: AbortSignal.timeout(7000),
+          });
+          if (!response.ok) throw Error();
+          if (row.source.manifest) {
+            const manifest = await response.json();
+            for (const file of manifest.files || [])
+              if (typeof file.content === "string")
+                addFile(file.path, file.content);
+          } else addFile(url.split("/").at(-1), await response.text());
+        }
+      } catch {}
+      pick.hidden = !files.length;
+      status.textContent =
+        files.length > (html ? 1 : 0)
+          ? ""
+          : "Open the publisher’s source for the implementation.";
+      append(holder, outbound(row.source.url, "Open original source", "text"));
+    },
+    "code-xml",
+  );
+  tabs.append(show, code);
+  const live = row.preview.embed;
+  if (example(row) && live) {
+    const original = button("New York demo", () =>
+      switchTo(original, frame(row)),
+    );
+    tabs.append(original);
+  }
+  panelContent.append(tabs, surface);
+  show.click();
+  const actions = element("div", "panel-actions");
+  append(
+    actions,
+    outbound(row.preview.url, "Publisher demo ↗"),
+    row.docs !== row.preview.url && outbound(row.docs, "Documentation ↗"),
+    outbound(row.source.url, "Original source ↗"),
+  );
+  panelContent.append(
+    actions,
+    element("h3", "", "Installation"),
+    codeBox(row.install.command),
+  );
+  if (row.install.method === "recipe")
+    append(
+      panelContent,
+      outbound(
+        row.install.setup,
+        "Follow the recipe after installing the primitives ↗",
+      ),
+    );
   const licence = element("p");
-  const licenseText = row.license.id === "NOASSERTION" ? "License unverified" : row.license.id;
-  append(licence, outbound(row.license.url, `${licenseText} ↗`) ?? element("span", "", licenseText));
+  const licenseText =
+    row.license.id === "NOASSERTION" ? "License unverified" : row.license.id;
+  append(
+    licence,
+    outbound(row.license.url, `${licenseText} ↗`) ??
+      element("span", "", licenseText),
+  );
   panelContent.append(licence);
   addDependencies(panelContent, "Package dependencies", row.dependencies);
-  addDependencies(panelContent, "Development dependencies", row.devDependencies);
-  addDependencies(panelContent, "Registry dependencies", row.registryDependencies);
+  addDependencies(
+    panelContent,
+    "Development dependencies",
+    row.devDependencies,
+  );
+  addDependencies(
+    panelContent,
+    "Registry dependencies",
+    row.registryDependencies,
+  );
   if (row.registryVariants?.length) {
     const links = element("div", "panel-actions");
-    for (const variant of row.registryVariants) append(links, outbound(variant.manifest, variant.name, "secondary"));
+    for (const variant of row.registryVariants)
+      append(links, outbound(variant.manifest, variant.name, "secondary"));
     panelContent.append(element("h3", "", "Source variants"), links);
   }
   if (row.install.method === "shadcn") {
-    panelContent.append(element("p", "", "The upstream manifest has the current file contents and complete installation metadata."));
+    panelContent.append(
+      element(
+        "p",
+        "",
+        "The upstream manifest has the current file contents and complete installation metadata.",
+      ),
+    );
   }
-  const variants = [...registry.items.values()].filter(item => item.id !== row.id && item.kind === row.kind && item.family === row.family);
+  const variants = [...registry.items.values()].filter(
+    (item) =>
+      item.id !== row.id &&
+      item.kind === row.kind &&
+      item.family === row.family,
+  );
   if (variants.length) {
     const alternatives = element("div", "panel-actions");
     for (const option of variants) {
-      const button = element("button", "variant", registry.libraries.get(option.library)?.name ?? option.library);
+      const button = element(
+        "button",
+        "variant",
+        registry.libraries.get(option.library)?.name ?? option.library,
+      );
       button.type = "button";
-      button.addEventListener("click", () => { showComponent(option.id); byId("panel-title").focus(); });
+      button.addEventListener("click", () => {
+        showComponent(option.id);
+        byId("panel-title").focus();
+      });
       alternatives.append(button);
     }
-    panelContent.append(element("h3", "", "Other implementations"), alternatives);
+    panelContent.append(
+      element("h3", "", "Other implementations"),
+      alternatives,
+    );
   }
   title.tabIndex = -1;
   pushState();
@@ -294,11 +493,25 @@ function showMcp() {
   pushState();
   const title = element("h2", "", "Connect a coding agent");
   title.id = "panel-title";
-  const description = element("p", "", "Connect the MCP to search the catalogue, inspect upstream files and plan component installation from your editor.");
-  const command = "npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp";
-  panelContent.replaceChildren(title, description, element("h3", "", "Codex CLI"), codeBox(`codex mcp add ybc-ui -- ${command}`),
-    element("h3", "", "Claude Code"), codeBox(`claude mcp add ybc-ui -- ${command}`),
-    element("h3", "", "Hosted endpoint when provisioned"), codeBox(mcpUrl));
+  const description = element(
+    "p",
+    "",
+    "Connect the MCP to search the catalogue, inspect upstream files and plan component installation from your editor.",
+  );
+  const command =
+    "npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp";
+  panelContent.replaceChildren(
+    title,
+    description,
+    element("h3", "", "Codex CLI"),
+    codeBox(`codex mcp add ybc-ui --url ${mcpUrl}`),
+    element("h3", "", "Claude Code"),
+    codeBox(`claude mcp add --transport http ybc-ui ${mcpUrl}`),
+    element("h3", "", "Remote MCP endpoint"),
+    codeBox(mcpUrl),
+    element("h3", "", "Local stdio bridge"),
+    codeBox(command),
+  );
   openPanel();
 }
 
@@ -316,33 +529,89 @@ async function getJson(file) {
 
 async function start() {
   const data = await getJson("catalogue.json");
-  if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile)) throw new Error("Invalid semantic index");
+  if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile))
+    throw new Error("Invalid semantic index");
+  const order = new Map(featured.map((id, index) => [id, index]));
+  data.components.sort(
+    (a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999),
+  );
   registry = createSearch(data);
   const query = new URLSearchParams(location.search);
-  const stats = [new Set(data.components.map(row => `${row.kind}/${row.family}`)).size, data.components.length, data.libraries.length];
-  byId("metrics").querySelectorAll("strong").forEach((node, index) => { node.textContent = stats[index].toLocaleString("en"); });
-  fillSelect("library", data.libraries.map(row => [row.id, row.name]));
-  fillSelect("framework", [...new Set(data.components.map(row => row.framework))].sort().map(value => [value, value]));
-  fillSelect("license", [...new Set(data.components.map(row => row.license.id))].sort().map(value => [value, value === "NOASSERTION" ? "Unverified" : value]));
-  for (const name of filters) byId(name).value = [...byId(name).options].some(option => option.value === query.get(name)) ? query.get(name) : "";
-  category = registry.categories.includes(query.get("category")) ? query.get("category") : "";
+  savedOnly = query.get("saved") === "1";
+  for (const lib of data.libraries) {
+    const option = button(lib.name, () => {
+      category = "";
+      savedOnly = false;
+      byId("library").value = byId("library").value === lib.id ? "" : lib.id;
+      render();
+    });
+    option.dataset.id = lib.id;
+    option.prepend(element("i", "logo", lib.name.slice(0, 1)));
+    byId("libraries").append(option);
+  }
+  fillSelect(
+    "library",
+    data.libraries.map((row) => [row.id, row.name]),
+  );
+  fillSelect(
+    "framework",
+    [...new Set(data.components.map((row) => row.framework))]
+      .sort()
+      .map((value) => [value, value]),
+  );
+  fillSelect(
+    "license",
+    [...new Set(data.components.map((row) => row.license.id))]
+      .sort()
+      .map((value) => [value, value === "NOASSERTION" ? "Unverified" : value]),
+  );
+  for (const name of filters)
+    byId(name).value = [...byId(name).options].some(
+      (option) => option.value === query.get(name),
+    )
+      ? query.get(name)
+      : "";
+  if (Object.values(getFilters()).some(Boolean)) byId("filter").click();
+  category = registry.categories.includes(query.get("category"))
+    ? query.get("category")
+    : "";
   searchInput.value = query.get("q")?.slice(0, 240) ?? "";
   activeId = query.get("component") ?? "";
   const countByCategory = new Map();
   for (const row of data.components) {
-    if (!countByCategory.has(row.category)) countByCategory.set(row.category, new Set());
+    if (!countByCategory.has(row.category))
+      countByCategory.set(row.category, new Set());
     countByCategory.get(row.category).add(`${row.kind}/${row.family}`);
   }
-  for (const name of ["", ...registry.categories]) {
+  for (const name of registry.categories) {
     const button = element("button", "category");
     button.type = "button";
     button.dataset.category = name;
-    button.append(element("span", "", name || "All components"), element("span", "", String(name ? countByCategory.get(name)?.size ?? 0 : stats[0])));
-    button.addEventListener("click", () => { category = name; render(); });
+    button.append(
+      icon(categoryIcons[registry.categories.indexOf(name)]),
+      element("span", "", name || "All components"),
+      element(
+        "span",
+        "",
+        String(name ? (countByCategory.get(name)?.size ?? 0) : stats[0]),
+      ),
+    );
+    button.addEventListener("click", () => {
+      category = category === name ? "" : name;
+      savedOnly = false;
+      render();
+    });
     byId("categories").append(button);
   }
-  const updated = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(data.syncedAt));
-  byId("source-status").append(element("strong", "", "Latest upstream sync"), element("br"), document.createTextNode(updated));
+  const updated = new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(data.syncedAt));
+  byId("source-status").append(
+    element("strong", "", "Latest upstream sync"),
+    element("br"),
+    document.createTextNode(updated),
+  );
   render();
   if (activeId) showComponent(activeId);
   try {
@@ -350,21 +619,40 @@ async function start() {
     registry = createSearch(data, model);
     if (searchInput.value.trim()) render();
   } catch {
-    byId("source-status").append(element("br"), document.createTextNode("Keyword search available"));
+    byId("source-status").append(
+      element("br"),
+      document.createTextNode("Keyword search available"),
+    );
   }
 }
 
-byId("search-form").addEventListener("submit", event => { event.preventDefault(); clearTimeout(timer); render(); });
-searchInput.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 130); });
-byId("clear-search").addEventListener("click", () => { searchInput.value = ""; searchInput.focus(); render(); });
-for (const filter of filters) byId(filter).addEventListener("change", () => render());
+byId("search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearTimeout(timer);
+  render();
+});
+searchInput.addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(render, 130);
+});
+byId("clear-search").addEventListener("click", () => {
+  searchInput.value = "";
+  searchInput.focus();
+  render();
+});
+for (const filter of filters)
+  byId(filter).addEventListener("change", () => render());
 byId("reset-filters").addEventListener("click", () => {
   category = "";
   for (const filter of filters) byId(filter).value = "";
   render();
 });
 for (const button of document.querySelectorAll("[data-example]")) {
-  button.addEventListener("click", () => { searchInput.value = button.dataset.example; searchInput.focus(); render(); });
+  button.addEventListener("click", () => {
+    searchInput.value = button.dataset.example;
+    searchInput.focus();
+    render();
+  });
 }
 byId("more").addEventListener("click", () => {
   const previousCount = cards.children.length;
@@ -372,12 +660,49 @@ byId("more").addEventListener("click", () => {
   render(false);
   cards.children[previousCount]?.querySelector("button")?.focus();
 });
+byId("filter").onclick = () => {
+  const section = byId("filters");
+  section.hidden = !section.hidden;
+  byId("filter").setAttribute("aria-expanded", !section.hidden);
+};
+document.querySelector(".all").onclick = () => {
+  savedOnly = false;
+  searchInput.value = "";
+  byId("reset-filters").click();
+};
+byId("saved").onclick = () => {
+  savedOnly = true;
+  searchInput.value = "";
+  byId("reset-filters").click();
+};
+for (const view of ["grid", "list"])
+  byId(view).onclick = () => {
+    cards.classList.toggle("list", view === "list");
+    for (const id of ["grid", "list"])
+      byId(id).setAttribute("aria-pressed", id === view);
+  };
+document.addEventListener("keydown", () =>
+  document.body.classList.add("keyboard"),
+);
+document.addEventListener("pointerdown", () =>
+  document.body.classList.remove("keyboard"),
+);
 byId("mcp-button").addEventListener("click", showMcp);
 panel.querySelector(".close").addEventListener("click", () => panel.close());
-panel.addEventListener("close", () => { activeId = ""; pushState(); panelContent.replaceChildren(); });
-panel.addEventListener("click", event => { if (event.target === panel) panel.close(); });
-document.addEventListener("keydown", event => {
-  if (event.key === "/" && !panel.open && !event.target.closest?.("input,textarea,select,[contenteditable]")) {
+panel.addEventListener("close", () => {
+  activeId = "";
+  pushState();
+  panelContent.replaceChildren();
+});
+panel.addEventListener("click", (event) => {
+  if (event.target === panel) panel.close();
+});
+document.addEventListener("keydown", (event) => {
+  if (
+    event.key === "/" &&
+    !panel.open &&
+    !event.target.closest?.("input,textarea,select,[contenteditable]")
+  ) {
     event.preventDefault();
     searchInput.focus();
   }

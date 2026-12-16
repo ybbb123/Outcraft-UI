@@ -14,7 +14,7 @@ Use the stdio transport to connect through npm with no repository checkout. The 
 codex mcp add ybc-ui -- npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp
 ```
 
-Use the same `npx` command and arguments in a client that accepts stdio MCP configuration. An HTTP deployment is configured by `vercel.json`. When provisioned, the standard production endpoint is `https://ybc-ui-components.vercel.app/mcp`.
+Use the same `npx` command and arguments in a client that accepts stdio MCP configuration. The live Streamable HTTP endpoint is `https://ybc-ui-components.vercel.app/mcp`.
 
 Codex CLI with an HTTP deployment
 
@@ -55,7 +55,7 @@ The [versioned JSON catalogue](https://ybbb123.github.io/ybc-ui-components/data/
 
 Grouped search uses a UI vocabulary to link equivalent implementations. Each independently installable variant keeps its own ID, provenance and license. Verified byte-identical manifests within a library can share an entry with aliases. Search combines weighted BM25, exact-name boosts, UI concept terms and cosine similarity over quantized Stanford GloVe vectors. The browser and MCP run the same ranking code. No API key, vector store or hosted inference is required.
 
-Documentation pages contain most original live previews. The catalogue embeds supported upstream demos on demand and provides an outbound link. Inline illustrations identify component types. Linked upstream images and demos remain under the publisher’s control. The registry stores metadata and links, and keeps shared source code at its upstream location. Link-only entries and unverified licenses have explicit evidence fields. A recorded repository license describes the referenced upstream project. Dependencies and proprietary additions can carry separate terms.
+Documentation pages contain most original live previews. The catalogue embeds supported upstream demos on demand and provides an outbound link. Interactive examples are independent HTML demonstrations. The Code tab also retrieves publisher files when available. The design uses Geist and Lucide under the licenses in the site folder. Linked upstream images and demos remain under the publisher’s control. The registry stores metadata and links, and keeps shared source code at its upstream location. Link-only entries and unverified licenses have explicit evidence fields. A recorded repository license describes the referenced upstream project. Dependencies and proprietary additions can carry separate terms.
 
 ## Development
 
@@ -74,6 +74,6 @@ Source definitions live in `data/sources.mjs`, adapters in `scripts/upstream.mjs
 
 ## Hosting
 
-The public GitHub repository uses GitHub Actions as the Pages publishing source. The MCP can run as a stateless Vercel Node.js function or a local stdio bridge. Both cache the remote index for five minutes and fall back to the generated GitHub data branch if Pages is unavailable. For a fresh fork, configure **Settings → Pages → Build and deployment → Source → GitHub Actions**, then deploy the same repository to Vercel and update the site and MCP URLs. GitHub Pages and hosted runners are available for public repositories on GitHub Free. Vercel Hobby covers eligible personal, non-commercial projects within its included usage. [GitHub Pages plans](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Vercel Hobby limits](https://vercel.com/docs/plans/hobby)
+The public GitHub repository uses GitHub Actions as the Pages publishing source. The MCP runs as a stateless Vercel Node.js function or a local stdio bridge. Both cache the remote index for five minutes and fall back to the generated GitHub data branch if Pages is unavailable. For a fresh fork, configure **Settings → Pages → Build and deployment → Source → GitHub Actions**, then deploy the same repository to Vercel and update the site and MCP URLs. GitHub Pages and hosted runners are available for public repositories on GitHub Free. Vercel Hobby covers eligible personal, non-commercial projects within its included usage. [GitHub Pages plans](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Vercel Hobby limits](https://vercel.com/docs/plans/hobby)
 
 Original project code is MIT. Individual upstream entries retain their own license evidence and terms.

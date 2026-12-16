@@ -265,6 +265,9 @@ async function fromDocs(config, metadata) {
     const sourceName = config.sourceNames?.[name] ?? titleCase(name).replaceAll(" ", "");
     const rootCandidates = [`${root}/${sourceName}`, `${root}/${name}`, `${root}/${name}.tsx`, `${root}/${name}.ts`, `${root}/${name}.css`];
     const path = rootCandidates.find(candidate => paths.has(candidate)) ?? root;
+    const file = [...paths].filter(value=> (value===path || value.startsWith(path+"/")) && /\.(tsx?|css|js)$/.test(value) && !/test|spec|stories/.test(value))
+      .sort((a,b)=>Number(!a.toLowerCase().endsWith("/"+name+".tsx"))-Number(!b.toLowerCase().endsWith("/"+name+".tsx")) || a.length-b.length)[0]
+    const raw = file && path!==root ? `https://raw.githubusercontent.com/${config.repo}/${metadata.sha}/${encodePath(file)}` : null
     const branchType = /\.(tsx?|css)$/.test(path) ? "blob" : "tree";
     const sourceUrl = `https://github.com/${config.repo}/${branchType}/${metadata.sha}/${encodePath(path)}`;
     const docs = config.documents ? https(config.documents(target, match), config.homepage) : target.replace(/\.md$/, "/").replace(/(\/(?:react|primitives|themes)\/[^?#]+)\/$/, "$1");
@@ -286,7 +289,7 @@ async function fromDocs(config, metadata) {
       files: [],
       docs,
       preview: { url: pathname(docs), embed: null, image: null },
-      source: { url: paths.has(path) ? sourceUrl : `https://github.com/${config.repo}/tree/${metadata.sha}`, access: path === root ? "upstream package tree" : "upstream component", revision: metadata.sha },
+      source: { raw, url: paths.has(path) ? sourceUrl : `https://github.com/${config.repo}/tree/${metadata.sha}`, access: path === root ? "upstream package tree" : "upstream component", revision: metadata.sha },
       license,
       install: { method: "npm", command: `npm install ${[packageName, ...config.setup ?? []].join(" ")}`, package: packageName, version: packageData.version, setup: config.homepage },
     });

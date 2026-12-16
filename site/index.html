@@ -1,93 +1,114 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Discover and compare UI components from open source libraries, with upstream previews, installation details and an MCP for coding agents.">
-  <meta name="theme-color" content="#f7f7f2">
-  <title>YBC UI Registry · Find your next component</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.mjs"></script>
-</head>
-<body>
-  <a class="skip" href="#catalogue">Skip to catalogue</a>
-  <header class="topbar">
-    <div class="top-inner">
-      <a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>YBC UI <small>Registry</small></a>
-      <nav aria-label="Primary">
-        <a class="top-link" href="#catalogue">Catalogue</a>
-        <a class="top-link" href="https://github.com/ybbb123/ybc-ui-components" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-        <button class="primary small" id="mcp-button">Connect MCP <span aria-hidden="true">↗</span></button>
-      </nav>
-    </div>
-  </header>
-
-  <main class="page">
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="intro">
-        <div class="hero-tag"><span></span> UI COMPONENT REGISTRY</div>
-        <h1 id="hero-heading">Find your next<br>component<span class="period">.</span></h1>
-        <p>Explore UI across libraries. Compare implementations, open a live demo, and get the details you need to ship it.</p>
-        <div class="metrics" id="metrics" aria-label="Catalogue totals">
-          <div><strong>—</strong><span>Component families</span></div>
-          <div><strong>—</strong><span>Implementations</span></div>
-          <div><strong>—</strong><span>Libraries</span></div>
-        </div>
-      </div>
-      <div class="hero-visual" aria-hidden="true">
-        <div class="board">
-          <div class="board-head"><div class="board-dots"><i></i><i></i><i></i></div><span>component.preview</span><span class="board-code">&lt;/&gt;</span></div>
-          <div class="board-body">
-            <div class="board-panel"><div class="board-title"></div><div class="board-sub"></div><div class="board-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-            <div class="board-mini"><div class="board-avatar"><span>Y</span><div><i></i><i></i></div></div><div class="board-checkbox"><span></span><i></i></div><div class="board-switch"><span></span><i></i></div></div>
-            <div class="board-bottom"><span>● Ready to use</span><span>View source ↗</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <section id="catalogue" class="catalogue" aria-label="Component catalogue">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Browse live UI examples, compare libraries and copy source or installation commands."
+    />
+    <title>YBC UI · Component registry</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="font.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#catalogue">Skip to catalogue</a>
+    <header>
+      <a class="brand" href="./"><i></i>YBC UI</a>
       <form id="search-form" role="search">
-        <span class="search-icon" aria-hidden="true"></span>
-        <input id="query" type="search" maxlength="240" aria-label="Search components" placeholder="Search components or describe what you need…">
-        <kbd aria-hidden="true">/</kbd>
-        <button id="clear-search" type="button" hidden aria-label="Clear search">×</button>
+        <span data-icon="search"></span
+        ><input
+          type="search"
+          aria-label="Search components"
+          maxlength="240"
+          placeholder="Search components, libraries…"
+          id="query"
+        /><kbd>/</kbd
+        ><button
+          type="button"
+          id="clear-search"
+          aria-label="Clear search"
+          data-icon="x"
+          hidden
+        ></button>
       </form>
-      <div class="quick" aria-label="Example searches">
-        <button type="button" data-example="command palette">Command palette</button>
-        <button type="button" data-example="pricing cards">Pricing cards</button>
-        <button type="button" data-example="animated background">Animated background</button>
-        <button type="button" data-example="date picker">Date picker</button>
-      </div>
-      <div class="browse">
-        <aside class="sidebar" aria-label="Filters">
-          <div class="side-head"><h2>Browse</h2><button type="button" id="reset-filters" hidden>Reset</button></div>
-          <nav id="categories" aria-label="Categories"></nav>
-          <div class="source-status" id="source-status"></div>
-        </aside>
-        <div class="results">
-          <div class="results-head">
-            <div><h2 id="results-title">All components</h2><p id="result-count" role="status" aria-live="polite">Loading catalogue…</p></div>
-            <div class="filters">
-              <label><span class="sr-only">Library</span><select id="library"><option value="">All libraries</option></select></label>
-              <label><span class="sr-only">Framework</span><select id="framework"><option value="">All frameworks</option></select></label>
-              <label><span class="sr-only">License</span><select id="license"><option value="">All licenses</option></select></label>
-              <label><span class="sr-only">Type</span><select id="kind"><option value="">All types</option><option value="component">Components</option><option value="block">Blocks</option></select></label>
+      <a
+        class="github"
+        aria-label="GitHub repository"
+        href="https://github.com/ybbb123/ybc-ui-components"
+        target="_blank"
+        rel="noopener"
+        ><svg width="21" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 .5A12 12 0 0 0 8.2 23.9c.6.1.8-.3.8-.6v-2.2c-3.4.7-4.1-1.4-4.1-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.2 1.9 1.2 1.1 1.9 2.9 1.4 3.6 1.1.1-.8.4-1.4.8-1.7-2.7-.3-5.5-1.3-5.5-6a4.7 4.7 0 0 1 1.3-3.3c-.1-.3-.6-1.6.1-3.3 0 0 1-.3 3.4 1.3a12 12 0 0 1 6.1 0C17.6 4.8 18.6 5 18.6 5c.7 1.7.2 3 .1 3.3a4.7 4.7 0 0 1 1.3 3.3c0 4.7-2.9 5.7-5.6 6 .5.4.9 1.1.9 2.2v3.5c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"
+          /></svg
+      ></a>
+      <button id="mcp-button" class="black">
+        <span data-icon="terminal"></span>Connect MCP
+      </button>
+    </header>
+    <div class="shell">
+      <aside>
+        <nav aria-label="Collections">
+          <button class="all active">
+            <span data-icon="grid-2x2"></span>All components</button
+          ><button id="saved">
+            <span data-icon="bookmark"></span>Saved
+            <span id="savedCount"></span>
+          </button>
+        </nav>
+        <h2>Categories</h2>
+        <nav id="categories" aria-label="Categories"></nav>
+        <h2>Libraries</h2>
+        <nav id="libraries" aria-label="Libraries"></nav>
+        <div id="source-status"></div>
+      </aside>
+      <main id="catalogue">
+        <div class="bar">
+          <div>
+            <h1 id="results-title">All components</h1>
+            <p id="result-count" role="status">Loading catalogue…</p>
+          </div>
+          <div class="actions">
+            <button id="filter" aria-expanded="false">
+              <span data-icon="sliders-horizontal"></span>Filters
+            </button>
+            <div class="segment">
+              <button
+                id="grid"
+                aria-label="Grid view"
+                aria-pressed="true"
+                data-icon="grid-2x2"
+              ></button
+              ><button
+                id="list"
+                aria-label="List view"
+                aria-pressed="false"
+                data-icon="list"
+              ></button>
             </div>
           </div>
-          <div id="cards" class="cards" aria-busy="true"></div>
-          <div id="paging" class="paging" hidden><button type="button" id="more">Load more</button></div>
-          <noscript><p>Enable JavaScript to browse, or read the <a href="data/catalogue.json">catalogue JSON</a>.</p></noscript>
         </div>
-      </div>
-    </section>
-  </main>
-  <footer class="footer"><div class="page"><span>YBC UI Registry</span><a href="data/catalogue.json">Catalogue JSON ↗</a><a href="https://github.com/ybbb123/ybc-ui-components">Repository ↗</a></div></footer>
-  <dialog id="panel" aria-labelledby="panel-title">
-    <div class="panel-shell">
-      <button type="button" class="close" aria-label="Close dialog">×</button>
-      <div id="panel-content"></div>
+        <section id="filters" hidden>
+          <select id="library" aria-label="Library"></select
+          ><select id="framework" aria-label="Framework"></select
+          ><select id="license" aria-label="License"></select
+          ><select id="kind" aria-label="Type">
+            <option value="">All types</option>
+            <option value="component">Components</option>
+            <option value="block">Blocks</option></select
+          ><button id="reset-filters">Reset</button>
+        </section>
+        <div id="cards" aria-busy="true"></div>
+        <div id="paging" hidden><button id="more">Load more</button></div>
+        <footer><a href="data/catalogue.json">Catalogue JSON</a></footer>
+      </main>
     </div>
-  </dialog>
-</body>
+    <dialog id="panel" aria-labelledby="panel-title">
+      <button class="close" aria-label="Close dialog" data-icon="x"></button>
+      <div id="panel-content"></div>
+    </dialog>
+  </body>
 </html>
