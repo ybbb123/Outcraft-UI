@@ -10,7 +10,7 @@ const load = createLoader(async name => JSON.parse(await readFile(resolve(root, 
 const port = Number(process.env.PORT ?? 4173);
 const host = "127.0.0.1";
 const mcp = mcpHandler(load, { origins: [`http://${host}:${port}`, `http://localhost:${port}`] });
-const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png" };
+const types = { ".js":"text/javascript", ".svg":"image/svg+xml", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png" };
 
 createServer(async (req, res) => {
   try {
@@ -22,7 +22,7 @@ createServer(async (req, res) => {
       return;
     }
     const payload = await readFile(path);
-    res.writeHead(200, { "content-type": types[extname(path)] ?? "application/octet-stream" }).end(payload);
+    res.writeHead(200, { ...(pathname.startsWith("/demos/") ? {"Access-Control-Allow-Origin":"*"} : {}), "content-type": types[extname(path)] ?? "application/octet-stream" }).end(payload);
   } catch (error) {
     if (!res.headersSent) res.writeHead(error.code === "ENOENT" ? 404 : 500);
     res.end(error.code === "ENOENT" ? "Not found" : "Unable to serve request");

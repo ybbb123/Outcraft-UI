@@ -120,3 +120,32 @@ test("official MCP client negotiates HTTP, lists tools and calls them", async t 
   const forbidden = await fetch(url, { method: "POST", headers: { Origin: "https://untrusted.example", "Content-Type": "application/json" }, body: "{}" });
   assert.equal(forbidden.status, 403);
 });
+
+test("shadcn CLI resolves names against the configured project base",()=>{
+ for(const [library,base] of [["shadcn","radix"],["shadcn-base","base"]]){
+ const rows=catalogue.components.filter(x=>x.library===library)
+ assert.ok(rows.length)
+ for(const row of rows){
+ assert.equal(row.install.base,base)
+ assert.match(row.install.command,/^npx shadcn@latest add [a-z0-9-]+/)
+ if(base==="base")assert.ok(!row.preview.embed)
+ }
+ assert.match(registry.items.get(library+"/data-table").install.command, /npm install @tanstack\/react-table/)
+ }
+})
+
+test("match tiers remain ordered across pages",()=>{
+ const params={query:"date picker",limit:60}
+ const page=registry.find(params)
+ assert.ok(page.strong>0&&page.strong<page.total)
+ assert.equal(registry.find({...params,offset:page.strong-1}).hits[0].tier,"match")
+ assert.equal(registry.find({...params,offset:page.strong}).hits[0].tier,"suggestion")
+})
+
+test("publisher previews only attach to their own implementations", async()=>{
+ const {example,featured}=await import("../dist/examples.mjs")
+ for(const id of featured)assert.ok(registry.items.has(id),id)
+ assert.match(example(registry.items.get("shoelace/switch")),/<sl-switch/)
+ assert.match(example(registry.items.get("magic-ui/animated-beam")),/animated-beam.mjs/)
+ assert.equal(example(registry.items.get("shadcn/switch")),null)
+})

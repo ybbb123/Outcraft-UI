@@ -3,7 +3,32 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "installCommand": "npm ci --omit=dev",
-  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }],
-  "functions": { "api/mcp.js": { "maxDuration": 25 } }
+  "installCommand": "npm ci --include=dev --ignore-scripts",
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    }
+  ],
+  "functions": {
+    "api/mcp.js": {
+      "maxDuration": 25
+    }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "catalogue-data": false
+    }
+  },
+  "headers": [
+    {
+      "source": "/demos/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
+  ]
 }

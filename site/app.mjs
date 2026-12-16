@@ -53,7 +53,7 @@ function append(parent, ...nodes) {
 }
 
 import { icons } from "./icons.mjs";
-import { example, featured } from "./examples.mjs";
+import { example, featured, logoUrl } from "./examples.mjs";
 const icon = (name) => {
   const span = element("span", "icon");
   span.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
@@ -86,42 +86,81 @@ function button(label, action, name) {
   control.onclick = action;
   return control;
 }
-function frame(row, source) {
+function logo(lib) {
+  const img = element("img", "logo");
+  img.alt = "";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.src = logoUrl(lib);
+  img.onerror = () => (img.hidden = true);
+  return img;
+}
+function frame(row) {
   const view = element("iframe");
-  view.title = row.title + " interactive example";
+  view.title = row.title + " · " + registry.libraries.get(row.library).name;
   view.referrerPolicy = "no-referrer";
+  const sample = example(row);
   view.setAttribute("sandbox", "allow-scripts");
-  if (source) view.srcdoc = source;
-  else if (
-    safeUrl(row.preview.embed) &&
-    new URL(row.preview.embed).origin === "https://ui.shadcn.com"
-  ) {
+  if (sample) {
+    view.srcdoc = sample;
+    if (row.library === "magic-ui") view.className = "magic";
+  } else {
+    const url = safeUrl(row.preview.embed || row.preview.url);
+    if (!url || new URL(url).origin === location.origin) return null;
     view.setAttribute("sandbox", "allow-scripts allow-same-origin");
-    view.src = row.preview.embed;
+    view.src = url;
   }
   return view;
 }
+const observer = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      clearTimeout(target.release);
+      if (isIntersecting) target.mount();
+      else
+        target.release = setTimeout(() => {
+          if (!target.contains(document.activeElement))
+            target.querySelector("iframe")?.remove();
+        }, 900);
+    }
+  },
+  { rootMargin: "100px 0px" },
+);
 function stage(row, detail = false) {
   const area = element("div", "stage");
-  const sample = example(row);
-  if (sample) area.append(frame(row, sample));
-  else if (row.preview.embed) {
-    const load = button(
-      "Load New York demo",
-      () => area.replaceChildren(frame(row)),
-      "expand",
+  const inline = example(row) || row.preview.embed;
+  const url = safeUrl(row.preview.embed || row.preview.url);
+  const lib = registry.libraries.get(row.library);
+  const fallback = element("div", "cover");
+  const launch = button(
+    inline ? "Play demo" : "Load publisher page",
+    () => area.mount(),
+    "panels-top-left",
+  );
+  fallback.append(logo(lib));
+  if (!inline)
+    fallback.append(
+      element("p", "", row.description || row.framework + " · " + row.category),
     );
-    area.append(load);
-    if (detail) load.click();
-  } else {
-    const link = outbound(
-      row.preview.url || row.docs || row.source.url,
-      row.preview.url ? "Open publisher demo" : "Open source",
-      "external",
-    );
-    link?.prepend(icon("arrow-up-right"));
-    append(area, link);
-  }
+  if (inline || url) fallback.append(launch);
+  else append(fallback, outbound(row.source.url, "View source ↗"));
+  area.append(fallback);
+  if (!inline && url) area.classList.add("docs");
+  area.mount = () => {
+    if (
+      !area.isConnected ||
+      area.querySelector("iframe") ||
+      (!detail && cards.classList.contains("list"))
+    )
+      return;
+    const view = frame(row);
+    if (!view) return;
+    view.onload = () => view.classList.add("ready");
+    area.append(view);
+  };
+  if (detail) queueMicrotask(area.mount);
+  else if (inline && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    observer.observe(area);
   return area;
 }
 function card({ row, variants }) {
@@ -155,25 +194,15 @@ function card({ row, variants }) {
   const expand = button("", () => showComponent(row.id), "expand");
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
-  if (example(row)) item.append(stage(row));
-  else {
-    item.className = "reference";
-    const description = element(
-      "p",
-      "description",
-      row.description || row.category + " · " + row.framework,
-    );
-    const open = button(
-      row.preview.embed ? "Preview" : "Code & details",
-      () => showComponent(row.id),
-      "code-xml",
-    );
-    const demo = outbound(row.preview.url, "Demo", "publisher");
-    demo?.append(icon("arrow-up-right"));
-    const links = element("div", "links");
-    append(links, open, demo);
-    item.append(info, description, links);
-    return item;
+  item.append(stage(row));
+  if (row.preview.embed) subtitle.prepend("New York · ");
+  if (row.preview.url) {
+    const link = outbound(row.preview.url, "", "publisher");
+    if (link) {
+      link.setAttribute("aria-label", "Open publisher demo for " + row.title);
+      link.append(icon("arrow-up-right"));
+      info.insertBefore(link, save);
+    }
   }
   item.append(info);
   return item;
@@ -203,16 +232,20 @@ function pushState() {
 
 function render(reset = true) {
   if (!registry) return;
-  if (reset) pageOffset = 0;
+  if (reset) {
+    pageOffset = 0;
+    if (window.scrollY > 180 && !panel.open) window.scrollTo(0, 0);
+  }
   const selected = getFilters();
   const query = searchInput.value.trim();
   const found = registry.find({
     query,
-    category,
+    category: category === "Featured" ? "" : category,
     ...selected,
     limit: 24,
     offset: pageOffset,
-    saved: savedOnly ? saved : null,
+    saved:
+      category === "Featured" ? new Set(featured) : savedOnly ? saved : null,
     group: !savedOnly,
   });
   byId("savedCount").textContent = saved.size;
@@ -224,9 +257,20 @@ function render(reset = true) {
     b.classList.toggle("active", b.dataset.id === selected.library);
   byId("filter").classList.toggle("on", Object.values(selected).some(Boolean));
   document.querySelector("kbd").hidden = !!query;
-  if (reset) cards.replaceChildren();
-  if (found.hits.length) cards.append(...found.hits.map(card));
-  else if (reset) {
+  if (reset) {
+    observer.disconnect();
+    cards.replaceChildren();
+  }
+  byId("featured").classList.toggle("active", category === "Featured");
+  if (found.hits.length) {
+    const fragment = document.createDocumentFragment();
+    for (const [i, hit] of found.hits.entries()) {
+      if (query && hit.tier === "suggestion" && pageOffset + i === found.strong)
+        fragment.append(element("h2", "divider", "Broader suggestions"));
+      fragment.append(card(hit));
+    }
+    cards.append(fragment);
+  } else if (reset) {
     const empty = element("div", "empty");
     empty.append(
       element("h3", "", "No matching components"),
@@ -249,6 +293,14 @@ function render(reset = true) {
         "All components";
   byId("result-count").textContent =
     `${countLabel(found.total, "component family").replace("familys", "families")} · ${countLabel(found.implementations, "implementation")}`;
+  if (query)
+    byId("result-count").textContent =
+      found.strong +
+      " strong match" +
+      (found.strong === 1 ? "" : "es") +
+      " · " +
+      (found.total - found.strong) +
+      " broader suggestions";
   byId("paging").hidden = found.nextOffset === null;
   byId("more").dataset.offset = found.nextOffset ?? "";
   byId("clear-search").hidden = !query;
@@ -267,16 +319,16 @@ function render(reset = true) {
   pushState();
 }
 
-function codeBox(code) {
+function codeBox(code, label = "Copy command") {
   const wrapper = element("div", "codebox");
-  const button = element("button", "", "Copy");
+  const button = element("button", "", label);
   button.type = "button";
   button.setAttribute("aria-live", "polite");
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(code);
       button.textContent = "Copied";
-      setTimeout(() => (button.textContent = "Copy"), 1600);
+      setTimeout(() => (button.textContent = label), 1600);
     } catch {
       const selection = getSelection();
       const range = document.createRange();
@@ -292,7 +344,7 @@ function codeBox(code) {
 
 // Keep the original string for the clipboard. Only text nodes enter the code view.
 function sourceBox(source) {
-  const box = codeBox(source);
+  const box = codeBox(source, "Copy source");
   if (source.length > 120000) return box;
   const tokens =
     /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<keyword>\b(?:export|import|from|as|function|async|await|const|let|return|default|if|else|type|interface|class|new|extends|true|false|null|undefined)\b)|(?<symbol>\b[A-Z][\w$]*\b)/g;
@@ -351,14 +403,6 @@ function showComponent(id) {
   const surface = element("div", "surface");
   let active;
   const preview = stage(row, true);
-  if (example(row))
-    panelContent.append(
-      element(
-        "p",
-        "note",
-        "Interactive example by YBC UI. See Code for the example and available publisher files.",
-      ),
-    );
   function switchTo(control, view) {
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
@@ -378,6 +422,7 @@ function showComponent(id) {
       const pick = element("select");
       pick.setAttribute("aria-label", "Source file");
       const display = element("div");
+      pick.hidden = true;
       const status = element("p", "", "Loading upstream source…");
       holder.append(pick, display, status);
       const files = [];
@@ -388,8 +433,6 @@ function showComponent(id) {
       }
       pick.onchange = () =>
         display.replaceChildren(sourceBox(files[pick.selectedIndex]));
-      const html = example(row);
-      if (html) addFile("Interactive example · HTML", html);
       try {
         const url = row.source.manifest || row.source.raw;
         if (url && safeUrl(url)) {
@@ -407,24 +450,33 @@ function showComponent(id) {
         }
       } catch {}
       pick.hidden = !files.length;
-      status.textContent =
-        files.length > (html ? 1 : 0)
-          ? ""
-          : "Open the publisher’s source for the implementation.";
+      status.textContent = files.length
+        ? ""
+        : "Open the publisher’s source for the implementation.";
     },
     "code-xml",
   );
   tabs.append(show, code);
-  const live = row.preview.embed;
-  if (example(row) && live) {
-    const original = button("New York demo", () =>
-      switchTo(original, frame(row)),
+  if (example(row) || row.preview.embed) {
+    const demo = button("Demo HTML", () =>
+      switchTo(
+        demo,
+        codeBox(example(row) || frame(row).outerHTML, "Copy demo HTML"),
+      ),
     );
-    tabs.append(original);
+    tabs.append(demo);
   }
   panelContent.append(tabs, surface);
-  if (example(row) || row.preview.embed) show.click();
+  if (example(row) || row.preview.url || row.preview.embed) show.click();
   else code.click();
+  if (row.preview.embed)
+    panelContent.append(
+      element(
+        "p",
+        "note",
+        "Preview uses New York. Code uses the publisher’s Radix Nova files.",
+      ),
+    );
   const actions = element("div", "panel-actions");
   append(
     actions,
@@ -435,7 +487,18 @@ function showComponent(id) {
   panelContent.append(
     actions,
     element("h3", "", "Installation"),
-    codeBox(row.install.command),
+    ...(row.install.base
+      ? [
+          element(
+            "p",
+            "",
+            "Run in a shadcn project initialized with " +
+              (row.install.base === "base" ? "Base UI" : "Radix UI") +
+              ".",
+          ),
+        ]
+      : []),
+    codeBox(row.install.command, "Copy install command"),
   );
   if (row.install.method === "recipe")
     append(
@@ -487,12 +550,36 @@ function showComponent(id) {
       item.family === row.family,
   );
   if (variants.length) {
-    const alternatives = element("div", "panel-actions");
+    const alternatives = element("div", "variants");
+    const activeFilters = Object.entries(getFilters()).filter(
+      ([, value]) => value,
+    );
+    const rank = (item) =>
+      activeFilters.filter(
+        ([key, value]) =>
+          (key === "license" ? item.license.id : item[key]) === value,
+      ).length;
+    variants.sort((a, b) => rank(b) - rank(a));
     for (const option of variants) {
       const button = element(
         "button",
         "variant",
         registry.libraries.get(option.library)?.name ?? option.library,
+      );
+      button.append(
+        element(
+          "span",
+          "",
+          option.framework +
+            " · " +
+            (option.license.id === "NOASSERTION"
+              ? "Unverified"
+              : option.license.id) +
+            (activeFilters.length && rank(option) === activeFilters.length
+              ? " · Matches filters"
+              : ""),
+        ),
+        element("code", "", option.install.command),
       );
       button.type = "button";
       button.addEventListener("click", () => {
@@ -531,7 +618,7 @@ function showMcp() {
     element("h3", "", "Claude Code"),
     codeBox(`claude mcp add --transport http ybc-ui ${mcpUrl}`),
     element("h3", "", "Remote MCP endpoint"),
-    codeBox(mcpUrl),
+    codeBox(mcpUrl, "Copy URL"),
     element("h3", "", "Local stdio bridge"),
     codeBox(command),
   );
@@ -554,7 +641,16 @@ async function start() {
   const data = await getJson("catalogue.json");
   if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile))
     throw new Error("Invalid semantic index");
-  const order = new Map(featured.map((id, index) => [id, index]));
+  const order = new Map(
+    [
+      ...new Set([
+        ...featured,
+        ...data.components
+          .filter((row) => row.preview.embed || example(row))
+          .map((row) => row.id),
+      ]),
+    ].map((id, index) => [id, index]),
+  );
   data.components.sort(
     (a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999),
   );
@@ -569,7 +665,7 @@ async function start() {
       render();
     });
     option.dataset.id = lib.id;
-    option.prepend(element("i", "logo", lib.name.slice(0, 1)));
+    option.prepend(logo(lib));
     byId("libraries").append(option);
   }
   fillSelect(
@@ -595,9 +691,11 @@ async function start() {
       ? query.get(name)
       : "";
   if (Object.values(getFilters()).some(Boolean)) byId("filter").click();
-  category = registry.categories.includes(query.get("category"))
-    ? query.get("category")
-    : "";
+  category =
+    query.get("category") === "Featured" ||
+    registry.categories.includes(query.get("category"))
+      ? query.get("category")
+      : "";
   searchInput.value = query.get("q")?.slice(0, 240) ?? "";
   activeId = query.get("component") ?? "";
   const countByCategory = new Map();
@@ -639,8 +737,14 @@ async function start() {
   if (activeId) showComponent(activeId);
   try {
     const model = await getJson(data.wordfile);
-    registry = createSearch(data, model);
-    if (searchInput.value.trim()) render();
+    registry.setModel(model);
+    if (
+      searchInput.value.trim() &&
+      !pageOffset &&
+      !panel.open &&
+      window.scrollY < 180
+    )
+      render();
   } catch {
     byId("source-status").append(
       element("br"),
@@ -678,10 +782,13 @@ for (const button of document.querySelectorAll("[data-example]")) {
   });
 }
 byId("more").addEventListener("click", () => {
-  const previousCount = cards.children.length;
+  const previousCount = cards.querySelectorAll("article").length;
   pageOffset = Number(byId("more").dataset.offset);
   render(false);
-  cards.children[previousCount]?.querySelector("button")?.focus();
+  cards
+    .querySelectorAll("article")
+    [previousCount]?.querySelector("button")
+    ?.focus();
 });
 byId("filter").onclick = () => {
   const section = byId("filters");
@@ -692,6 +799,13 @@ document.querySelector(".all").onclick = () => {
   savedOnly = false;
   searchInput.value = "";
   byId("reset-filters").click();
+};
+byId("featured").onclick = () => {
+  savedOnly = false;
+  category = "Featured";
+  searchInput.value = "";
+  for (const key of filters) byId(key).value = "";
+  render();
 };
 byId("saved").onclick = () => {
   savedOnly = true;

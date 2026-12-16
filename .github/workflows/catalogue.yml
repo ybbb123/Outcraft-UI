@@ -89,7 +89,8 @@ jobs:
           for file in "$ARTIFACT_DIR"/data/*.json; do
             gzip -n -c "$file" > "$(basename "$file").gz"
           done
-          git add -- '*.json.gz'
+          echo '{"git":{"deploymentEnabled":{"catalogue-data":false}}}' > vercel.json
+          git add -- vercel.json '*.json.gz'
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh published catalogue data"
           git push origin HEAD:refs/heads/catalogue-data

@@ -10,7 +10,7 @@
     "sync": "node scripts/sync.mjs",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "node --test"
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -22,5 +22,19 @@
   "files": [
     "bin",
     "lib"
-  ]
+  ],
+  "devDependencies": {
+    "@radix-ui/react-slot": "1.5.3",
+    "@shoelace-style/shoelace": "2.20.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "daisyui": "5.8.3",
+    "esbuild": "0.28.2",
+    "lucide-react": "1.93.0",
+    "motion": "15.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5"
+  }
 }

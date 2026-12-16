@@ -43,6 +43,16 @@ for (const snapshot of snapshots) {
       continue;
     }
     if (signature) fingerprints.set(signature, row);
+    if (["shadcn","shadcn-base"].includes(row.library)) {
+      row.install.command = "npx shadcn@latest add " + (row.install.method === "recipe" ?
+        row.registryDependencies.join(" ") + (row.name === "data-table" ? " input && npm install @tanstack/react-table" : " && npm install date-fns") : row.name);
+      row.install.base = row.library === "shadcn" ? "radix" : "base";
+      row.dependencies = row.dependencies.filter(dep => dep !== "cn");
+      if (row.library === "shadcn-base" || row.name === "sidebar") {
+        row.preview.embed = null;
+        delete row.preview.variant;
+      }
+    }
     components.push(row);
   }
 }
@@ -67,5 +77,6 @@ await Promise.all([
   writeFile(new URL("data/sync-state.json", dist), JSON.stringify({ schemaVersion: SCHEMA_VERSION, snapshots })),
   writeFile(new URL(".nojekyll", dist), ""),
 ]);
+await import("./demos.mjs");
 const groups = new Set(components.map(row => `${row.kind}/${row.family}`));
 console.log(`Built ${components.length} implementations in ${groups.size} groups from ${libraries.length} libraries.`);
