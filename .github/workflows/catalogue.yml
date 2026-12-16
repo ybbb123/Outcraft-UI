@@ -32,7 +32,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: npm run sync -- --previous=https://ybbb123.github.io/ybc-ui-components/data/sync-state.json
+        run: npm run sync -- --previous=https://raw.githubusercontent.com/ybbb123/ybc-ui-components/catalogue-data/sync-state.json.gz
       - run: npm run build
       - run: npm test
       - name: Upload Pages site
@@ -59,3 +59,37 @@ jobs:
       - name: Deploy GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
+
+  publish-data:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+      - name: Publish compressed data for remote clients
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/pages
+        run: |
+          mkdir -p "$ARTIFACT_DIR/data"
+          tar -xf "$ARTIFACT_DIR/artifact.tar" -C "$ARTIFACT_DIR" --wildcards './data/*.json'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --orphan catalogue-data
+          if git ls-remote --exit-code origin refs/heads/catalogue-data >/dev/null; then
+            git fetch --depth=1 origin catalogue-data
+            git reset --hard FETCH_HEAD
+          fi
+          for file in "$ARTIFACT_DIR"/data/*.json; do
+            gzip -n -c "$file" > "$(basename "$file").gz"
+          done
+          git add -- '*.json.gz'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Refresh published catalogue data"
+          git push origin HEAD:refs/heads/catalogue-data

@@ -294,10 +294,11 @@ function showMcp() {
   pushState();
   const title = element("h2", "", "Connect a coding agent");
   title.id = "panel-title";
-  const description = element("p", "", "Add the remote MCP server to search the catalogue, inspect upstream files and plan component installation from your editor.");
-  panelContent.replaceChildren(title, description, element("h3", "", "Streamable HTTP endpoint"), codeBox(mcpUrl),
-    element("h3", "", "Codex CLI"), codeBox(`codex mcp add ybc-ui --url ${mcpUrl}`),
-    element("h3", "", "Claude Code"), codeBox(`claude mcp add --transport http ybc-ui ${mcpUrl}`));
+  const description = element("p", "", "Connect the MCP to search the catalogue, inspect upstream files and plan component installation from your editor.");
+  const command = "npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp";
+  panelContent.replaceChildren(title, description, element("h3", "", "Codex CLI"), codeBox(`codex mcp add ybc-ui -- ${command}`),
+    element("h3", "", "Claude Code"), codeBox(`claude mcp add ybc-ui -- ${command}`),
+    element("h3", "", "Hosted endpoint when provisioned"), codeBox(mcpUrl));
   openPanel();
 }
 

@@ -1,1 +1,26 @@
-{"name":"ybc-ui-components","version":"1.0.0","private":true,"type":"module","engines":{"node":"24.x"},"scripts":{"sync":"node scripts/sync.mjs","build":"node scripts/build.mjs","dev":"node scripts/dev.mjs","test":"node --test"},"dependencies":{"@modelcontextprotocol/sdk":"1.32.2","zod":"4.4.3"}}
+{
+  "name": "ybc-ui-components",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.4.3"
+  },
+  "bin": {
+    "ybc-ui-mcp": "bin/ybc-ui-mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ]
+}

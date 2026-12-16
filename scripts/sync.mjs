@@ -20,11 +20,17 @@ for (const name of await readdir(root)) {
 if (args.previous) {
   try {
     const controller = new URL(args.previous);
-    if (controller.origin !== "https://ybbb123.github.io" ||
-        controller.pathname !== "/ybc-ui-components/data/sync-state.json") throw new Error("Unrecognized previous snapshot URL");
+    const sources = [
+      "https://ybbb123.github.io/ybc-ui-components/data/sync-state.json",
+      "https://raw.githubusercontent.com/ybbb123/ybc-ui-components/catalogue-data/sync-state.json.gz",
+    ];
+    if (!sources.includes(controller.href)) throw new Error("Unrecognized previous snapshot URL");
     const response = await fetch(controller, { signal: AbortSignal.timeout(15_000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const previous = await response.json();
+    const previous = controller.pathname.endsWith(".gz") ?
+      JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer()), { maxOutputLength: 20_000_000 })) :
+      await response.json();
+    if (previous.schemaVersion !== 1 || !Array.isArray(previous.snapshots)) throw new Error("Unsupported previous data format");
     for (const snapshot of previous.snapshots) {
       const current = prior.get(snapshot.library.id);
       if (!current || current.library.syncedAt < snapshot.library.syncedAt) prior.set(snapshot.library.id, snapshot);
