@@ -15,79 +15,15 @@
   <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
 </p>
 
-## Explore what you can build
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles component preview" width="330"></a><br>
-      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><strong>Orbiting Circles</strong></a> <sub>· Magic UI</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid component preview" width="330"></a><br>
-      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><strong>Retro Grid</strong></a> <sub>· Magic UI</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island component preview" width="330"></a><br>
-      <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><strong>Dynamic Island</strong></a> <sub>· Cult UI</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison component preview" width="330"></a><br>
-      <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><strong>Comparison</strong></a> <sub>· Kibo UI</sub>
-    </td>
-  </tr>
-</table>
-
-<p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore the featured collection →</strong></a></p>
-
-<br>
-
-## Less searching. More building.
-
-**The right component probably already exists.** The hard part is finding it, understanding how it works and choosing an implementation that fits your stack.
-
-YBC UI connects the discovery process to the actual development workflow — from visual inspiration to source code.
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <sub><strong>01 / DISCOVER</strong></sub>
-      <h3>Search by intent.</h3>
-      Find components using natural language or exact names. Narrow results by framework, library, category and license.
-    </td>
-    <td width="50%" valign="top">
-      <sub><strong>02 / COMPARE</strong></sub>
-      <h3>See the alternatives.</h3>
-      Explore related implementations, interact with available live demos and compare their technical requirements.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <sub><strong>03 / INTEGRATE</strong></sub>
-      <h3>Know what you're installing.</h3>
-      Inspect upstream source, dependencies, installation commands and license information before adding a component.
-    </td>
-    <td valign="top">
-      <sub><strong>04 / AUTOMATE</strong></sub>
-      <h3>Give your agent the same tools.</h3>
-      Search and retrieve component information directly from your coding environment through MCP.
-    </td>
-  </tr>
-</table>
-
-<sub><strong>OPEN SOURCE &nbsp; / &nbsp; CROSS-LIBRARY &nbsp; / &nbsp; NO API KEY REQUIRED</strong></sub>
+> One catalogue for discovering UI. Real component previews, cross-library comparisons and an MCP for your coding agent. No API key required.
 
 ## Quick start
-
-*Choose how you want to explore.*
 
 **In your browser:** [Open the catalogue →](https://ybc-ui-components.vercel.app/)
 
 **In your coding agent:** connect the hosted MCP using one command. No local registry checkout or API key required.
 
-### 1. Connect MCP
+### Connect your agent
 
 **Codex**
 
@@ -131,7 +67,7 @@ The process fetches the published index and keeps it in memory. Use the same npm
 
 </details>
 
-### 2. Describe what you're building
+### Give it something to find
 
 Try asking your agent:
 
@@ -143,13 +79,46 @@ Or explore a visual direction:
 > **“Find subtle text reveals and interactive backgrounds for a minimal landing page.”**  
 > Prioritize components that match my project's framework and dependencies.
 
-### 3. Inspect, compare, integrate
+---
 
-Let your agent find candidates first, inspect the most relevant implementations, and then review their installation requirements against your project.
+## Less searching. More building.
+
+**The right component probably already exists.** Instead of opening a dozen library sites, start with what you want to build.
+
+### ✨ A little motion goes a long way.
+
+Looking for something to bring a landing page to life? Explore animated backgrounds, visual effects and interactive components without hopping between libraries.
+
+<p align="center">
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles component preview" width="46%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid component preview" width="46%"></a><br>
+  <sub><a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles">Orbiting Circles</a> · <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid">Retro Grid</a> — Magic UI</sub>
+</p>
+
+### Not everything needs to be built from scratch.
+
+Sometimes you just want a neat little interaction. Try a component, see how it behaves, and check the original implementation before bringing it into your project.
+
+<p align="center">
+  <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island component preview" width="46%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison component preview" width="46%"></a><br>
+  <sub><a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island">Dynamic Island</a> · Cult UI &nbsp; / &nbsp; <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison">Comparison</a> · Kibo UI</sub>
+</p>
+
+<p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore more components →</strong></a></p>
+
+### 🔎 Find it your way.
+
+- **Search by intent** — describe what you need, or search for a component by name.
+- **Compare alternatives** — related implementations are grouped together, with filters for your framework, library and license.
+- **Check before you install** — inspect upstream source references, dependencies and installation instructions.
+- **Take it into your editor** — the MCP exposes the same searchable index to your coding agent.
+
+*The goal isn't another UI library. It's making the libraries that already exist easier to use.*
 
 ## Built for coding agents
 
-The MCP exposes four focused tools. **Discovery first, details on demand.**
+Your agent can find actual components instead of guessing what to recreate. **Discovery first, details on demand.**
 
 | Tool | Purpose |
 | :--- | :--- |
@@ -234,6 +203,6 @@ Original YBC UI code is [MIT licensed](LICENSE). Third-party components, example
 
 <div align="center">
   <img src="site/favicon.svg" width="28" height="28" alt="YBC UI">
-  <p><strong>Try it. Compare it. Use it.</strong></p>
+  <p><strong>go build something cool ✌️</strong></p>
   <sub>Open source, for people who build.</sub>
 </div>
