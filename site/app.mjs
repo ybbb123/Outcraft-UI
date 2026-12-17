@@ -351,8 +351,9 @@ compactPreviewBudget.addEventListener("change", () => {
   scheduleVisiblePreviews();
 });
 
-function stage(row, detail = false) {
-  const area = element("div", "stage");
+function stage(row, detail = false, initial = null) {
+  const area = initial ?? element("div", "stage");
+  const booted = initial?.querySelector("iframe[data-entry-live]");
   const sample = example(row);
   const native = isNativePreview(row);
   const lib = registry.libraries.get(row.library);
@@ -369,7 +370,7 @@ function stage(row, detail = false) {
     area.dataset.started = "true";
     area.mount();
   }, "panels-top-left");
-  if (thumbnail) {
+  if (thumbnail && !initial) {
     const still = element("img", "preview-still");
     still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
     still.alt = "";
@@ -391,7 +392,7 @@ function stage(row, detail = false) {
       still.dataset.fit = row.name;
       area.prepend(picture);
     } else area.prepend(still);
-    } else {
+  } else if (!initial) {
     const showPoster = posterFor(row.id, area);
     if (showPoster) {
       area.requestArt = (urgent) => {
@@ -429,11 +430,7 @@ function stage(row, detail = false) {
     syncFallback();
   };
 
-  area.mount = (automatic = false) => {
-    if (!area.isConnected || current || failed ||
-        (!detail && cards.classList.contains("list"))) return;
-    const view = native ? createNativePreview(row) : frame(row, sample);
-    if (!view) return;
+  const track = (view, automatic) => {
     current = view;
     if (automatic && !detail) {
       automaticStages.add(area);
@@ -459,14 +456,26 @@ function stage(row, detail = false) {
       launch.textContent = "Retry preview";
       launch.hidden = false;
     };
-    area.append(view);
-    if (native) view.prepare().then(ready, fail);
-    else if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
+    if (!view.isConnected) area.append(view);
     // A user-selected preview can safely wait behind its decoded artwork on
     // a slow connection. Keep the shorter timeout for automatic gallery work.
     timer = setTimeout(fail, detail ? 15000 : 7000);
+    if (view.classList.contains("ready")) ready();
+    else if (native) view.prepare().then(ready, fail);
+    else if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
+  };
+  area.mount = (automatic = false) => {
+    if (!area.isConnected || current || failed ||
+        (!detail && cards.classList.contains("list"))) return;
+    const view = native ? createNativePreview(row) : frame(row, sample);
+    if (view) track(view, automatic);
   };
 
+  if (booted) {
+    booted.title = row.title + " · " + lib.name;
+    booted.removeAttribute("tabindex");
+    track(booted, true);
+  }
   if (detail && area.auto()) queueMicrotask(() => area.mount());
   else if (!detail) {
     runway.observe(area);
@@ -476,8 +485,8 @@ function stage(row, detail = false) {
 }
 const alternativeText = ({publisher, title}) => `Original alternative to ${publisher} · ${title}`;
 
-function card({ row, variants, originalAlternative }) {
-  const item = element("article");
+function card({ row, variants, originalAlternative }, initial = null) {
+  const item = initial ?? element("article");
   const title = button(row.title, () => showComponent(row.id, "preview", originalAlternative));
   title.className = "title";
   title.title = row.title;
@@ -518,8 +527,14 @@ function card({ row, variants, originalAlternative }) {
   expand.className = "icon-control";
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
-  item.append(stage(row));
-  item.append(info);
+  if (initial) {
+    stage(row, false, item.firstElementChild);
+    item.querySelector(".info").replaceWith(info);
+    item.classList.remove("first-look");
+    item.removeAttribute("aria-hidden");
+  } else {
+    item.append(stage(row), info);
+  }
   return item;
 }
 function localSavedCount() {
@@ -613,6 +628,15 @@ function render(reset = true) {
   byId("filter").classList.toggle("on", Object.values(selected).some(Boolean));
   if (reset) renderScope(selected, query);
   document.querySelector("kbd").hidden = !!query;
+  const adopted = [];
+  if (reset && browsingAll && !motionPreference.matches) {
+    for (const node of cards.children) {
+      if (!node.classList.contains("first-look") ||
+        node.dataset.entry !== found.hits[adopted.length]?.row.id ||
+        !node.querySelector("iframe[data-entry-live]")) break;
+      adopted.push(node);
+    }
+  }
   if (reset) {
     observer.disconnect();
     runway.disconnect();
@@ -625,11 +649,15 @@ function render(reset = true) {
     rapidScroll = false;
     pauseReady = false;
     lastScrollY = scrollY;
-    for (const stage of cards.querySelectorAll(".stage")) {
-      clearTimeout(stage.release);
-      stage.unmount?.();
+    for (const child of [...cards.children]) {
+      if (adopted.includes(child)) continue;
+      const stage = child.querySelector(".stage");
+      if (stage) {
+        clearTimeout(stage.release);
+        stage.unmount?.();
+      }
+      child.remove();
     }
-    cards.replaceChildren();
   }
   byId("featured").classList.toggle("active", category === "Featured");
   if (found.hits.length) {
@@ -637,9 +665,11 @@ function render(reset = true) {
     for (const [i, hit] of found.hits.entries()) {
       if (query && hit.tier === "suggestion" && pageOffset + i === found.strong)
         fragment.append(element("h2", "divider", "Broader suggestions"));
-      fragment.append(card(hit));
+      if (adopted[i]) card(hit, adopted[i]);
+      else fragment.append(card(hit));
     }
     cards.append(fragment);
+    if (reset) window.dispatchEvent(new Event("ybc-entry-adopted"));
   } else if (reset) {
     const empty = element("div", "empty");
     empty.append(

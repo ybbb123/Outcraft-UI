@@ -18,8 +18,8 @@ test("Mantine core fixture inventory is complete without capability or documenta
     assert.equal(row.license.id,"MIT",row.id);
     const asset = demos[row.id];
     const entry = await readFile(new URL("demos/pinned/"+asset.js,dist),"utf8");
-    assert.ok(entry.includes('import {start} from "./core-extra.mjs"'),row.id);
-    assert.ok(entry.includes(JSON.stringify(row.name)),row.id);
+    assert.ok(entry.includes("(" + JSON.stringify(row.name) + ");"),row.id);
+    assert.match(asset.preload[0],/^mantine\/runtime\/shared-[A-Z0-9]+\.mjs$/);
   }
   for (const id of ["mantine/copy-button","mantine/download-trigger"]) {
     assert.ok(!report.missingByReason.browserCapabilityBlocked.includes(id));
@@ -27,7 +27,8 @@ test("Mantine core fixture inventory is complete without capability or documenta
   }
   assert.ok(report.missingByReason.documentationOnly.includes("mantine/getting-started"));
   assert.equal(report.libraries.find(row=>row.id==="mantine").hosted,171);
-  const notice = await readFile(new URL("demos/pinned/mantine/core-extra-NOTICE.txt",dist),"utf8");
+  const notice = await readFile(new URL("demos/pinned/mantine/component-fixtures-NOTICE.txt",dist),"utf8");
+  const runtime = await readFile(new URL("demos/pinned/mantine/react-runtime-NOTICE.txt",dist),"utf8");
   assert.ok(notice.includes("@mantine/core@9.9.1"));
-  assert.ok(notice.includes("react@"));
+  assert.ok(runtime.includes("react@"));
 });
