@@ -143,38 +143,46 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 }
 #cards .stage[data-preview-timeline] iframe { transition: none; }
 
-/* Animate opacity, not the cutout geometry: the real Compare button stays
-   sharp and clickable even while the two dimming layers are changing. */
-#panel { --tour-ease: cubic-bezier(0.24, 0.52, 0.3, 1); }
+/* Separate the dialog's first paint from the walkthrough. All dimming
+   layers animate opacity only; the cutout and button never change size. */
+#panel { --tour-ease: cubic-bezier(0.38, 0, 0.25, 1); }
 #panel::backdrop {
-  transition: background-color 320ms cubic-bezier(0.24, 0.52, 0.3, 1);
+  background: #101010;
+  opacity: 0.39;
+  transition: opacity 280ms ease-out;
 }
-#panel[data-compare-walkthrough="shown"]::backdrop { background-color: #1010109E; }
+#panel[data-compare-walkthrough="preparing"],
+#panel[data-compare-walkthrough="preparing"]::backdrop { opacity: 0; }
+#panel[data-compare-walkthrough="shown"]::backdrop {
+  opacity: 0.60;
+  transition: opacity 560ms cubic-bezier(0.38, 0, 0.25, 1);
+}
 @starting-style {
-  #panel[open]::backdrop { background-color: transparent; }
+  #panel[open]::backdrop { opacity: 0; }
 }
-#panel:has(.compare-tip) { transform: none; transition-property: opacity; }
-#panel .compare-tip-spotlight {
+#panel:has(.compare-tip) {
+  transform: none;
+  transition: opacity 240ms ease-out;
+}
+#panel :is(.compare-tip-veil, .compare-tip-spotlight) {
   position: absolute;
   z-index: 4;
-  border-radius: 12px;
   opacity: 0;
-  box-shadow: 0 0 0 1px #536FF873, 0 0 0 200vmax #10101087;
-  transition: opacity 160ms ease-out;
+  transition: opacity 220ms ease-out;
   pointer-events: none;
 }
-#panel[data-compare-walkthrough="shown"] .compare-tip-spotlight {
+#panel .compare-tip-veil { display: block; overflow: hidden; fill: #10101080; }
+#panel .compare-tip-spotlight { border-radius: 12px; outline: 1px solid #536FF860; }
+#panel[data-compare-walkthrough="shown"] :is(.compare-tip-veil, .compare-tip-spotlight) {
   opacity: 1;
-  transition-duration: 310ms;
-  transition-timing-function: var(--tour-ease);
+  transition: opacity 560ms var(--tour-ease);
 }
 #panel .compare-tip {
   visibility: hidden;
   opacity: 0;
-  --tip-distance: 0 5px;
-  translate: var(--tip-distance);
+  translate: 0 4px;
   pointer-events: none;
-  transition: opacity 145ms ease-out, translate 145ms var(--tour-ease);
+  transition: opacity 200ms ease-out, translate 200ms var(--tour-ease);
   position: absolute;
   z-index: 5;
   display: grid;
@@ -186,24 +194,26 @@ html:not([data-first-look]) #cards .first-look { display: none; }
   background: var(--outcraft-ink);
   box-shadow: 0 2px 5px #0004, 0 14px 36px #0005;
 }
-#panel[data-compare-walkthrough] .compare-tip { visibility: visible; }
+#panel:is([data-compare-walkthrough="shown"], [data-compare-walkthrough="leaving"]) .compare-tip {
+  visibility: visible;
+}
 #panel[data-compare-walkthrough="shown"] .compare-tip {
   opacity: 1;
   translate: 0 0;
   pointer-events: auto;
-  transition: opacity 245ms ease 65ms, translate 295ms var(--tour-ease) 65ms;
-}
-@starting-style {
-  #panel[data-compare-walkthrough="shown"] .compare-tip-spotlight { opacity: 0; }
-  #panel[data-compare-walkthrough="shown"] .compare-tip {
-    opacity: 0;
-    translate: var(--tip-distance);
-  }
+  transition: opacity 410ms var(--tour-ease) 170ms, translate 410ms var(--tour-ease) 170ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  #panel::backdrop,
-  #panel[data-compare-walkthrough] .compare-tip-spotlight,
-  #panel[data-compare-walkthrough] .compare-tip { transition: none; }
+  /* Remove spatial movement but retain slow opacity changes to avoid a flash.
+     The targeted overrides here take precedence over the global transition reset. */
+  #panel:has(.compare-tip) { transition: opacity 240ms ease-out !important; }
+  #panel[data-compare-walkthrough] .compare-tip,
+  #panel[data-compare-walkthrough] :is(.compare-tip-veil, .compare-tip-spotlight) {
+    translate: none;
+    transition: opacity 220ms ease-out !important;
+  }
+  #panel[data-compare-walkthrough="shown"] :is(.compare-tip-veil, .compare-tip-spotlight) { transition: opacity 560ms var(--tour-ease) !important; }
+  #panel[data-compare-walkthrough="shown"] .compare-tip { transition: opacity 410ms var(--tour-ease) 170ms !important; }
 }
 .compare-tip::before {
   content: "";
