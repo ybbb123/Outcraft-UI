@@ -1,7 +1,7 @@
 <div align="center">
   <a href="https://ybc-ui-components.vercel.app/"><img src="site/favicon.svg" width="64" height="64" alt="YBC UI logo"></a>
   <h1>YBC UI</h1>
-  <p><strong>Discover the right component. Build without starting over.</strong></p>
+  <h3>Discover the right component. Build without starting over.</h3>
   <p>One searchable catalogue of UI libraries, with live previews, comparisons and MCP for coding agents.</p>
   <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> &nbsp;·&nbsp; <a href="#quick-start">Connect MCP</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
@@ -42,34 +42,69 @@
 
 <p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore the featured collection →</strong></a></p>
 
-## Why YBC UI?
+<br>
 
-- **One search:** discover components across libraries with keyword search, semantic suggestions and framework filters.
-- **Real previews:** interact with bundled component demos and compare available implementations.
-- **Build-ready information:** inspect original source references, dependencies, licenses and installation instructions.
-- **Agent-native:** discover the same components through MCP, without an API key or a local registry checkout.
+## Less searching. More building.
 
-The live gallery contains bundled demos only. The [complete index](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) and MCP include additional implementations. [Preview coverage](https://ybc-ui-components.vercel.app/data/preview-coverage.json) lists the exact coverage by library. Indexing does not mean a component has passed an independent installation test.
+**The right component probably already exists.** The hard part is finding it, understanding how it works and choosing an implementation that fits your stack.
+
+YBC UI connects the discovery process to the actual development workflow — from visual inspiration to source code.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <sub><strong>01 / DISCOVER</strong></sub>
+      <h3>Search by intent.</h3>
+      Find components using natural language or exact names. Narrow results by framework, library, category and license.
+    </td>
+    <td width="50%" valign="top">
+      <sub><strong>02 / COMPARE</strong></sub>
+      <h3>See the alternatives.</h3>
+      Explore related implementations, interact with available live demos and compare their technical requirements.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <sub><strong>03 / INTEGRATE</strong></sub>
+      <h3>Know what you're installing.</h3>
+      Inspect upstream source, dependencies, installation commands and license information before adding a component.
+    </td>
+    <td valign="top">
+      <sub><strong>04 / AUTOMATE</strong></sub>
+      <h3>Give your agent the same tools.</h3>
+      Search and retrieve component information directly from your coding environment through MCP.
+    </td>
+  </tr>
+</table>
+
+<sub><strong>OPEN SOURCE &nbsp; / &nbsp; CROSS-LIBRARY &nbsp; / &nbsp; NO API KEY REQUIRED</strong></sub>
 
 ## Quick start
 
-No API key or local registry checkout is required for the hosted MCP.
+*Choose how you want to explore.*
 
-### Codex
+**In your browser:** [Open the catalogue →](https://ybc-ui-components.vercel.app/)
+
+**In your coding agent:** connect the hosted MCP using one command. No local registry checkout or API key required.
+
+### 1. Connect MCP
+
+**Codex**
 
 ```sh
 codex mcp add ybc-ui --url https://ybc-ui-components.vercel.app/mcp
 ```
 
-### Claude Code
+**Claude Code**
 
 ```sh
 claude mcp add --transport http ybc-ui https://ybc-ui-components.vercel.app/mcp
 ```
 
-### Cursor and other HTTP MCP clients
+<details>
+<summary><strong>Cursor and other HTTP MCP clients</strong></summary>
 
-Add the following to your client's MCP configuration:
+Add this to your client's MCP configuration:
 
 ```json
 {
@@ -81,8 +116,10 @@ Add the following to your client's MCP configuration:
 }
 ```
 
+</details>
+
 <details>
-<summary>Prefer a local stdio process?</summary>
+<summary><strong>Local stdio transport</strong></summary>
 
 Requires Node.js 24 and Git.
 
@@ -90,24 +127,41 @@ Requires Node.js 24 and Git.
 codex mcp add ybc-ui -- npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp
 ```
 
-The local process fetches the published index and keeps it in memory. The same npm command can be used with other stdio-compatible clients. Review the repository before executing remote packages.
+The process fetches the published index and keeps it in memory. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
 
 </details>
 
-Then ask your agent something like:
+### 2. Describe what you're building
 
-> Find an accessible React command palette with keyboard navigation. Compare compatible implementations, check dependencies and licensing, and explain the installation steps before adding one.
+Try asking your agent:
 
-## MCP tools
+> **“Find an accessible React command palette with keyboard navigation.”**  
+> Compare compatible implementations, check dependencies and licensing, and explain the installation steps before adding one.
+
+Or explore a visual direction:
+
+> **“Find subtle text reveals and interactive backgrounds for a minimal landing page.”**  
+> Prioritize components that match my project's framework and dependencies.
+
+### 3. Inspect, compare, integrate
+
+Let your agent find candidates first, inspect the most relevant implementations, and then review their installation requirements against your project.
+
+## Built for coding agents
+
+The MCP exposes four focused tools. **Discovery first, details on demand.**
 
 | Tool | Purpose |
-| --- | --- |
-| `search_components` | Find ranked families or implementations using natural language, keywords and filters. |
-| `get_component` | Inspect a component's source, preview, installation, license evidence and related implementations. |
-| `get_install_plan` | Inspect direct and indexed transitive dependencies, npm requirements and unresolved upstream references. |
-| `list_libraries` | Discover indexed libraries, categories, sources and snapshot dates. |
+| :--- | :--- |
+| `search_components` | **Discover** ranked component families or individual implementations with natural-language, keyword and structured filters. |
+| `get_component` | **Inspect** source references, previews, dependencies, licensing and related variants. |
+| `get_install_plan` | **Plan** installation using direct and indexed transitive dependencies, npm requirements and unresolved upstream references. |
+| `list_libraries` | **Explore** indexed libraries, categories, upstream sources and snapshot dates. |
 
-Example search arguments:
+<details>
+<summary><strong>Example tool call</strong></summary>
+
+Search arguments:
 
 ```json
 {
@@ -117,9 +171,11 @@ Example search arguments:
 }
 ```
 
-Pass a returned implementation ID (for example, `shadcn/command`) to `get_component`. Review the installation plan against your project's actual dependencies. An indexed dependency graph is not proof of a successful clean installation.
+Pass a returned implementation ID (e.g. `shadcn/command`) to `get_component`. An indexed dependency plan is not proof of a successful clean installation.
 
-## How it works
+</details>
+
+## One index. Two ways to use it.
 
 ```mermaid
 flowchart LR
@@ -128,15 +184,20 @@ flowchart LR
   B --> D[MCP server]
 ```
 
-The [Vercel site](https://ybc-ui-components.vercel.app/) hosts the gallery and HTTP MCP. [GitHub Pages](https://ybbb123.github.io/ybc-ui-components/) is the static mirror and scheduled catalogue data host; it does not serve MCP.
+The browser and MCP use the **same ranking engine**: keyword relevance, UI vocabulary, exact-name boosts and lightweight semantic similarity.
 
-The browser and MCP share a ranking engine combining keyword relevance, UI vocabulary, exact-name boosts and lightweight semantic similarity. The published index is static; no hosted embedding service or vector database is required.
+- **Catalogue:** [Vercel](https://ybc-ui-components.vercel.app/) — the live gallery and HTTP MCP.
+- **Data:** [GitHub Pages](https://ybbb123.github.io/ybc-ui-components/) — static mirror and scheduled catalogue publication; no MCP endpoint.
+- **Infrastructure:** static index, no hosted embedding service or vector database required.
 
-Read the [technical guide](docs/architecture.md) for implementation details, data refreshes, deployment and limitations.
+[Explore the architecture →](docs/architecture.md)
 
-## Development
+> [!NOTE]
+> The web gallery shows bundled demos only. The [complete index](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) and MCP include additional implementations. See [preview coverage](https://ybc-ui-components.vercel.app/data/preview-coverage.json) for exact coverage by library. Indexing is not independent install verification.
 
-Requires Node.js 24 and Git.
+## Develop locally
+
+**Prerequisites:** Node.js 24 and Git.
 
 ```sh
 git clone https://github.com/ybbb123/ybc-ui-components.git
@@ -147,26 +208,32 @@ npm test
 npm run dev
 ```
 
-Open [localhost:4173](http://127.0.0.1:4173/) for the catalogue, or use `http://127.0.0.1:4173/mcp` for local MCP testing. The build uses the committed snapshot; `npm run sync` refreshes upstream metadata.
+Open [localhost:4173](http://127.0.0.1:4173/) for the catalogue, or connect to `http://127.0.0.1:4173/mcp`.
 
-## Project resources
+The build uses the committed snapshot. Run `npm run sync` to refresh upstream metadata.
 
-Contributions are welcome: new source adapters, genuine previews, compatibility fixes and better search relevance. Start with the contributor guide.
+## Make it better.
 
-| Resource | Details |
-| --- | --- |
-| [Contributing guide](CONTRIBUTING.md) | Setup, development checks and submission expectations |
-| [Preview expansion](docs/preview-expansion.md) | Guidelines for adding authentic, working demos |
-| [Roadmap](docs/ROADMAP.md) | Current priorities and longer-term direction |
-| [Research](docs/RESEARCH.md) | Background and architecture decisions |
-| [Security](SECURITY.md) | Responsible vulnerability reporting |
+YBC UI is open source. New library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
 
-Found a broken preview, incorrect install command or missing library? [Open an issue](https://github.com/ybbb123/ybc-ui-components/issues/new/choose).
+| Start here | |
+| :--- | :--- |
+| [**Contributing**](CONTRIBUTING.md) | Set up the project and submit a focused change. |
+| [**Preview expansion**](docs/preview-expansion.md) | Add genuine, runnable component demos. |
+| [**Roadmap**](docs/ROADMAP.md) | Explore priorities and future direction. |
+| [**Research**](docs/RESEARCH.md) | Understand the decisions behind the project. |
+| [**Security**](SECURITY.md) | Report vulnerabilities responsibly. |
+
+Found something broken or missing? [Open an issue →](https://github.com/ybbb123/ybc-ui-components/issues/new/choose)
 
 ## License
 
-Original YBC UI code is [MIT licensed](LICENSE). Third-party components, examples and assets remain subject to their own licenses and copyright notices. See the component's upstream license and source information in the catalogue before reusing or redistributing it.
+Original YBC UI code is [MIT licensed](LICENSE). Third-party components, examples and assets retain their respective licenses and copyright notices. Review upstream terms before reuse or redistribution.
+
+<br>
 
 <div align="center">
-  <sub>Try it. Compare it. Use it.</sub>
+  <img src="site/favicon.svg" width="28" height="28" alt="YBC UI">
+  <p><strong>Try it. Compare it. Use it.</strong></p>
+  <sub>Open source, for people who build.</sub>
 </div>
