@@ -38,7 +38,7 @@ test("Nova page browser assets are local and include notices for every bundled p
     assert.doesNotMatch(svg,/(?:href=|@import|<script)/);
   }
   const licenses=await json("licenses/manifest.json",assets);
-  for(const name of ["react","@base-ui/react","radix-ui",...(Object.keys(novaPages).some(id=>id.endsWith("/dashboard-01"))?["recharts","@dnd-kit/core","zod"]:[])]){
+  for(const name of ["react","@base-ui/react","radix-ui",...(Object.keys(novaPages).some(id=>id.endsWith("/dashboard-01"))?["recharts","@dnd-kit/core","zod"]:[]),...(Object.keys(novaPages).some(id=>id.endsWith("/form"))?["@hookform/resolvers","react-hook-form","@shadcn/react"]:[])]){
     assert.ok(licenses.some(pkg=>pkg.package===name),name);
   }
   for(const {files} of licenses)for(const file of files){

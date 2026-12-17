@@ -23,16 +23,15 @@ async function publishNotices(meta) {
   const notices = resolve(out,"licenses"), found = new Map();
   await mkdir(notices,{recursive:true});
   for (const input of Object.keys(meta.inputs)) {
-    let current = dirname(resolve(input));
-    while (current.includes(sep+"node_modules"+sep)) {
-      let manifest;
-      try { manifest=JSON.parse(await readFile(resolve(current,"package.json"),"utf8")); } catch {}
-      if (manifest?.name && manifest?.version) {
-        found.set(manifest.name+"@"+manifest.version,{...manifest,dir:current});
-        break;
-      }
-      current=dirname(current);
-    }
+    const path=resolve(input), marker=sep+"node_modules"+sep, offset=path.lastIndexOf(marker);
+    if(offset<0) continue;
+    const segments=path.slice(offset+marker.length).split(sep);
+    const keep=segments[0].startsWith("@")?2:1;
+    // Scope starts at the real node_modules package root. Packages can
+    // contain subpath package.json files used only for Node module exports.
+    const current=resolve(path.slice(0,offset+marker.length),...segments.slice(0,keep));
+    const pkg=JSON.parse(await readFile(resolve(current,"package.json"),"utf8"));
+    if(pkg.name && pkg.version) found.set(pkg.name+"@"+pkg.version,{...pkg,dir:current});
   }
   const manifest=[],missing=[];
   for (const pkg of [...found.values()].sort((a,b)=>a.name.localeCompare(b.name))) {
@@ -78,8 +77,8 @@ try {
   for(const [variant,names] of Object.entries(manifest)){
     if(!["base","radix"].includes(variant)) throw Error("Invalid Nova block variant");
     for(const name of names){
-      if(!/^(?:login-0[1-5]|signup-0[1-5]|sidebar(?:-(?:0[1-9]|1[0-6]))?|dashboard-01|chart|example)$/.test(name)) throw Error("Invalid Nova page entry: "+name);
-      const key=variant+"-"+name, auth=/^(login|signup)-/.test(name);
+      if(!/^(?:login-0[1-5]|signup-0[1-5]|sidebar(?:-(?:0[1-9]|1[0-6]))?|dashboard-01|chart|example|form|message-scroller|questionnaire)$/.test(name)) throw Error("Invalid Nova page entry: "+name);
+      const key=variant+"-"+name, auth=/^(login|signup)-/.test(name), localForm=name==="form"||name==="questionnaire";
       const path=resolve(temp,key+".tsx");
       let content;
       if(name==="sidebar"){
@@ -87,6 +86,20 @@ try {
         content=`import AppSidebar from ${JSON.stringify(eg)};
           import {SidebarProvider,SidebarInset,SidebarTrigger} from "@/registry/bases/${variant}/ui/sidebar";
           function Demo(){return <SidebarProvider><AppSidebar/><SidebarInset><header className="flex min-h-12 items-center gap-3 border-b px-3"><SidebarTrigger/><strong>Workspace</strong></header><p className="p-4 text-sm text-muted-foreground">Open the sidebar to browse the sample workspace.</p></SidebarInset></SidebarProvider>}`;
+      } else if(name==="form"){
+        const recipe=await readFile(resolve(root,"recipes/form-rhf-demo.tsx"),"utf8");
+        const file=resolve(temp,"form-"+variant+".tsx");
+        await writeFile(file,recipe.replaceAll("@/registry/new-york-v4/ui/","@/registry/bases/"+variant+"/ui/"));
+        content=`import Recipe from ${JSON.stringify(file)};
+          import {Toaster} from "@/registry/bases/${variant}/ui/sonner";
+          function Demo(){return <main className="nova-native-fixture" data-native="form"><Recipe/><Toaster position="bottom-center"/></main>}`;
+      } else if(name==="message-scroller"||name==="questionnaire"){
+        const scroller=name==="message-scroller";
+        const file=resolve(root,"examples",variant,scroller?"message-scroller-opening-position.tsx":"questionnaire-demo.tsx");
+        const component=scroller?"MessageScrollerOpeningPosition":"QuestionnaireDemo";
+        content=`import {${component} as Recipe} from ${JSON.stringify(file)};
+          ${scroller?"":`import {Toaster} from "@/registry/bases/${variant}/ui/sonner";`}
+          function Demo(){return <main className="nova-native-fixture"><Recipe/>${scroller?"":'<Toaster position="bottom-center"/>'}</main>}`;
       } else if(name==="example"){
         const file=appFile("components",variant,"example.tsx");
         content=`import {useState} from "react";import {ExampleWrapper,Example as PublisherExample} from ${JSON.stringify(file)};
@@ -105,15 +118,26 @@ try {
       await writeFile(path,content+`
         import {createRoot} from "react-dom/client";import {useEffect,useState} from "react";
         import {TooltipProvider} from "@/registry/bases/${variant}/ui/tooltip";
-        const auth=${auth};
+        const auth=${auth}, localForm=${localForm};
         const root=document.getElementById("root");
         function Example(){
           const [note,setNote]=useState(auth?"Local demo · use sample details only":"");
           useEffect(()=>{
             if(auth)for(const el of root.querySelectorAll("form,input"))el.autocomplete="off";
+            const submitLocally=(form,control)=>{
+              if(form.reportValidity())form.dispatchEvent(new SubmitEvent("submit",{
+                bubbles:true,cancelable:true,...(control?{submitter:control}:{})
+              }));
+            };
             const redirect=(event)=>{
               const a=event.target.closest?.("a[href]");
               if(a){event.preventDefault();setNote("Links are disabled in this local demo.");return;}
+              if(localForm){
+                const control=event.target.closest?.("button,input[type=submit]");
+                if(control?.type==="submit"&&control.form){
+                  event.preventDefault();submitLocally(control.form,control);
+                }
+              }
               if(!auth)return;
               const button=event.target.closest?.("form button");
               if(button?.type==="submit"&&button.form.reportValidity()){
@@ -122,6 +146,9 @@ try {
             };
             const submit=(event)=>{event.preventDefault();if(auth)setNote("Demo only. Nothing was submitted.");};
             const key=(event)=>{
+              if(localForm&&event.key==="Enter"&&event.target.matches?.("form input")){
+                event.preventDefault();submitLocally(event.target.form);
+              }
               if(auth&&event.key==="Enter"&&event.target.matches?.("form input")&&event.target.form.reportValidity()){
                 event.preventDefault();setNote("Demo only. Nothing was submitted.");
               }
@@ -149,9 +176,9 @@ try {
     build.onResolve({filter:/^(?:cn|@\/lib\/utils)$/},()=>({path:resolve(temp,"utils.ts")}));
     build.onResolve({filter:/^@\/app\/\(create\)\/components\/icon-placeholder$/},args=>({path:resolve(temp,/\/blocks\/(?:login|signup)-/.test(args.importer)?"auth-icons.tsx":"icons.tsx")}));
     build.onResolve({filter:/^(?:react|react-dom)(?:\/.*)?$/},args=>({path:req.resolve(args.path)}));
-    build.onResolve({filter:/^zod$/},args=>args.importer.startsWith(vendored+sep)?{path:pkg("zod-nova")}:undefined);
+    build.onResolve({filter:/^zod$/},args=>(args.importer.startsWith(root+sep)||args.importer.startsWith(resolve(temp,"form-")))?{path:pkg("zod-nova")}:undefined);
     build.onResolve({filter:/^@\/(registry\/bases\/|styles\/)/},async ({path})=>{
-      const expression=/^@\/(?:registry\/bases\/|styles\/)(base|radix)(?:-nova)?\/(.+)$/;
+      const expression=/^@\/(?:registry\/bases\/|styles\/)(base|radix)(?:-(?:nova|rhea))?\/(.+)$/;
       const hit=path.match(expression);
       if(!hit)return{errors:[{text:"Unknown upstream Nova block alias "+path}]};
       const [,variant,file]=hit;

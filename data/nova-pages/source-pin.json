@@ -4,8 +4,13 @@
   "sourceDirectory": "apps/v4/registry/bases",
   "examplesDirectory": "apps/v4/examples",
   "sha256": {
+    "examples/base/message-scroller-opening-position.tsx": "2085ff8012df04552114449e65c86970a5f8a28514a49732b70aa71c184ba7b0",
+    "examples/base/questionnaire-demo.tsx": "02c1ac5242c4baf6b76817d0b9f24bdb36ee0bed068567dd82ec471deee63c57",
     "examples/base/sidebar-demo.tsx": "14bfec1e374257b63c62c6a21f8f7882e2c3a0422d6c02579f91f810e1139c3e",
+    "examples/radix/message-scroller-opening-position.tsx": "6baf3b765844b679e05d5840f76daf4cd08960b7c6bc536143745bdb0165c7c2",
+    "examples/radix/questionnaire-demo.tsx": "d849663b08c5d813fa8a8fd6f064b95d9cc0751e40b0997f5ed16d2ce3ad489d",
     "examples/radix/sidebar-demo.tsx": "7414d58d6d60b83ed7dd6703cf3070b805ab333f12a63b1d1fc6dac3ac7bac82",
+    "recipes/form-rhf-demo.tsx": "8bf9f06f36635d523c71bc404d3fc1d3accec0fa43e087dc8a57198a91299880",
     "source/base/blocks/dashboard-01/components/app-sidebar.tsx": "15902b26a764871a5017133c43486b7d4d46f2624cce5f2b06bd0b06b2b75b61",
     "source/base/blocks/dashboard-01/components/chart-area-interactive.tsx": "e1942e184e55549ea7526d37c828ae6a0d9e4f01eaee1322bcb3fa213f7ddb8d",
     "source/base/blocks/dashboard-01/components/data-table.tsx": "550720f1a152940a42e0013b66cdbf76c44a7e628a4ea3ca7c4ff5f52fb4e297",
@@ -112,6 +117,8 @@
     "source/base/components/example.tsx": "4e8265534863b7291158a5341f305a3cac582cf762054bd2387adf20959e06bf",
     "source/base/hooks/use-mobile.ts": "ad0936f84f1df79d3697bfbff9c18f8ad58431c1cbaf2359c6a853b0fcc9f28b",
     "source/base/ui/chart.tsx": "cdaa7c2e82aaf7b233c4764cf506cd9912aa1a49d5a02d4fd2f9a8c134687877",
+    "source/base/ui/message-scroller.tsx": "385d9b66036e6fcf4b21997914791121c55749223d4f28f95d72862c4bd724c0",
+    "source/base/ui/questionnaire.tsx": "8db2dcd740e76717774c62f0bd834f5f260c737c2c5d4f003364a9414cedd94d",
     "source/base/ui/sidebar.tsx": "f0f4c21b8fa1b4750711711ac7a6833c713cf93a23f1d2143cf5ec26f1661d56",
     "source/radix/blocks/dashboard-01/components/app-sidebar.tsx": "906da6eacc4cfc0ef1831c9cf5c2384e0d1105bbe67e78e27dbedfcff82ff1cd",
     "source/radix/blocks/dashboard-01/components/chart-area-interactive.tsx": "4b9d91a976204f754e377ce7ffd9b20f499338fd400aeca7b9fbca9872c79c6c",
@@ -221,8 +228,11 @@
     "source/radix/ui/badge.tsx": "7e3d99527690ba61aaa540c8305d5e148285907690c6c8e6caec589ad11bb3c8",
     "source/radix/ui/chart.tsx": "cdaa7c2e82aaf7b233c4764cf506cd9912aa1a49d5a02d4fd2f9a8c134687877",
     "source/radix/ui/dialog.tsx": "71fb4e64866fa41cd770866c433342b3c469a1576d6cc7afe0b3b6cb3b06ae04",
+    "source/radix/ui/message-scroller.tsx": "80328938060d2c7dd782f0a8ffa501b391cb4af77564cd682c574de2e5564ac2",
+    "source/radix/ui/questionnaire.tsx": "133ef45f190c8e2ec4595fa5e88a95149bd89cd2db0cf836deaeccef798dfbf3",
     "source/radix/ui/sidebar.tsx": "5a1f82f0165377a9149c85f41dea5893d4e15431f47f822e6c365b4291b105ed",
     "source/radix/ui/switch.tsx": "b664dba8da5024488799fb472e964d98c3b03be40b0224b33697caa34d09b198",
     "source/radix/ui/tabs.tsx": "96ad5bec050c42dc755c8254c9d7408a04969df29ce5230d29196d1c64bff497"
-  }
+  },
+  "recipesDirectory": "apps/v4/registry/new-york-v4/examples"
 }

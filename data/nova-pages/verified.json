@@ -29,7 +29,10 @@
     "dashboard-01",
     "sidebar",
     "chart",
-    "example"
+    "example",
+    "form",
+    "message-scroller",
+    "questionnaire"
   ],
   "radix": [
     "login-01",
@@ -61,6 +64,9 @@
     "dashboard-01",
     "sidebar",
     "chart",
-    "example"
+    "example",
+    "form",
+    "message-scroller",
+    "questionnaire"
   ]
 }
