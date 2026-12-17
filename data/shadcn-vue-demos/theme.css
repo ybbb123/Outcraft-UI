@@ -8,6 +8,7 @@
  --color-accent:#f5f5f5;--color-accent-foreground:#171717;
  --color-muted:#f5f5f5;--color-muted-foreground:#737373;
  --color-destructive:#cb242e;--color-destructive-foreground:#fff;
+ --color-sidebar:#fafafa;--color-sidebar-foreground:#171717;--color-sidebar-border:#e5e5e5;--color-sidebar-ring:#777;--color-sidebar-accent:#f5f5f5;--color-sidebar-accent-foreground:#171717;
  --color-border:#e5e5e5;--color-input:#e5e5e5;--color-ring:#777;
  --animate-accordion-down:vue-accordion-down .16s ease-out;
  --animate-accordion-up:vue-accordion-up .16s ease-out;
@@ -22,3 +23,24 @@ body{margin:0;color:var(--color-foreground);background:var(--color-background);f
 .vue-frame output:empty{display:none}
 .vue-frame output{color:var(--color-muted-foreground);font-size:12px;text-align:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.vue-chart{--chart-1:#6553d0;--chart-2:#369bb0;--chart-3:#e08c40;--chart-4:#35a486;--chart-5:#ce657e;padding:8px;place-items:center}
+.vue-chart>[data-slot=card]{width:min(100%,420px);gap:5px;padding:8px 0;min-width:0}
+.vue-chart [data-slot=card-header],.vue-chart [data-slot=card-content],.vue-chart [data-slot=card-footer]{padding-inline:9px}
+.vue-chart [data-slot=card-footer]{font-size:11px;gap:3px}
+.vue-chart [data-slot=card-header]{gap:3px}
+.vue-chart [data-slot=chart]{min-height:min(43dvh,125px);height:min(43dvh,125px);aspect-ratio:auto}
+.vue-chart [data-slot=card-title]{font-size:14px}
+.vue-chart [data-slot=card-description]{font-size:11px}
+.vue-frame [data-slot=calendar],.vue-frame [data-slot=range-calendar]{padding:4px}
+.vue-frame [data-slot=calendar] table,.vue-frame [data-slot=range-calendar] table{margin:0}
+.vue-frame [data-slot=calendar-grid-row],.vue-frame [data-slot=range-calendar-grid-row]{margin-top:0}
+.vue-frame [data-slot=calendar-cell-trigger],.vue-frame [data-slot=range-calendar-trigger]{height:23px;width:24px;min-height:0;min-width:0;padding:0}
+.vue-frame [data-slot=calendar-header],.vue-frame [data-slot=range-calendar-header]{height:28px}
+.vue-frame [data-slot=calendar-header]+div,.vue-frame [data-slot=range-calendar-header]+div{margin-top:2px}
+.vue-frame [data-slot=range-calendar-grid-body] button,.vue-frame [data-slot=range-calendar-grid-body] [role=button]{height:23px;width:24px;min-height:0;min-width:0;padding:0}
+:root{--popover:#fff;--popover-foreground:#0a0a0a;--border:#e5e5e5;--radius:8px}
+.vue-chart [data-slot=card-header],.vue-chart [data-slot=card-content]{padding-block:4px}
+.vue-chart [data-slot=card-header]>div{padding:3px 8px}
+.vue-chart [data-slot=card-header] button{padding:3px 6px}
+.vue-chart [data-slot=card-header] [role=combobox]{display:flex;min-height:25px;height:auto;max-width:132px;font-size:11px}
+.vue-chart:has([data-active],[role=combobox]) [data-slot=chart]{min-height:min(35dvh,110px);height:min(35dvh,110px)}

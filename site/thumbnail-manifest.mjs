@@ -45,5 +45,8 @@ export default Object.freeze({
   "kibo-ui/comparison": "kibo-ui--comparison.webp",
   "nuxt-ui/switch": "nuxt-ui--switch.webp",
   "react-aria/switch": "react-aria--switch.webp",
-  "shadcn-svelte/switch": "shadcn-svelte--switch.webp"
+  "shadcn-svelte/switch": "shadcn-svelte--switch.webp",
+  "ybc-originals/revision-wipe": "ybc-originals--revision-wipe.webp",
+  "ybc-originals/waypoint-story": "ybc-originals--waypoint-story.webp",
+  "ybc-originals/field-lens": "ybc-originals--field-lens.webp",
 });
