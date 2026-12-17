@@ -1,0 +1,9 @@
+# Magic UI local preview expansion
+
+The expansion adds 36 reviewed examples around real Magic UI components. They use the existing locally bundled iframe renderer, with no dependency additions, no public documentation frames, and no remote media. The four follow-up fixtures use real iframe scrolling or an original 6.6 KB WebM rendered procedurally for Video Text. The metadata index still includes unbuilt implementations; only IDs with emitted demo assets enter the live gallery.
+
+**Source:** [publisher registry exports at 6874efdc](https://github.com/magicuidesign/magicui/tree/6874efdc42dec5d5d52005743abc69bf0e8c9fe7/apps/www/public/r). Their [MIT license](https://github.com/magicuidesign/magicui/blob/6874efdc42dec5d5d52005743abc69bf0e8c9fe7/LICENSE.md) stays in the distributed demo bundle. The source tab serves the verbatim pinned TSX from those manifests. Demo fixtures are local examples, with local sample artwork and user interface state, not copied external images or accounts.
+
+`data/magic-preview-expansion.json.gz.b64` is generated from a single immutable source revision, with independently authored fixture code under each entry. It is not updated by registry sync, and the build validates registry file identity before compiling. To review or extend it, decode standard base64 and gzip, review the publisher file and its imports against the licensed pin, add a local fixture, run build and tests, then verify the real sandboxed preview at phone and desktop sizes. Always keep asset URLs local and preserve the original source for copy.
+
+Not yet shipped here: special dependency entries (Bento Grid, Code Comparison, Confetti, Dotted Map, File Tree, Globe, Highlighter, Icon Cloud), pointer-only examples, Hero Video Dialog, and Twitter/X-backed examples. Public install/index metadata is not an assurance of locally working coverage.

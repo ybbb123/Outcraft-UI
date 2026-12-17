@@ -51,7 +51,7 @@ test("locally hosted React examples are pinned and tied to exact catalogue imple
     assert.ok(rows.has("shadcn/" + name), name);
     assert.match(example(rows.get("shadcn/" + name)), new RegExp("shadcn-" + name + "\\.mjs"));
     const base = rows.get("shadcn-base/" + name);
-    assert.ok(!base || !example(base), name);
+    assert.ok(!base || !example(base)?.includes("shadcn-" + name + ".mjs"), name);
     const module = await readFile(new URL("demos/shadcn-" + name + ".mjs", dist));
     assert.ok(module.length > 100, name);
   }

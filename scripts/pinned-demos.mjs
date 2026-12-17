@@ -8,6 +8,8 @@ import vue from "@vitejs/plugin-vue";
 import nuxtUI from "@nuxt/ui/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { previews } from "../data/preview-expansion.mjs";
+import { buildChakraDemos } from "./chakra-demos.mjs";
+import { buildMantineDemos } from "./mantine-demos.mjs";
 
 const src = resolve("data/preview-sources");
 const target = resolve("dist/demos/pinned");
@@ -75,6 +77,8 @@ try {
       assets[id] = { js:folder + "/entry.mjs", css:[folder + "/style.css"] };
     }
   }
+  await buildChakraDemos(dir, target, assets);
+  Object.assign(assets, await buildMantineDemos(target));
   for (const a of Object.values(assets)) for (const f of [a.js,...a.css]) await readFile(resolve(target,f));
   await writeFile("dist/pinned-demos.mjs",`export default ${JSON.stringify(assets)};\n`);
 } finally {
