@@ -32,6 +32,8 @@ export function connectGalleryScroll(panel) {
   const { signal } = listeners;
   let target = null;
   let frame = 0;
+  let clock = 0;
+  let lastFrame = 0;
   let pointer;
   let fastTimer = 0;
   const surface = document.getElementById("catalogue");
@@ -70,7 +72,11 @@ export function connectGalleryScroll(panel) {
       reset(true);
       return;
     }
-    lenis.raf(time);
+    // Don't let a long task turn an eased wheel tick into a single jump.
+    // The clock only runs while a bounded, already-accepted move is active.
+    clock += Math.max(0, Math.min(36, time - lastFrame));
+    lastFrame = time;
+    lenis.raf(clock);
     if (target !== null) frame = requestAnimationFrame(step);
   }
 
@@ -123,6 +129,12 @@ export function connectGalleryScroll(panel) {
     // Another tick against the same clamped edge must not terminate the
     // animation that is still making its way there.
     if (next === target) return;
+    if (target === null) {
+      // With autoRaf disabled, Lenis's previous time can be seconds old.
+      // Seed it before starting the next tick, not after.
+      clock = lastFrame = performance.now();
+      lenis.raf(clock);
+    }
     target = next;
     lenis.scrollTo(next, {
       programmatic: false,

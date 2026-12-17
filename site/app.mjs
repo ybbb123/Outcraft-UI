@@ -1,4 +1,4 @@
-import { posterFor } from "./poster-frame.mjs";
+import { posterFor, warmCategoryPosters } from "./poster-frame.mjs";
 import { createSearch, unpackGalleryBrowse } from "./lib/search.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -220,6 +220,10 @@ let rapidScroll = false;
 let settleFrame = 0;
 let scrollGeneration = 0;
 
+function categoryOverview() {
+  return Boolean(category && !searchInput.value.trim() && !savedOnly);
+}
+
 function scheduleVisiblePreviews() {
   if (scheduledPreviews) return;
   scheduledPreviews = true;
@@ -263,7 +267,7 @@ function scheduleVisiblePreviews() {
     let pending = [...automaticStages].filter(stage => stage.classList.contains("loading-preview")).length;
     // Limit simultaneous sandbox boot work after a scroll to free the main
     // thread for input and artwork. Arrival keeps its existing budget.
-    const maxPending = scrollDirection ? (compact ? 2 : 3) : capacity;
+    const maxPending = scrollDirection || categoryOverview() ? (compact ? 2 : 3) : capacity;
     for (const [preview] of visible) {
       if (!preview.canAutoMount()) continue;
       if (pending >= maxPending) {
@@ -414,7 +418,7 @@ function stage(row, detail = false, initial = null) {
   const lib = registry.libraries.get(row.library);
   const thumbnail = thumbnailManifest[row.id];
   const galleryStill = !detail && galleryCanvasStills.includes(row.id);
-  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true);
+  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true, categoryOverview());
   const fitsPoster = Boolean((galleryPoster || galleryStill) && !native);
   area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
@@ -519,7 +523,7 @@ function stage(row, detail = false, initial = null) {
       area.classList.remove("loading-preview");
       area.classList.add("ready-preview");
       state.textContent = "";
-      if (automatic && scrollDirection) scheduleVisiblePreviews();
+      if (automatic && (scrollDirection || categoryOverview())) scheduleVisiblePreviews();
     };
     const fail = () => {
       if (current !== view) return;
@@ -1549,7 +1553,19 @@ async function start() {
         String(countByCategory.get(name).size),
       ),
     );
+    let warmTimer;
+    const warm = () => {
+      if (category === name || searchInput.value.trim() ||
+          !matchMedia("(min-width: 941px)").matches || navigator.connection?.saveData) return;
+      warmCategoryPosters(registry.find({ category: name, limit: 6 }).hits.map(hit => hit.row));
+    };
+    button.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") warmTimer = setTimeout(warm, 105);
+    });
+    button.addEventListener("pointerleave", () => clearTimeout(warmTimer));
     button.addEventListener("click", () => {
+      clearTimeout(warmTimer);
+      warm();
       category = category === name ? "" : name;
       savedOnly = false;
       render();
