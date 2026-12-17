@@ -956,7 +956,9 @@ function compareTip(compare) {
 
   const describedBy = compare.getAttribute("aria-describedby");
   const viewport = window.visualViewport;
-  let timer, cleanup, frame, end, displayed = false, leaving = false;
+  let timer, cleanup, frame, settleFrame, settleTimer, end;
+  let displayed = false, leaving = false, ready = false;
+  panel.dataset.compareWalkthrough = "preparing";
   const resize = new ResizeObserver(schedule);
   for (const node of [panel, panelContent, compare, tip]) resize.observe(node);
   panel.addEventListener("scroll", schedule, { passive: true });
@@ -966,11 +968,25 @@ function compareTip(compare) {
   panel.addEventListener("cancel", escape);
   disposeCompareTip = dispose;
   schedule();
+  // Paint the ordinary inspector before applying the extra contrast. Two
+  // frames make the starting opacity explicit even without @starting-style.
+  settleFrame = requestAnimationFrame(() => {
+    settleFrame = requestAnimationFrame(() => {
+      if (!panel.open || !compare.isConnected) return dispose();
+      panel.dataset.compareWalkthrough = "settling";
+      settleTimer = setTimeout(() => {
+        ready = true;
+        schedule();
+      }, 280);
+    });
+  });
 
   function dispose() {
     clearTimeout(timer);
     clearTimeout(cleanup);
+    clearTimeout(settleTimer);
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(settleFrame);
     resize.disconnect();
     panel.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", schedule);
@@ -988,8 +1004,7 @@ function compareTip(compare) {
   function dismiss(restoreFocus) {
     const restore = restoreFocus && tip.contains(document.activeElement);
     if (restore && compare.isConnected) compare.focus({ preventScroll: true });
-    if (!restoreFocus || !displayed || !panel.open ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches) return dispose();
+    if (!restoreFocus || !displayed || !panel.open) return dispose();
     displayed = false;
     leaving = true;
     clearTimeout(timer);
@@ -997,7 +1012,7 @@ function compareTip(compare) {
     close.disabled = true;
     tip.inert = true;
     // Release the cutout and tip after the longer of their two exits.
-    cleanup = setTimeout(dispose, 175);
+    cleanup = setTimeout(dispose, 240);
   }
 
   function escape(event) {
@@ -1077,7 +1092,7 @@ function compareTip(compare) {
     shade.style.width = (target.width + 10) + "px";
     shade.style.height = (target.height + 10) + "px";
 
-    if (!displayed) {
+    if (!displayed && ready) {
       displayed = true;
       panel.dataset.compareWalkthrough = "shown";
       compare.setAttribute("aria-describedby", [describedBy, description.id].filter(Boolean).join(" "));
