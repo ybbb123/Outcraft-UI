@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">YBC UI — UI, without the hunt.</title>
+<desc id="desc">YBC UI Splitmark and a graphic of interconnected component building blocks. Brand illustration, not a product screenshot.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#18171E"/><stop offset="1" stop-color="#292044"/></linearGradient>
+  <radialGradient id="glow" cx=".8" cy=".52" r=".65"><stop stop-color="#5941CE" stop-opacity=".52"/><stop offset="1" stop-color="#5941CE" stop-opacity="0"/></radialGradient>
+  <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#363043"/><stop offset="1" stop-color="#211D2D"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#DCD4FF"/><stop offset="1" stop-color="#9278FF"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#B6A6FF" stroke-opacity=".08"/></pattern>
+  <clipPath id="clip"><rect x="1" y="1" width="1198" height="418" rx="24"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+  <rect width="1200" height="420" fill="url(#bg)"/>
+  <rect width="1200" height="420" fill="url(#glow)"/>
+  <rect x="640" width="560" height="420" fill="url(#grid)"/>
+  <g fill="none" stroke="#9D87F3" stroke-opacity=".27" stroke-width="1.4">
+    <circle cx="920" cy="210" r="154"/><circle cx="920" cy="210" r="192" stroke-dasharray="3 9"/>
+    <path d="M640 210H1180M920 20V400"/>
+  </g>
+  <g transform="translate(64 46)">
+    <rect width="44" height="44" rx="11" fill="#5941CE"/>
+    <g transform="scale(1.375)"><path fill="#fff" d="M7 7h6v3.5l5.5 5.5v9h-5v-7L7 11.5z"/><path fill="#DCD4FF" d="M19 7h6v4.5l-5.2 5.2-3.5-3.5 2.7-2.7z"/></g>
+    <text x="57" y="29" font-family="Arial, sans-serif" font-weight="700" font-size="25" fill="#FFFFFF">YBC <tspan fill="#DCD4FF">UI</tspan></text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="64" y="164" fill="#C1AFFE" font-size="13" font-weight="700" letter-spacing="2.6">OPEN SOURCE / COMPONENT DISCOVERY</text>
+    <text x="61" y="235" font-weight="700" font-size="64" letter-spacing="-3" fill="#FFFFFF">UI, without</text>
+    <text x="61" y="302" font-weight="700" font-size="64" letter-spacing="-3" fill="#DCD4FF">the hunt.</text>
+    <text x="64" y="350" font-size="20" fill="#D3CFDC">Find it. Compare it. Build with it.</text>
+  </g>
+  <g transform="translate(668 76)">
+    <rect x="7" y="9" width="265" height="118" rx="17" fill="#100D19" opacity=".45"/>
+    <rect width="265" height="118" rx="17" fill="url(#card)" stroke="#726394"/>
+    <g font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#C9BDF4"><text x="18" y="26">01 / DISCOVER</text></g>
+    <rect x="18" y="40" width="229" height="34" rx="8" fill="#17151E" stroke="#62547E"/>
+    <circle cx="34" cy="56" r="5" fill="none" stroke="#C5B9ED" stroke-width="1.5"/><path d="m38 60 4 4" stroke="#C5B9ED" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="49" y="53" width="105" height="6" rx="3" fill="#B5A9CE"/>
+    <rect x="18" y="87" width="60" height="13" rx="6.5" fill="#5941CE"/><rect x="85" y="87" width="47" height="13" rx="6.5" fill="#494153"/><rect x="139" y="87" width="70" height="13" rx="6.5" fill="#494153"/>
+  </g>
+  <g transform="translate(876 172)">
+    <rect x="7" y="9" width="263" height="119" rx="17" fill="#100D19" opacity=".45"/>
+    <rect width="263" height="119" rx="17" fill="url(#card)" stroke="#8D78D1"/>
+    <text x="18" y="25" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#DCD4FF">02 / COMPARE</text>
+    <rect x="18" y="38" width="108" height="63" rx="9" fill="#18151F" stroke="#655580"/>
+    <rect x="137" y="38" width="108" height="63" rx="9" fill="#18151F" stroke="#655580"/>
+    <rect x="33" y="56" width="78" height="26" rx="7" fill="url(#accent)"/>
+    <rect x="151" y="56" width="80" height="26" rx="7" fill="none" stroke="#AA96FF" stroke-width="1.5"/>
+    <path d="M60 69h24M180 69h22" stroke-linecap="round" stroke-width="3" stroke="#6D52D6"/>
+  </g>
+  <g transform="translate(696 284)">
+    <rect x="6" y="8" width="219" height="84" rx="15" fill="#100D19" opacity=".4"/>
+    <rect width="219" height="84" rx="15" fill="#DCD4FF"/>
+    <text x="16" y="24" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#5941CE">03 / BUILD</text>
+    <text x="17" y="59" font-family="monospace" font-weight="700" font-size="19" fill="#30236A">&gt;_</text>
+    <path d="M55 44h109M55 57h78M55 69h97" stroke="#8C78D0" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g fill="none" stroke="#C6B5FF" stroke-width="1.6" stroke-linecap="round">
+    <path d="M933 135h35q12 0 12 12v25"/><path d="M978 291v30q0 12-12 12h-51"/>
+  </g>
+  <g fill="#DCD4FF"><circle cx="933" cy="135" r="3"/><circle cx="980" cy="172" r="3"/><circle cx="978" cy="291" r="3"/><circle cx="915" cy="333" r="3"/></g>
+  <path d="M64 391H1136" stroke="#B5A4F7" stroke-opacity=".16"/>
+</g>
+<rect x="1" y="1" width="1198" height="418" rx="24" fill="none" stroke="#55466F" stroke-width="2"/>
+</svg>
