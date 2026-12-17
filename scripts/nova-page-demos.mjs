@@ -43,9 +43,22 @@ async function publishNotices(meta) {
       // Keep the notice shipped by that repository's installed umbrella package.
       await copyFile(resolve("node_modules/radix-ui/LICENSE"), resolve(notices,sid+"-LICENSE"));
       texts.push("LICENSE");
+    } else if(!texts.length&&pkg.name==="@ai-sdk/provider-utils"&&pkg.version==="5.0.0-canary.44"&&
+              pkg.license==="Apache-2.0"&&pkg.repository?.url==="https://github.com/vercel/ai"){
+      // This exact npm tarball omits the notice its source monorepo tag carries.
+      // Ship that notice and the full Apache license from the matching AI SDK.
+      await copyFile(resolve(root,"showcase-provider-utils-NOTICE.txt"),resolve(notices,sid+"-NOTICE"));
+      await copyFile(resolve(dirname(pkg.dir),"provider/LICENSE"),resolve(notices,sid+"-LICENSE"));
+      texts.push("NOTICE","LICENSE");
     } else {
       if (!texts.length) { missing.push(pkg.name+"@"+pkg.version+" "+JSON.stringify(pkg.repository??{})); continue; }
       for (const name of texts) await copyFile(resolve(pkg.dir,name),resolve(notices,sid+"-"+name));
+      if(pkg.name==="@workflow/serde"&&pkg.version==="4.1.0"&&
+         pkg.license==="Apache-2.0"&&pkg.repository?.url==="https://github.com/vercel/workflow.git"){
+        // The npm notice points to the monorepo LICENSE.md; distribute both.
+        await copyFile(resolve(root,"showcase-workflow-LICENSE.txt"),resolve(notices,sid+"-REPOSITORY-LICENSE.txt"));
+        texts.push("REPOSITORY-LICENSE.txt");
+      }
     }
     manifest.push({package:pkg.name, version:pkg.version, license:pkg.license??null, files:texts.map(name=>sid+"-"+name)});
   }
@@ -77,8 +90,8 @@ try {
   for(const [variant,names] of Object.entries(manifest)){
     if(!["base","radix"].includes(variant)) throw Error("Invalid Nova block variant");
     for(const name of names){
-      if(!/^(?:login-0[1-5]|signup-0[1-5]|sidebar(?:-(?:0[1-9]|1[0-6]))?|dashboard-01|chart|example|form|message-scroller|questionnaire)$/.test(name)) throw Error("Invalid Nova page entry: "+name);
-      const key=variant+"-"+name, auth=/^(login|signup)-/.test(name), localForm=name==="form"||name==="questionnaire";
+      if(!/^(?:login-0[1-5]|signup-0[1-5]|sidebar(?:-(?:0[1-9]|1[0-6]))?|dashboard-01|chart|example|form|message-scroller|questionnaire|preview-03)$/.test(name)) throw Error("Invalid Nova page entry: "+name);
+      const key=variant+"-"+name, auth=/^(login|signup)-/.test(name), localForm=name==="form"||name==="questionnaire"||name==="preview-03";
       const path=resolve(temp,key+".tsx");
       let content;
       if(name==="sidebar"){
@@ -100,6 +113,11 @@ try {
         content=`import {${component} as Recipe} from ${JSON.stringify(file)};
           ${scroller?"":`import {Toaster} from "@/registry/bases/${variant}/ui/sonner";`}
           function Demo(){return <main className="nova-native-fixture"><Recipe/>${scroller?"":'<Toaster position="bottom-center"/>'}</main>}`;
+      } else if(name==="preview-03"){
+        if(variant!=="radix")throw Error("The publisher Base Preview 03 is a placeholder");
+        const file=appFile("blocks",variant,"preview-03/index.tsx");
+        content=`import Showcase from ${JSON.stringify(file)};
+          function Demo(){return <main className="nova-chat-showcase"><p className="nova-chat-sample-note">Scripted local chats · Responses are built in, with no AI service or uploads.</p><Showcase/></main>}`;
       } else if(name==="example"){
         const file=appFile("components",variant,"example.tsx");
         content=`import {useState} from "react";import {ExampleWrapper,Example as PublisherExample} from ${JSON.stringify(file)};
@@ -174,7 +192,12 @@ try {
   // out-of-origin sample assets and memory-only toggle when bundling it.
   const buildAdapter={name:"nova-page-offline",setup(build){
     build.onResolve({filter:/^(?:cn|@\/lib\/utils)$/},()=>({path:resolve(temp,"utils.ts")}));
-    build.onResolve({filter:/^@\/app\/\(create\)\/components\/icon-placeholder$/},args=>({path:resolve(temp,/\/blocks\/(?:login|signup)-/.test(args.importer)?"auth-icons.tsx":"icons.tsx")}));
+    build.onResolve({filter:/^@\/app\/(?:\(create\)|\(app\)\/create)\/components\/icon-placeholder$/},args=>({path:resolve(temp,/\/blocks\/(?:login|signup)-/.test(args.importer)?"auth-icons.tsx":"icons.tsx")}));
+    for(const [alias,source] of [
+      ["@/lib/ai","app/lib/ai.ts"],
+      ["@shadcn/helpers/ai-sdk","helpers/ai-sdk/index.ts"],
+      ["@/components/markdown","app/components/markdown.tsx"],
+    ])build.onResolve({filter:new RegExp("^"+alias+"$")},()=>({path:resolve(root,source)}));
     build.onResolve({filter:/^(?:react|react-dom)(?:\/.*)?$/},args=>({path:req.resolve(args.path)}));
     build.onResolve({filter:/^zod$/},args=>(args.importer.startsWith(root+sep)||args.importer.startsWith(resolve(temp,"form-")))?{path:pkg("zod-nova")}:undefined);
     build.onResolve({filter:/^@\/(registry\/bases\/|styles\/)/},async ({path})=>{
@@ -206,6 +229,36 @@ try {
         if(!text.includes(toggle)) throw Error("Unrecognized Nova top-bar sidebar toggle");
         text=text.replace(toggle,'aria-label="Toggle Sidebar" '+toggle);
       }
+      if(path.endsWith("/preview-03/cards/files-chat.tsx")){
+        const swap=[
+          ["https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=900&auto=format&fit=crop&q=80","project-map.svg"],
+          ["https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=900&auto=format&fit=crop&q=80","workspace-review.svg"],
+          ["https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf","project-map.pdf"],
+          ["https://example.com/file-review-notes.pdf","workspace-review.pdf"],
+        ];
+        for(const [url,local] of swap){
+          const expected=JSON.stringify(url);
+          if(!text.includes(expected))throw Error("Unknown Nova chat attachment");
+          text=text.replace(expected,'new URL("./'+local+'",import.meta.url).href');
+        }
+        text=text.replaceAll("image/png","image/svg+xml")
+          .replace("annotated-workspace.png","workspace-review.svg").replace("workspace.png","project-map.svg")
+          .replace("research-brief.pdf","project-map.pdf").replace("file-review-notes.pdf","workspace-review.pdf");
+      }
+      if(path.endsWith("/preview-03/components/prompt-input.tsx")){
+        // Publisher tools and stop controls are visual samples without handlers.
+        // Keep their UI visible but clearly unavailable inside this local fixture.
+        text=text.replaceAll("<DropdownMenuItem>","<DropdownMenuItem disabled>")
+          .replace('id="chat-form"','id={React.useId()}')
+          .replace('data-visible={showStopButton}','disabled data-visible={showStopButton}');
+      }
+      if(path.endsWith("/preview-03/components/part-text.tsx")){
+        // Flush the final parse when the publisher's local stream ends.
+        text=text.replace("<Markdown animated>",'<Markdown mode={part.state==="streaming"?"streaming":"static"} isAnimating={part.state==="streaming"}>');
+      }
+      if(path.endsWith("/app/components/markdown.tsx")){
+        text=text.replace("disabled={incomplete}",'disabled title="Clipboard is unavailable in this local preview"');
+      }
       text=text
         .replaceAll('src="/placeholder.svg"','src={new URL("./workspace.svg",import.meta.url).href}')
         .replaceAll('alt="Image"','alt="Decorative workspace illustration"')
@@ -218,13 +271,17 @@ try {
   // Route auth alone to its small stylesheet (and only its own input graph).
   // Deep sidebar/dashboard styles load on demand, not on every auth card.
   const inputs = result.metafile.inputs;
-  const authInputs = new Set(), visit = input => {
-    if (authInputs.has(input) || !inputs[input]) return;
-    authInputs.add(input);
-    for (const entry of inputs[input].imports) if (!entry.external) visit(entry.path);
+  const laneInputs = {auth:new Set(),pages:new Set(),showcase:new Set()};
+  const visit = (lane,input) => {
+    if (lane.has(input) || !inputs[input]) return;
+    lane.add(input);
+    for (const entry of inputs[input].imports) if (!entry.external) visit(lane,entry.path);
   };
-  for(const input of Object.keys(inputs)) {
-    if(Object.entries(entryPoints).some(([key,path])=>/-(login|signup)-/.test(key)&&resolve(input)===path))visit(input);
+  const entryKeys=new Map(Object.entries(entryPoints).map(([key,path])=>[path,key]));
+  for(const input of Object.keys(inputs)){
+    const key=entryKeys.get(resolve(input));
+    if(!key)continue;
+    visit(/-(login|signup)-/.test(key)?laneInputs.auth:key.endsWith("-preview-03")?laneInputs.showcase:laneInputs.pages,input);
   }
   const tokensFor=async paths=>{
     const tokens=new Set();
@@ -248,8 +305,16 @@ try {
     const css=await compile([...cssParts,style].join("\n"));
     await writeFile(resolve(out,name),css.build(await tokensFor(paths)));
   };
-  await writeStyle("frame.css",authStyle,authInputs);
-  if (Object.keys(mapping).some(id=>!/\/(login|signup)-/.test(id))) await writeStyle("pages.css",fullStyle,Object.keys(inputs));
+  await writeStyle("frame.css",authStyle,laneInputs.auth);
+  if(laneInputs.pages.size)await writeStyle("pages.css",fullStyle,laneInputs.pages);
+  if(laneInputs.showcase.size){
+    const showcaseSections=new Set(["attachment","badge","bubble","button","card","code block","dropdown menu","field","input","input group","marker","message","message scroller","separator","textarea","tooltip"]);
+    const chatStyle=".style-nova {"+fullStyle.replace(/^\.style-nova\s*\{|\}\s*$/g,"")
+      .split(/(?=\/\* MARK:)/).filter(part=>showcaseSections.has(part.match(/MARK: (.*?) \*\//)?.[1]?.toLowerCase())).join("\n")+"}";
+    await writeStyle("showcase.css",chatStyle+"\n"+await readFile(resolve(root,"showcase.css"),"utf8"),laneInputs.showcase);
+    const assets=resolve(root,"showcase-assets");
+    for(const name of await readdir(assets))await copyFile(resolve(assets,name),resolve(out,name));
+  }
   await publishNotices(result.metafile);
   await Promise.all(["workspace.svg","person.svg"].map(name=>copyFile(resolve(root,name),resolve(out,name))));
   await copyFile(resolve(nova,"LICENSE.txt"),resolve(out,"LICENSE-shadcn.txt"));
