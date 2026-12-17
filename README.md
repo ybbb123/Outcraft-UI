@@ -7,34 +7,20 @@
   </a>
   <h1>Outcraft UI</h1>
   <p><strong>Discover the right component. Build without starting over.</strong></p>
-  <p>18 original components built by Outcraft, a cross-library catalogue of genuine live demos, and MCP for coding agents.</p>
-  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#outcraft-originals">Originals</a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+  <p>Search, preview and compare UI components across libraries, including our own Outcraft Originals. Bring the same catalogue into your coding agent with MCP.</p>
+  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
-    <a href="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/ybbb123/Outcraft-UI/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/Outcraft-UI/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-101010?style=flat"></a>
   </p>
 </div>
 
-## Outcraft Originals
-
-**18 independently built, MIT-licensed components.** Original artwork, interactions and implementation, using native HTML, CSS and JavaScript without third-party packages or assets.
-
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe"><img src="site/thumbnails/ybc-originals--revision-wipe.webp" alt="Revision Wipe — interactive before and after comparison" width="31%"></a>
-  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Fwaypoint-story"><img src="site/thumbnails/ybc-originals--waypoint-story.webp" alt="Waypoint Story — navigable story carousel" width="31%"></a>
-  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Ffield-lens"><img src="site/thumbnails/ybc-originals--field-lens.webp" alt="Field Lens — interactive map magnifier" width="31%"></a><br>
-  <sub><a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe">Revision Wipe</a> · <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Fwaypoint-story">Waypoint Story</a> · <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Ffield-lens">Field Lens</a></sub>
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
+  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
 </p>
 
-| Collection | Components |
-| :--- | :--- |
-| Motion & effects | Gradient Tide, Cursor Lantern, Depth Deck, Kinetic Heading, Circuit Trace, Mosaic Sweep, Orbit Signals, Survey Lines |
-| Interaction & navigation | Elastic Rail, Revision Wipe, Waypoint Story, Field Lens, Order Board, Milestone Meter, Tool Harbor |
-| Interface compositions | Terrain Board, Catalog Scout, Garden Dispatch |
-
-[Explore original source and usage →](site/demos/originals/README.md) · [Browse the catalogue →](https://ybc-ui-components.vercel.app/)
-
-Originals are first-party implementations, not publisher ports. Shared interaction concepts are labeled as alternatives; third-party demos remain separately attributed to their respective libraries.
+> One catalogue for discovering UI. Original components, real cross-library previews and an MCP for your coding agent. No API key required.
 
 ## Quick start
 
@@ -79,7 +65,7 @@ Add this to your client's MCP configuration:
 Requires Node.js 24 and Git.
 
 ```sh
-codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/ybc-ui-components outcraft-ui-mcp
+codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/Outcraft-UI outcraft-ui-mcp
 ```
 
 The process fetches the published index and keeps it in memory. Existing `ybc-ui-mcp` commands, configured server aliases and component IDs remain supported. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
@@ -100,9 +86,9 @@ Or explore a visual direction:
 
 ---
 
-## Explore upstream components
+## ✨ Explore the components
 
-Discover genuine demos from other UI libraries, with publisher attribution and upstream source links.
+Explore genuine demos from across the UI ecosystem, including [Outcraft Originals](site/demos/originals/README.md) — our independently built, MIT-licensed components.
 
 <p align="center">
   <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles" width="46%"></a>
@@ -125,7 +111,7 @@ Discover genuine demos from other UI libraries, with publisher attribution and u
 - **Check before you install** — inspect upstream source references, dependencies and installation instructions.
 - **Take it into your editor** — the MCP exposes the same searchable index to your coding agent.
 
-*Build with Outcraft Originals or discover the right existing component across the wider UI ecosystem.*
+*Build with our originals or find the right component from an existing library.*
 
 ## Built for coding agents
 
@@ -181,8 +167,8 @@ The browser and MCP use the **same ranking engine**: keyword relevance, UI vocab
 **Prerequisites:** Node.js 24 and Git.
 
 ```sh
-git clone https://github.com/ybbb123/ybc-ui-components.git
-cd ybc-ui-components
+git clone https://github.com/ybbb123/Outcraft-UI.git
+cd Outcraft-UI
 npm ci
 npm run build
 npm test
@@ -195,7 +181,7 @@ The build uses the committed snapshot. Run `npm run sync` to refresh upstream me
 
 ## Make it better.
 
-Outcraft UI is open source. Original components, library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
+Outcraft UI is open source. Original components, new library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
 
 | Start here | |
 | :--- | :--- |
@@ -205,18 +191,18 @@ Outcraft UI is open source. Original components, library integrations, authentic
 | [**Research**](docs/RESEARCH.md) | Understand the decisions behind the project. |
 | [**Security**](SECURITY.md) | Report vulnerabilities responsibly. |
 
-Found something broken or missing? [Open an issue →](https://github.com/ybbb123/ybc-ui-components/issues/new/choose)
+Found something broken or missing? [Open an issue →](https://github.com/ybbb123/Outcraft-UI/issues/new/choose)
 
 ## Star History
 
 If Outcraft UI helps you build, a GitHub star helps other developers discover it.
 
 <p align="center">
-  <a href="https://www.star-history.com/?repos=ybbb123%2Fybc-ui-components&amp;type=date">
+  <a href="https://www.star-history.com/?repos=ybbb123%2FOutcraft-UI&amp;type=date">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;theme=dark&amp;legend=top-left">
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left">
-      <img alt="Outcraft UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ybbb123/Outcraft-UI&amp;type=date&amp;theme=dark&amp;legend=top-left">
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ybbb123/Outcraft-UI&amp;type=date&amp;legend=top-left">
+      <img alt="Outcraft UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/Outcraft-UI&amp;type=date&amp;legend=top-left" width="720">
     </picture>
   </a>
 </p>
