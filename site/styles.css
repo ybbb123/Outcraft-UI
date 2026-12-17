@@ -3,20 +3,33 @@
     14px Geist,
     system-ui,
     sans-serif;
-  color: var(--brand-graphite);
-  --brand-graphite: #19191e;
-  --brand-split-indigo: #5941ce;
-  --brand-mist: #f0edff;
-  --muted: #646570;
-  --line: #e7e7ec;
-  --ink: var(--brand-split-indigo);
+  color: var(--text);
+  color-scheme: light;
+  /* Outcraft palette. Cobalt is for action, focus, and selection; previews
+     and publisher marks keep their own color. */
+  --outcraft-ink: #101010;
+  --outcraft-paper: #FFFFFF;
+  --outcraft-graphite: #242424;
+  --outcraft-stone: #666666;
+  --outcraft-mist: #F5F5F5;
+  --outcraft-cobalt: #315BFF;
+  --text: var(--outcraft-ink);
+  --surface: var(--outcraft-paper);
+  --muted: var(--outcraft-stone);
+  --neutral-soft: var(--outcraft-mist);
+  --accent: var(--outcraft-cobalt);
+  --accent-soft: #F1F4FF;
+  --accent-soft-hover: #EEF2FF;
+  --accent-strong: #2347D9;
+  --line: #E5E5E5;
+  --control-line: #D8D8D8;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --side: 218px;
   /* Keep the rail anchored on ultrawide screens without going edge-to-edge. */
   --gutter: clamp(20px, calc(2.2vw - 10px), 44px);
   --rail: 12px;
-  caret-color: var(--ink);
-  scrollbar-color: #d3d2de transparent;
+  caret-color: var(--accent);
+  scrollbar-color: #CFCFCF transparent;
 }
 * {
   box-sizing: border-box;
@@ -25,13 +38,17 @@
   display: none !important;
 }
 ::selection {
-  background: #ded8ff;
+  color: var(--text);
+  background: #DCE5FF;
 }
 body,
 h1,
 h2,
 p {
   margin: 0;
+}
+body {
+  background: var(--surface);
 }
 button,
 select,
@@ -75,14 +92,18 @@ button {
     transform 0.13s var(--ease),
     background-color 0.14s ease;
 }
-button:active {
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+button:active:not(:disabled) {
   transform: scale(0.97);
 }
 a {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid #7760eb;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .skip {
@@ -106,7 +127,7 @@ header {
 }
 .brand {
   font-size: 21px;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   font-weight: 760;
   line-height: 1;
   width: calc(var(--side) + var(--rail) - 24px);
@@ -123,12 +144,12 @@ header {
   white-space: nowrap;
 }
 .brand-name > span {
-  color: var(--ink);
+  color: var(--accent);
   font-weight: 640;
 }
 form {
-  background: #f7f7fa;
-  border: 1px solid #e8e8ee;
+  background: var(--neutral-soft);
+  border: 1px solid var(--line);
   border-radius: 10px;
   flex: 1;
   max-width: 580px;
@@ -140,26 +161,26 @@ form {
   gap: 10px;
 }
 form:focus-within {
-  border-color: #9785e9;
-  box-shadow: 0 0 0 3px #6e4fe315;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #315BFF14;
   background: white;
 }
 input {
   background: none;
   border: none;
   outline: none !important;
-  color: #1a1923;
+  color: var(--text);
   min-width: 0;
   flex: 1;
 }
 input::placeholder {
-  color: #73737f;
+  color: var(--muted);
 }
 input::-webkit-search-cancel-button {
   display: none;
 }
 kbd {
-  border: 1px solid #dddde4;
+  border: 1px solid var(--control-line);
   background: white;
   padding: 2px 7px;
   font-size: 12px;
@@ -175,13 +196,15 @@ kbd {
   border-radius: 9px;
 }
 .github:hover {
-  background: #f4f4f7;
+  background: var(--neutral-soft);
 }
 #mcp-button {
   height: 40px;
+  background: var(--accent);
+  color: var(--surface);
 }
 .black {
-  background: #19191e;
+  background: var(--outcraft-graphite);
   color: white;
   padding: 10px 15px;
   font-size: 13px;
@@ -201,7 +224,7 @@ aside {
   scrollbar-color: transparent transparent;
 }
 aside:hover {
-  scrollbar-color: #ddd transparent;
+  scrollbar-color: #D8D8D8 transparent;
 }
 aside button {
   width: 100%;
@@ -210,21 +233,21 @@ aside button {
   min-height: 36px;
   padding: 8px 11px;
   gap: 11px;
-  color: #484850;
+  color: var(--outcraft-graphite);
   margin-bottom: 2px;
   font-size: 13.5px;
 }
 aside button.active,
 .category[aria-pressed="true"] {
-  background: var(--brand-mist);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
 }
 aside button span:last-child:not(.icon):not([data-icon]) {
   margin-left: auto;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: #747480;
+  color: var(--muted);
 }
 h2 {
   font-size: 12px;
@@ -240,7 +263,7 @@ h2 {
   border-radius: 5px;
   font-size: 11px;
   font-style: normal;
-  background: #25252b;
+  background: var(--outcraft-graphite);
   color: white;
   font-weight: 700;
 }
@@ -309,10 +332,10 @@ select,
 .stage > button,
 .codebox button {
   background: white;
-  border: 1px solid #e1e1e7;
+  border: 1px solid var(--control-line);
   border-radius: 9px;
   font-size: 13px;
-  box-shadow: 0 1px 2px #1c143208;
+  box-shadow: 0 1px 2px #10101008;
   padding: 8px 12px;
 }
 .segment {
@@ -322,12 +345,12 @@ select,
 }
 .segment button {
   padding: 6px;
-  color: #787884;
+  color: var(--muted);
   border-radius: 6px;
 }
 .segment [aria-pressed="true"] {
-  background: #ededf2;
-  color: #222;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 #filter, .segment {
   height: 38px;
@@ -338,9 +361,9 @@ select,
   justify-content: center;
 }
 #filter.on, #filter[aria-expanded="true"] {
-  color: var(--ink);
-  border-color: #d6cef8;
-  background: #f6f4ff;
+  color: var(--accent);
+  border-color: #CDD8FF;
+  background: var(--accent-soft);
 }
 #filters {
   position: absolute;
@@ -357,7 +380,7 @@ select,
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 8px 32px #18172012, 0 2px 6px #18172009;
+  box-shadow: 0 8px 32px #10101012, 0 2px 6px #10101009;
 }
 #filters label {
   display: grid;
@@ -368,7 +391,7 @@ select,
 #filters select {
   width: 100%;
   min-width: 0;
-  color: #19191e;
+  color: var(--outcraft-graphite);
   padding: 9px;
 }
 .filter-actions {
@@ -385,8 +408,8 @@ select,
 }
 #scope button:not(.text) {
   padding: 6px 9px;
-  color: var(--ink);
-  background: var(--brand-mist);
+  color: var(--accent);
+  background: var(--accent-soft);
   font-size: 13px;
   gap: 5px;
 }
@@ -411,9 +434,9 @@ article {
   place-items: center;
   position: relative;
   overflow: hidden;
-  background: #f7f7f9;
+  background: var(--neutral-soft);
   border-radius: 14px;
-  border: 1px solid #e9e9ef;
+  border: 1px solid var(--line);
 }
 article .stage {
   width: 100%;
@@ -469,18 +492,18 @@ article .stage {
   white-space: nowrap;
   font-size: 12px;
   font-weight: 550;
-  background: #f2efff;
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent);
   border-radius: 5px;
   margin-block: -3px;
   padding: 3px 6px;
 }
 .info .extra:hover {
-  background: #e8e2ff;
+  background: var(--accent-soft-hover);
 }
 .info [aria-pressed="true"] svg {
-  fill: #6852ef;
-  color: #6852ef;
+  fill: var(--accent);
+  color: var(--accent);
 }
 #cards.list {
   display: block;
@@ -512,7 +535,7 @@ dialog {
   padding: 26px;
   border-radius: 18px;
   color: inherit;
-  box-shadow: 0 20px 100px #18142838;
+  box-shadow: 0 20px 100px #10101038;
   overscroll-behavior: contain;
   opacity: 0;
   transform: translateY(6px) scale(0.98);
@@ -531,7 +554,7 @@ dialog[open] {
   }
 }
 dialog::backdrop {
-  background: #15142664;
+  background: #10101064;
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -580,8 +603,8 @@ dialog p {
   color: var(--muted);
 }
 .tabs [aria-pressed="true"] {
-  color: #181820;
-  background: #efeff4;
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .surface .stage {
   height: 320px;
@@ -591,12 +614,12 @@ dialog p {
   margin-top: 11px;
 }
 .text {
-  color: var(--ink);
+  color: var(--accent);
   font-size: 13px;
   display: inline-flex;
 }
 .codebox {
-  background: #f6f6f9;
+  background: var(--neutral-soft);
   padding: 11px 12px;
   border-radius: 10px;
   justify-content: space-between;
@@ -609,8 +632,8 @@ dialog p {
     monospace;
 }
 .files .codebox {
-  background: #191a22;
-  color: #eeeefa;
+  background: var(--outcraft-ink);
+  color: var(--outcraft-mist);
   margin: 10px 0;
   align-items: flex-start;
 }
@@ -621,7 +644,7 @@ dialog p {
   flex: 1;
 }
 .files button {
-  color: #19191e;
+  color: var(--outcraft-graphite);
 }
 .dep-list {
   display: flex;
@@ -630,23 +653,29 @@ dialog p {
 }
 .dep-list code {
   padding: 5px 8px;
-  background: #f1f1f6;
+  background: var(--neutral-soft);
   border-radius: 5px;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(.title, .black) {
-    background: #efeff5;
+    background: var(--neutral-soft);
   }
   .title:hover,
   .text:hover {
-    color: var(--ink);
+    color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   .black:hover {
-    background: #35353d;
+    background: var(--outcraft-ink);
+  }
+  #mcp-button:hover {
+    background: var(--accent-strong);
+  }
+  :is(aside button.active, .category[aria-pressed="true"], .segment [aria-pressed="true"], .tabs [aria-pressed="true"]):hover {
+    background: var(--accent-soft-hover);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -821,7 +850,7 @@ dialog p {
 }
 .files code {
   tab-size: 2;
-  scrollbar-color: #55586a transparent;
+  scrollbar-color: #5E5E5E transparent;
 }
 .files p:empty {
   display: none;
@@ -870,14 +899,14 @@ dialog p {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: #565464;
+  color: var(--muted);
   margin: 0;
 }
 .cover button,
 .cover a {
   background: white;
-  border: 1px solid #dddde5;
-  box-shadow: 0 2px 3px #14142508;
+  border: 1px solid var(--control-line);
+  box-shadow: 0 2px 3px #10101008;
   font-size: 13px;
 }
 .stage iframe {
@@ -902,7 +931,7 @@ dialog p {
   height: 36px;
   flex: 0 0 36px;
   padding: 0;
-  color: #676875;
+  color: var(--muted);
 }
 @media (max-width: 360px) {
   header {
@@ -943,7 +972,7 @@ dialog p {
 }
 .divider {
   grid-column: 1/-1;
-  border-top: 1px solid #e4e4eb;
+  border-top: 1px solid var(--line);
   padding-top: 24px;
   font-size: 19px;
   letter-spacing: -0.025em;
@@ -959,14 +988,14 @@ dialog p {
   grid-template-columns: 1fr auto;
   text-align: left;
   white-space: normal;
-  border: 1px solid #dedee7;
+  border: 1px solid var(--control-line);
   padding: 14px;
   gap: 6px;
 }
 .variant span,
 .variant code {
   font-size: 12px;
-  color: #646475;
+  color: var(--muted);
   font-weight: 400;
 }
 .variant code {
@@ -977,15 +1006,15 @@ dialog p {
   white-space: nowrap;
 }
 #featured .icon {
-  color: #7143e6;
+  color: var(--accent);
 }
 #cards article {
   contain: layout style;
 }
 @media (hover: hover) and (pointer: fine) {
   .info .icon-control:hover {
-    background: #f3f3f7;
-    color: #24232e;
+    background: var(--neutral-soft);
+    color: var(--outcraft-graphite);
   }
   article .stage {
     transition:
@@ -994,8 +1023,8 @@ dialog p {
       box-shadow 300ms ease-out;
   }
   article:hover .stage {
-    border-color: #d8d6e0;
-    box-shadow: 0 10px 28px -12px #27213926;
+    border-color: var(--control-line);
+    box-shadow: 0 10px 28px -12px #10101020;
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1068,7 +1097,7 @@ dialog p {
   padding: 5px 8px;
   border-radius: 6px;
   background: white;
-  border: 1px solid #dddde5;
+  border: 1px solid var(--control-line);
   font-size: 12px;
 }
 
@@ -1122,7 +1151,7 @@ dialog p {
 
 /* Approved, path-based Outcraft wordmark; no extra font request. */
 .brand-wordmark { display: block; width: 112px; height: auto; flex: 0 0 112px; }
-.brand .brand-name { color: var(--ink); font-size: 14px; font-weight: 640; letter-spacing: -.025em; }
+.brand .brand-name { color: var(--accent); font-size: 14px; font-weight: 640; letter-spacing: -.025em; }
 @media (max-width: 360px) { .brand-wordmark { width: 90px; flex-basis: 90px; } }
 /* Every stage reserves its responsive size. The browser can skip expensive
    drawing inside it while it is well outside the scroll viewport. */

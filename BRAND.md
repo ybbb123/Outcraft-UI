@@ -13,7 +13,18 @@ Outcraft is the umbrella brand. **Outcraft UI** is the component catalogue and M
 
 ## Typography and color
 
-The approved wordmark is outlined **Inter Display ExtraBold**; the slogan is outlined **Inter Display SemiBold**. The mark and lockups are monochrome. The catalogue uses the existing **Geist** body type and interaction accent. That accent is for product UI, not a replacement brand palette.
+The approved wordmark is outlined **Inter Display ExtraBold**; the slogan is outlined **Inter Display SemiBold**. The mark and lockups stay monochrome. The catalogue uses **Geist** for product text.
+
+| Color | Value | Product role |
+| --- | --- | --- |
+| Ink | `#101010` | Headings and primary text |
+| Paper | `#FFFFFF` | Gallery canvas and preview stages |
+| Graphite | `#242424` | Strong secondary text, dark surfaces |
+| Stone | `#666666` | Secondary text and metadata |
+| Mist | `#F5F5F5` | Quiet surfaces and inactive controls |
+| Cobalt | `#315BFF` | Primary actions, focus, and selected states |
+
+Use Cobalt sparingly. Selected surfaces can use a light tint mixed from Cobalt and Paper; keep labels and keyboard focus clear without relying on color alone. Do not recolor publisher logos or the contents of their demos.
 
 ## Product voice and compatibility
 

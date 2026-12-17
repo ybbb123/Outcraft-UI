@@ -46,3 +46,20 @@ test("the renamed GitHub destinations retain Vercel, the legacy CLI and exact co
   const code = (await read("site/app.mjs")).toString();
   assert.match(code,/https:\/\/ybc-ui-components\.vercel\.app\/mcp/);
 });
+
+test("the live chrome uses the six approved colors and accessible action pairs", async () => {
+  const css = (await read("dist/styles.css")).toString();
+  const palette = {ink:"101010", paper:"FFFFFF", graphite:"242424", stone:"666666", mist:"F5F5F5", cobalt:"315BFF"};
+  for (const [role, hex] of Object.entries(palette))
+    assert.match(css, new RegExp(`--outcraft-${role}:\\s*#${hex}\\s*;`, "i"));
+  const luminance = hex => hex.match(/../g)
+    .map(value => Number.parseInt(value,16) / 255)
+    .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+    .reduce((sum, value, i) => sum + value * [.2126,.7152,.0722][i], 0);
+  for (const [shade, backdrop] of [
+    ["cobalt","paper"], ["cobalt","mist"], ["stone","paper"], ["stone","mist"],
+  ]) {
+    const values = [shade, backdrop].map(role => luminance(palette[role])).sort((a,b) => a-b);
+    assert.ok((values[1] + .05) / (values[0] + .05) >= 4.5, `${shade} on ${backdrop}`);
+  }
+});
