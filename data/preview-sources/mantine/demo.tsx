@@ -70,6 +70,38 @@ case 'theme-icon':return <M.ThemeIcon variant="light" radius="xl" size="lg" aria
 case 'timeline':return <M.Timeline active={1}><M.Timeline.Item title="Draft started"/><M.Timeline.Item title="Ready to review"/></M.Timeline>;
 case 'title':return <M.Title order={3}>Workshop agenda</M.Title>;
 case 'tooltip':return <M.Tooltip label="Copies the current page link" withinPortal={false}><M.Button variant="light">Share page</M.Button></M.Tooltip>;
+
+case 'action-bar':return <><M.Checkbox label="Select report" checked={open} onChange={e=>setOpen(e.currentTarget.checked)}/><M.ActionBar opened={open} withinPortal={false}><M.Button onClick={()=>setOpen(false)}>Clear selection</M.Button></M.ActionBar></>;
+case 'aspect-ratio':return <M.AspectRatio ratio={16/9}><div style={{display:'grid',placeItems:'center',background:'#e2e7ff',color:'#33217a'}}>16:9 card</div></M.AspectRatio>;
+case 'alpha-slider':return <><M.AlphaSlider value={page/5} onChange={n=>setPage(n*5)} color="#6741d9" aria-label="Opacity"/><M.Text size="sm">{Math.round(page*20)}% opaque</M.Text></>;
+case 'box':return <M.Box component="aside" p="md" bg="blue.0" c="blue.9" style={{borderRadius:12}}>A Box rendered as an aside</M.Box>;
+case 'center':return <M.Center h={100} bg="blue.0" c="blue.9">Centered both ways</M.Center>;
+case 'color-picker':return <M.ColorPicker size="xs" fullWidth format="hex" value={value==='design'?'#6741d9':value} onChange={setValue}/>;
+case 'container':return <M.Container size={180} bg="grape.0" c="grape.9" py="xs">A narrow reading column</M.Container>;
+case 'dialog':return <><M.Button size="xs" onClick={()=>setOpen(!open)}>Toggle updates</M.Button><M.Dialog opened={open} withCloseButton onClose={()=>setOpen(false)} size="sm" position={{bottom:10,right:10}}>An update is available.</M.Dialog></>;
+case 'drawer':return <><M.Button onClick={()=>setOpen(true)}>Open filters</M.Button><M.Drawer opened={open} onClose={()=>setOpen(false)} title="Filters" position="right" size="xs"><M.Checkbox label="In stock only"/></M.Drawer></>;
+case 'file-button':return <><M.FileButton onChange={f=>setValue(f?.name??'design')} accept=".txt,.pdf">{props=><M.Button {...props}>Pick a document</M.Button>}</M.FileButton><M.Text size="xs">{value==='design'?'No file selected':value}</M.Text></>;
+case 'flex':return <M.Flex justify="space-between" align="center" gap="sm" wrap="wrap"><M.Badge>First</M.Badge><M.Badge>Last</M.Badge></M.Flex>;
+case 'focus-trap':return <><M.Button size="xs" onClick={()=>setOpen(!open)}>{open?'Release focus':'Trap focus'}</M.Button><M.FocusTrap active={open}><div><M.TextInput label="First field" data-autofocus/><M.Button size="xs" onClick={()=>setOpen(false)}>Close trap</M.Button></div></M.FocusTrap></>;
+case 'grid':return <M.Grid gutter="xs"><M.Grid.Col span={8}><M.Paper withBorder p="xs">Main · 8</M.Paper></M.Grid.Col><M.Grid.Col span={4}><M.Paper withBorder p="xs">Side · 4</M.Paper></M.Grid.Col></M.Grid>;
+case 'group':return <M.Group gap="xs" grow><M.Button size="xs">Save</M.Button><M.Button size="xs" variant="light">Discard</M.Button></M.Group>;
+case 'hover-card':return <M.HoverCard openDelay={120} withinPortal={false}><M.HoverCard.Target><M.Button variant="light">About the author</M.Button></M.HoverCard.Target><M.HoverCard.Dropdown><M.Text size="xs">Mira · Landscape designer</M.Text></M.HoverCard.Dropdown></M.HoverCard>;
+case 'hue-slider':return <><M.HueSlider value={page*40} onChange={n=>setPage(n/40)} aria-label="Hue"/><M.Text size="sm">Hue {Math.round(page*40)}°</M.Text></>;
+case 'image':return <M.Image radius="md" alt="Abstract three colour study" src={'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 100"><rect width="240" height="100" fill="#ddd6fe"/><circle fill="#7c3aed" cx="75" cy="52" r="34"/><rect fill="#a78bfa" x="140" y="33" width="52" height="52" rx="12"/></svg>')}/>;
+case 'input':return <M.Input.Wrapper label="Order reference" id="order-ref"><M.Input id="order-ref" placeholder="ABC-123"/></M.Input.Wrapper>;
+case 'loading-overlay':return <><div style={{position:'relative',padding:16}}><M.LoadingOverlay visible={open}/><M.Text>Invoice · ready</M.Text></div><M.Button size="xs" onClick={()=>setOpen(!open)}>{open?'Cancel refresh':'Refresh invoice'}</M.Button></>;
+case 'modal':return <><M.Button onClick={()=>setOpen(true)}>Rename project</M.Button><M.Modal opened={open} onClose={()=>setOpen(false)} title="Rename project" size="xs"><M.TextInput label="Project name" defaultValue="Atlas"/></M.Modal></>;
+case 'nav-link':return <M.NavLink label="Collections" defaultOpened description="Browse your folders"><M.NavLink label="Brand assets" onClick={()=>setOpen(!open)} active={open}/></M.NavLink>;
+case 'overlay':return <div style={{height:94,position:'relative',background:'#c4b5fd',borderRadius:12,overflow:'hidden'}}><M.Center h="100%" c="dark">Dimmed background</M.Center><M.Overlay color="#221348" backgroundOpacity={0.42}/></div>;
+case 'pills-input':return <M.PillsInput label="Recipients"><M.Pill.Group><M.Pill>Design</M.Pill><M.PillsInput.Field placeholder="Add a name" onKeyDown={e=>{if(e.key==='Enter')setValue(e.currentTarget.value)}}/>{value!=='design'&&<M.Pill>{value}</M.Pill>}</M.Pill.Group></M.PillsInput>;
+case 'portal':return <><M.Button size="xs" onClick={()=>setOpen(!open)}>Toggle portal</M.Button>{open&&<M.Portal><M.Badge style={{position:'fixed',top:12,right:12}}>Rendered under body</M.Badge></M.Portal>}</>;
+case 'scroll-area':return <M.ScrollArea h={95} type="always" aria-label="Recent updates"><M.Stack gap={8}>{['Review ready','Mockups uploaded','Spec updated','Draft approved','Kickoff complete'].map(t=><M.Paper key={t} withBorder p={6} mr={12}>{t}</M.Paper>)}</M.Stack></M.ScrollArea>;
+case 'semi-circle-progress':return <M.SemiCircleProgress value={67} label="67%" size={140} fillDirection="left-to-right"/>;
+case 'simple-grid':return <M.SimpleGrid cols={2} spacing="xs">{['New','In progress','Review','Done'].map(t=><M.Paper key={t} withBorder p="xs">{t}</M.Paper>)}</M.SimpleGrid>;
+case 'space':return <><M.Text>Introduction</M.Text><M.Space h="lg"/><M.Text>Next section · spaced below</M.Text></>;
+case 'stack':return <M.Stack gap="xs" align="stretch">{['Draft','Review','Publish'].map(t=><M.Badge key={t} variant="outline" fullWidth>{t}</M.Badge>)}</M.Stack>;
+case 'unstyled-button':return <M.UnstyledButton onClick={()=>setOpen(!open)} style={{textDecoration:'underline'}}>{open?'Project pinned':'Pin project'}</M.UnstyledButton>;
+case 'visually-hidden':return <M.Button onClick={()=>setOpen(!open)}><M.VisuallyHidden>{open?'Remove bookmark':'Bookmark this item'}</M.VisuallyHidden><span aria-hidden="true">{open?'★':'☆'}</span></M.Button>;
 default:return null;
 }}
 function Frame({id}:{id:string}){useEffect(()=>{async function ready(){if(document.readyState!=='complete')await new Promise(r=>window.addEventListener('load',r,{once:true}));if(document.querySelector('.mantine-stage')?.firstElementChild && [...document.querySelectorAll('link[rel=stylesheet]')].every(link=>(link as HTMLLinkElement).sheet))parent.postMessage('ybc-preview-ready','*');}void ready()},[]);return <M.MantineProvider forceColorScheme={document.documentElement.classList.contains('dark')?'dark':undefined}><main className="mantine-stage"><Demo id={id}/></main></M.MantineProvider>}

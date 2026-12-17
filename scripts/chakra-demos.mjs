@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { build } from "esbuild";
 
 const groups = {
+  special: ["date-input","date-picker","overlay-manager","toast","tree-view"],
+  more: ["bleed","checkbox-card","client-only","empty-state","fieldset","icon-button","link-overlay","qr-code","portal","radiomark","scroll-area","timeline","tooltip","listbox","pagination","tags-input","steps","select","menu","clipboard","drawer","hover-card","file-upload","skip-nav","marquee","carousel","combobox","radio-card","splitter","action-bar","color-picker","environment-provider","code-block","floating-panel"],
   core: ["absolute-center","aspect-ratio","badge","blockquote","box","center","code","container","em","flex","float","for","format-byte","format-number","grid","group","heading","highlight","icon","image","kbd","link","list","locale-provider","mark","presence","separator","show","simple-grid","skeleton","spinner","stack","status","tag","text","theme","visually-hidden","wrap","tabs","accordion"],
   controls: ["alert","avatar","breadcrumb","button","card","checkbox","checkmark","close-button","collapsible","color-swatch","data-list","dialog","editable","field","input","native-select","number-input","pin-input","popover","progress","progress-circle","radio","rating","segmented-control","slider","stat","switch","table","textarea"],
 };

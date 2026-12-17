@@ -6,12 +6,12 @@ import thumbnails from "../site/thumbnail-manifest.mjs";
 test("gallery stills resolve to built WebP files for real bundled examples", async () => {
   const dist = new URL("../dist/", import.meta.url);
   const catalogue = JSON.parse(await readFile(new URL("data/catalogue.json", dist), "utf8"));
-  const { example } = await import("../dist/examples.mjs");
+  const { hasLocalPreview } = await import("../dist/examples.mjs");
   assert.ok(Object.keys(thumbnails).length >= 12);
   let bytes = 0;
   for (const [id, name] of Object.entries(thumbnails)) {
     const entry = catalogue.components.find((row) => row.id === id);
-    assert.ok(entry && example(entry), id);
+    assert.ok(entry && hasLocalPreview(entry), id);
     assert.match(name, /^[a-z0-9-]+\.webp$/);
     const data = await readFile(new URL("thumbnails/" + name, dist));
     assert.equal(data.toString("ascii", 0, 4), "RIFF", id);
@@ -70,11 +70,21 @@ test("daisyUI preserves the 68 implemented demos and a locally bundled date pick
   assert.match(example(daisyRows.find(row => row.name === "calendar")), /\/demos\/cally\.mjs/);
 });
 
-test("Shoelace hosts working fixtures without enabling clipboard permissions", async () => {
+test("Shoelace Copy Button uses the one fixed native fixture, not a privileged sandbox", async () => {
   const dist = new URL("../dist/", import.meta.url);
   const { components } = JSON.parse(await readFile(new URL("data/catalogue.json", dist), "utf8"));
   const { example } = await import("../dist/examples.mjs");
+  const { hasLocalPreview } = await import("../dist/examples.mjs");
+  const { isCopyButtonPreview, COPY_SAMPLE } = await import("../dist/native-preview.mjs");
   const rows = components.filter(row => row.library === "shoelace");
+  const copy = rows.find(row => row.id === "shoelace/copy-button");
   assert.ok(rows.filter(row => example(row)).length >= 57);
-  assert.equal(example(rows.find(row => row.id === "shoelace/copy-button")), null);
+  assert.ok(hasLocalPreview(copy));
+  assert.equal(example(copy), null);
+  assert.deepEqual(components.filter(isCopyButtonPreview).map(row => row.id), ["shoelace/copy-button"]);
+  assert.equal(COPY_SAMPLE, "Hello, Shoelace!");
+  assert.ok((await readFile(new URL("demos/copy-button.mjs", dist))).length > 1000);
+  const app = await readFile(new URL("app.mjs", dist), "utf8");
+  assert.match(app, /setAttribute\("sandbox", "allow-scripts"\)/);
+  assert.doesNotMatch(app, /allow-same-origin|clipboard-write/);
 });

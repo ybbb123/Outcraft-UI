@@ -67,6 +67,14 @@ try {
     temp + "/utils.ts",
     'import {clsx} from "clsx"; import {twMerge} from "tailwind-merge";export const cn=(...values)=>twMerge(clsx(values))',
   );
+  // Explicit helpers from the same pinned MIT revision; no remote reads.
+  for (const name of ["button", "scroll-area"]) {
+    const source = expansion.helpers?.[name];
+    if (typeof source !== "string") throw new Error("Missing pinned Magic UI helper " + name);
+    await writeFile(temp + "/magic-helper-" + name + ".tsx", source.replaceAll("@/lib/utils", "./utils"));
+    for (const token of source.split(/[\s"`<>]+/)) if (token.length < 1200) tokens.add(token);
+  }
+  await copyFile("data/local-demos/magic-highlighter.ts", temp + "/magic-highlighter.ts");
   const entryPoints = {};
   for (const [name, [component, demo]] of Object.entries(items)) {
     const file = temp + "/" + name + ".tsx";
@@ -85,7 +93,14 @@ try {
         ? component.files[0].content.replace("<AnimatePresence>", "<AnimatePresence initial={false}>")
         : name === "animated-beam"
           ? component.files[0].content.replace("ease: [0.16, 1, 0.3, 1]", 'ease: "linear"')
-          : component.files[0].content).replaceAll("@/lib/utils", "./utils"),
+          : name === "hero-video-dialog"
+            // Keep the gallery's local video control keyboard-labelled and limit nested permissions.
+            ? component.files[0].content.replace('role="button"', 'role="dialog" aria-modal="true" aria-label="Local video"')
+              .replace('allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"', 'allow="autoplay; fullscreen"')
+            : component.files[0].content).replaceAll("@/lib/utils", "./utils")
+        .replaceAll("@/components/ui/button", "./magic-helper-button")
+        .replaceAll("@/components/ui/scroll-area", "./magic-helper-scroll-area")
+        .replace('await import("shiki")', 'await import("./magic-highlighter")'),
     );
     await writeFile(
       file,
@@ -203,6 +218,14 @@ try {
     format: "esm",
     minify: true,
   });
+  // One explicit first-party specimen; not a general permissions escape.
+  await build({
+    entryPoints: [shoelace + "cdn/components/copy-button/copy-button.js"],
+    outfile: "dist/demos/copy-button.mjs",
+    bundle: true,
+    format: "esm",
+    minify: true,
+  });
   await Promise.all([
     cp(shoelace + "cdn", "dist/demos/sl", {
       recursive: true,
@@ -224,6 +247,11 @@ try {
     ),
   );
   await copyFile("data/magic-ui-license.txt", "dist/demos/LICENSE.txt");
+  const notices = [ "rough-notation", "canvas-confetti", "svg-dotted-map", "@radix-ui/react-icons",
+    "shiki", "@shikijs/transformers", "@shikijs/langs", "@shikijs/themes", "@shikijs/engine-javascript", "@shikijs/core"];
+  await mkdir("dist/demos/magic-license-notices", { recursive: true });
+  await Promise.all(notices.map(name => copyFile("node_modules/" + name + "/LICENSE",
+    "dist/demos/magic-license-notices/" + name.replace(/^@/,"").replaceAll("/","-") + ".txt")));
 } finally {
   await rm(temp, { recursive: true });
 }

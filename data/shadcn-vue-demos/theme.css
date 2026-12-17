@@ -1,0 +1,24 @@
+/* Neutral local frame, using the upstream token roles. */
+@theme {
+ --color-background:#fff;--color-foreground:#0a0a0a;
+ --color-card:#fff;--color-card-foreground:#0a0a0a;
+ --color-popover:#fff;--color-popover-foreground:#0a0a0a;
+ --color-primary:#171717;--color-primary-foreground:#fafafa;
+ --color-secondary:#f5f5f5;--color-secondary-foreground:#171717;
+ --color-accent:#f5f5f5;--color-accent-foreground:#171717;
+ --color-muted:#f5f5f5;--color-muted-foreground:#737373;
+ --color-destructive:#cb242e;--color-destructive-foreground:#fff;
+ --color-border:#e5e5e5;--color-input:#e5e5e5;--color-ring:#777;
+ --animate-accordion-down:vue-accordion-down .16s ease-out;
+ --animate-accordion-up:vue-accordion-up .16s ease-out;
+ @keyframes vue-accordion-down {from{height:0}to{height:var(--reka-accordion-content-height)}}
+ @keyframes vue-accordion-up {from{height:var(--reka-accordion-content-height)}to{height:0}}
+}
+@layer base { * { border-color:var(--color-border); } }
+body{margin:0;color:var(--color-foreground);background:var(--color-background);font-size:14px}
+#root{min-height:100dvh;display:grid;place-items:center;padding:12px}
+.vue-frame{display:grid;gap:8px;width:min(100%,270px);justify-items:stretch;min-width:0}
+.vue-frame[data-align=center]{justify-items:center}
+.vue-frame output:empty{display:none}
+.vue-frame output{color:var(--color-muted-foreground);font-size:12px;text-align:center}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

@@ -1,0 +1,4 @@
+# Motion Primitives demo sources
+Original implementations and shared utilities are kept from ibelick/motion-primitives at 120f64f6ca60348e251f929e9c81f11ccbe45eda under MIT. The `demos/` examples are small local adaptations of the corresponding publisher docs examples and original gallery fixtures; no third-party illustrations, images or branding are used. Art is an original inline SVG fixture.
+The upstream `hooks/usePreventScroll.tsx` attributes Adobe React Spectrum's usePreventScroll logic; Apache 2.0 license and notices accompany it.
+The three measurement-based components use the exact dependency source versions of the upstream lock: react-use-measure 2.1.1 and debounce 1.2.1, downloaded from the public npm registry with integrity checked against that lock, both MIT. See vendored notices. Only the measured hook's web source and debounce runtime entry are bundled, not package scripts.

@@ -7,18 +7,28 @@ const dist = new URL("../dist/", import.meta.url);
 const read = (file) => readFile(new URL(file, dist), "utf8");
 
 test("first-view payload includes only hosted examples; full catalogue is preserved", async () => {
-  const { example } = await import("../dist/examples.mjs");
+  const { hasLocalPreview } = await import("../dist/examples.mjs");
   const fullSource = await read("data/catalogue.json");
-  const entrySource = await read("data/gallery.json");
+  const entrySource = await read("data/gallery-entry.json");
+  const gallery = JSON.parse(await read("data/gallery.json"));
   const full = JSON.parse(fullSource);
   const entry = JSON.parse(entrySource);
   assert.equal(entry.indexedCount, full.components.length);
   assert.equal(entry.wordfile, full.wordfile);
-  assert.deepEqual(entry.components, full.components.filter(row => example(row)));
+  assert.deepEqual(gallery.components, full.components.filter(hasLocalPreview));
+  assert.deepEqual(entry.components.map(row=>row.id),gallery.components.map(row=>row.id));
+  const byId=new Map(gallery.components.map(row=>[row.id,row]));
+  for (const row of entry.components) {
+    const fullRow=byId.get(row.id);
+    assert.equal(row.source.url,fullRow.source.url);
+    assert.equal(row.install.command,fullRow.install.command);
+    assert.equal(row.preview.variant,fullRow.preview.variant);
+    assert.equal(hasLocalPreview(row),true,row.id);
+  }
   assert.ok(gzipSync(entrySource).length < gzipSync(fullSource).length / 3);
   const html = await read("index.html");
   assert.match(html, /rel="canonical" href="https:\/\/ybc-ui-components\.vercel\.app\//);
-  assert.match(html, /href="data\/gallery\.json" as="fetch"/);
+  assert.match(html, /href="data\/gallery-entry\.json" as="fetch"/);
   assert.doesNotMatch(html, /href="data\/catalogue\.json" as="fetch"/);
   const { browseIds } = await import("../dist/browse-order.mjs");
   assert.deepEqual([...html.matchAll(/data-entry="([^"]+)"/g)].map(match => match[1]), browseIds.slice(0, 4));

@@ -1,0 +1,61 @@
+// Compile audited, checked-in shadcn-vue SFCs only; sync remains metadata-only.
+import { cp, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { build } from "vite";
+import vue from "@vitejs/plugin-vue";
+import { compile } from "tailwindcss";
+import fixtures from "../data/shadcn-vue-demos/fixtures.mjs";
+const source = resolve("data/shadcn-vue-demos");
+const out = resolve("dist/demos/shadcn-vue");
+const work = await mkdtemp(resolve(".shadcn-vue-"));
+const centered = new Set(["alert-dialog","aspect-ratio","avatar","badge","button","button-group","card","carousel","checkbox","collapsible","context-menu","dialog","drawer","dropdown-menu","hover-card","kbd","popover","sheet","spinner","switch","toggle","toggle-group","tooltip"]);
+const input = {}, manifest = {};
+try {
+ await cp(source,work,{recursive:true});
+ await mkdir(out,{recursive:true});
+ const exports = new Map();
+ const tokens = new Set();
+ const addTokens = text => {
+   for (const token of text.split(/[\s"`<>]+/)) if(token.length<800)tokens.add(token);
+ };
+ for(const dir of await readdir(work+"/ui")){
+   const files=await readdir(work+"/ui/"+dir);
+   for(const file of files.filter(name=>/\.(?:vue|ts)$/.test(name))){
+     const text=await readFile(work+"/ui/"+dir+"/"+file,"utf8");
+     addTokens(text);
+     if(file==="index.ts") for(const hit of text.matchAll(/^export \{ default as (\w+) \} from/gm))exports.set(hit[1],dir);
+   }
+ }
+ await writeFile(work+"/utils.ts",'import {clsx} from "clsx";import {twMerge} from "tailwind-merge";export function cn(...values){return twMerge(clsx(values))}');
+ for(const [name,html] of Object.entries(fixtures)){
+   addTokens(html);
+   const names = new Set([...html.matchAll(/<([A-Z][\w]*)/g)].map(hit=>hit[1]));
+   const imports = [...names].map(n=>{
+     if(!exports.has(n))throw Error("No vendored publisher export for "+n+" in "+name);
+     return `import {${n}} from "./ui/${exports.get(n)}";`;
+   }).join("\n");
+   const file = work+"/"+name;
+   await writeFile(file+".vue",`<script setup lang="ts">
+import {ref} from "vue";
+${imports}
+const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider=ref([40]);
+</script>
+<template><main class="vue-frame" data-align="${centered.has(name)?"center":"stretch"}">${html}</main></template>`);
+   await writeFile(file+".js",`import {createApp,nextTick} from "vue";import Demo from "./${name}.vue";createApp(Demo).mount("#root");await nextTick();const ready=()=>{if(document.querySelector(".vue-frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet)parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
+   input[name]=file+".js";
+   manifest["shadcn-vue/"+name]=name;
+ }
+ const css=await compile((await readFile("node_modules/tailwindcss/index.css","utf8"))+"\n"+(await readFile("data/nova/tw-animate.css","utf8"))+"\n"+(await readFile(source+"/theme.css","utf8")));
+ await writeFile(out+"/frame.css",css.build([...tokens]));
+ await build({root:work,configFile:false,publicDir:false,base:"./",logLevel:"warn",
+   plugins:[vue()],resolve:{alias:{"@/registry/new-york-v4/ui":work+"/ui",cn:work+"/utils.ts"}},
+   build:{target:"esnext",outDir:out,emptyOutDir:false,rollupOptions:{input,output:{entryFileNames:"[name].mjs",chunkFileNames:"chunk-[hash].mjs",assetFileNames:"[name]-[hash][extname]"}}}
+ });
+ await Promise.all([
+   copyFile(source+"/LICENSE.txt",out+"/LICENSE.txt"),
+   copyFile("node_modules/reka-ui/LICENSE",out+"/LICENSE-reka.txt"),
+   copyFile("node_modules/@lucide/vue/LICENSE",out+"/LICENSE-lucide.txt"),
+   copyFile("data/nova/TW-ANIMATE-LICENSE.txt",out+"/LICENSE-tw-animate.txt")
+ ]);
+ await writeFile("dist/shadcn-vue-demos.mjs","export default "+JSON.stringify(manifest)+";\n");
+} finally {await rm(work,{recursive:true,force:true});}

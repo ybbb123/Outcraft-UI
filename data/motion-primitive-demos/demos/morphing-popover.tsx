@@ -1,0 +1,2 @@
+import {MorphingPopover,MorphingPopoverTrigger,MorphingPopoverContent} from "@/components/core/morphing-popover";
+export default function Demo(){return <MorphingPopover><MorphingPopoverTrigger className="demo-button">Quick note</MorphingPopoverTrigger><MorphingPopoverContent className="rounded-lg border border-zinc-200 bg-white p-2"><label className="grid gap-2 text-sm">Note<textarea className="max-w-full rounded border border-zinc-200 p-1" defaultValue="Follow up tomorrow."/></label></MorphingPopoverContent></MorphingPopover>}
