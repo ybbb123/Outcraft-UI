@@ -1119,3 +1119,7 @@ dialog p {
   }
   .extra { padding-block: 5px; margin-block: -5px; }
 }
+
+/* Every stage reserves its responsive size. The browser can skip expensive
+   drawing inside it while it is well outside the scroll viewport. */
+#cards article .stage { content-visibility: auto; }

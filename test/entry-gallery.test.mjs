@@ -59,7 +59,8 @@ test("the first visible Beam is animated without component JS and honours reduce
   assert.match(html, /prefers-reduced-motion: no-preference[^>]+beam-entry-phone\.svg/);
   assert.match(html, /prefers-reduced-motion: no-preference[^>]+beam-entry-desktop\.svg/);
   assert.match(html, /src="thumbnails\/magic-ui--animated-beam\.webp"/);
-  assert.match(html, /timeline-entry-phone\.webp/);
+  assert.match(html, /timeline-stable-narrow\.webp/);
+  assert.match(html, /timeline-stable-wide\.webp/);
   for (const device of ["phone", "desktop"]) {
     const art = await read("thumbnails/beam-entry-" + device + ".svg");
     assert.equal([...art.matchAll(/<animate attributeName="[xy][12]"/g)].length, 12);
