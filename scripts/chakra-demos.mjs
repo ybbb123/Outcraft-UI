@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { build } from "esbuild";
 
 const groups = {
+  "exact-source": ["navigation-menu","tour"],
+  rest: ["calendar","command","password-input","prose","toggle-tip","rich-text-editor"],
   special: ["date-input","date-picker","overlay-manager","toast","tree-view"],
   more: ["bleed","checkbox-card","client-only","empty-state","fieldset","icon-button","link-overlay","qr-code","portal","radiomark","scroll-area","timeline","tooltip","listbox","pagination","tags-input","steps","select","menu","clipboard","drawer","hover-card","file-upload","skip-nav","marquee","carousel","combobox","radio-card","splitter","action-bar","color-picker","environment-provider","code-block","floating-panel"],
   core: ["absolute-center","aspect-ratio","badge","blockquote","box","center","code","container","em","flex","float","for","format-byte","format-number","grid","group","heading","highlight","icon","image","kbd","link","list","locale-provider","mark","presence","separator","show","simple-grid","skeleton","spinner","stack","status","tag","text","theme","visually-hidden","wrap","tabs","accordion"],
@@ -17,8 +19,10 @@ export async function buildChakraDemos(working, target, assets) {
   const folder = resolve(working, "chakra");
   await cp(source, folder, { recursive: true });
   await mkdir(output, { recursive: true });
-  await cp(resolve(source, "LICENSE.txt"), resolve(output, "LICENSE.txt"));
+  for (const file of ["LICENSE.txt","heroicons-LICENSE.txt","lucide-icons-LICENSE.txt"]) await cp(resolve(source,file),resolve(output,file));
+  await cp(resolve("node_modules/react-icons/LICENSE"), resolve(output, "react-icons-LICENSE.txt"));
   await cp(resolve(source, "frame.css"), resolve(output, "frame.css"));
+  await cp(resolve("node_modules/@tiptap/core/LICENSE.md"),resolve(output,"tiptap-LICENSE.txt"));
   const entryPoints = {};
   for (const [group, names] of Object.entries(groups)) {
     for (const name of names) {
@@ -28,19 +32,28 @@ export async function buildChakraDemos(working, target, assets) {
         import { createRoot } from "react-dom/client";
         import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
         import group from "./${group}";
+        ${group === "exact-source" ? 'import renderSystem from "./upstream/source/system";' : "const renderSystem = defaultSystem;"}
         const Demo = group[${JSON.stringify(name)}];
         function Frame() {
           useEffect(() => {
+            let observer;
             const ready = () => {
-              if (document.querySelector("#root [data-chakra-demo]")?.firstElementChild &&
-                [...document.querySelectorAll('link[rel=stylesheet]')].every(link => link.sheet))
+              const subtree = document.querySelector("#root [data-chakra-demo]");
+              const rendered = subtree?.firstElementChild &&
+                (!${name === "rich-text-editor"} || subtree.querySelector(".tiptap[contenteditable]"));
+              if (rendered && [...document.querySelectorAll('link[rel=stylesheet]')].every(link => link.sheet)) {
+                observer?.disconnect();
                 parent.postMessage("ybc-preview-ready", "*");
+              } else if (!observer && subtree) {
+                observer = new MutationObserver(ready);
+                observer.observe(subtree,{childList:true,attributes:true,subtree:true});
+              }
             };
             if (document.readyState === "complete") ready();
             else window.addEventListener("load", ready, {once:true});
-            return () => window.removeEventListener("load", ready);
+            return () => { observer?.disconnect(); window.removeEventListener("load", ready); };
           }, []);
-          return <ChakraProvider value={defaultSystem}><main data-chakra-demo><Demo/></main></ChakraProvider>;
+          return <ChakraProvider value={renderSystem}><main data-chakra-demo=${JSON.stringify(name)}><Demo/></main></ChakraProvider>;
         }
         createRoot(document.getElementById("root")).render(<Frame/>);
       `);
@@ -48,6 +61,7 @@ export async function buildChakraDemos(working, target, assets) {
     }
   }
   await build({ entryPoints, outdir: output, entryNames:"[name]", chunkNames:"chunks/[name]-[hash]",
+    alias:{"compositions/ui":resolve(folder,"upstream/rich-text")},
     outExtension:{".js":".mjs"}, bundle:true, minify:true, splitting:true, format:"esm", jsx:"automatic",
     define:{"process.env.NODE_ENV":'"production"'},
   });

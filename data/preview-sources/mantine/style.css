@@ -20,3 +20,37 @@ body{margin:0;background:transparent!important}
    its equally square day cells still leave room for the real submit button. */
 .mantine-stage[data-demo="inline-date-time-picker"]{width:min(100%,198px)}
 @media(max-height:250px){.mantine-stage[data-demo="inline-date-time-picker"]{width:min(100%,166px)}}
+
+.mantine-stage[data-package="core-extra"]{width:min(100%,285px)}
+.mantine-stage[data-demo="floating-window"]{align-self:start}
+.mantine-stage[data-demo="floating-window"]>div{max-width:175px}
+.mc-art{display:block;width:100%;height:100%;object-fit:cover}
+.mc-background{display:grid;align-content:end;padding:12px;min-height:120px;background-position:center}
+.mc-indicator{position:relative;display:flex;justify-content:center;padding:3px;isolation:isolate;border-radius:8px;background:var(--mantine-color-default-hover)}
+.mc-indicator button{z-index:1;font-size:12px;padding:7px 8px}
+.mc-indicator-marker{z-index:0;border-radius:6px;background:var(--mantine-color-default);box-shadow:0 1px 4px #17102b22}
+.mc-grip{cursor:grab;padding:3px;background:var(--mantine-color-default-hover);border-radius:4px;touch-action:none;user-select:none}
+.mc-contents{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px}
+.mc-contents-scroll{height:112px;overflow:auto;position:relative;overscroll-behavior:contain;border-inline-start:1px solid var(--mantine-color-default-border);padding:0 9px}
+.mc-contents-scroll section{min-height:95px}
+.mc-contents-scroll h3{font-size:13px;margin:4px 0 8px}
+.mc-contents-scroll p,.mc-typography p,.mc-typography blockquote{font-size:12px}
+.mc-app-shell,.mc-splitter{border:1px solid var(--mantine-color-default-border);border-radius:8px;overflow:hidden}
+.mc-splitter .mantine-Splitter-pane{padding:8px;overflow:hidden}
+.mc-splitter .mantine-Splitter-pane:first-child{background:var(--mantine-color-indigo-light)}
+.mc-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mc-marquee-paused *{animation-play-state:paused!important}
+.mc-qr svg{background:white;border-radius:3px}
+.mc-tilt{min-height:118px;background:linear-gradient(135deg,#172554,#4338ca);display:grid;align-content:center;gap:8px;padding:13px}
+.mc-typography h3,.mc-typography p,.mc-typography blockquote{margin:0 0 7px}
+.mc-stat{border:1px solid var(--mantine-color-default-border);border-radius:8px}
+@media(prefers-reduced-motion:reduce){
+  .mantine-stage[data-demo="marquee"] .mantine-Marquee-content{animation:none!important;transform:none!important}
+}
+#root:has([data-package="core-extra"]){grid-template-columns:minmax(0,1fr)}
+.mantine-stage[data-package="core-extra"],.mantine-stage[data-package="core-extra"]>*{min-width:0}
+#root:has([data-demo="tree-select"] .mantine-TreeSelect-dropdown:not([style*="display: none"])){align-items:start;padding-top:14px}
+.mantine-stage[data-demo="combobox-popover"]{display:grid;justify-items:center}
+.mantine-stage[data-demo="menubar"] .mantine-Stack-root{align-items:center}
+.mantine-stage[data-demo="data-list"]>.mantine-DataList-root{width:min(100%,197px);margin-inline:auto}
+.mantine-stage[data-demo="tree"]>.mantine-Tree-root{width:min(100%,178px);margin-inline:auto}

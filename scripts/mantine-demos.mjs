@@ -5,7 +5,12 @@ import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
 
 const pin = "9.9.1";
-const packages = {core: "demo", dates: "dates", charts: "charts"};
+const demoBundles = [
+  {kind:"core",file:"demo"},
+  {kind:"core",file:"core-extra"},
+  {kind:"dates",file:"dates"},
+  {kind:"charts",file:"charts"},
+];
 const licenses = new Set(["0BSD", "MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"]);
 
 // Include full copyright/license texts for every dependency actually present in
@@ -36,7 +41,7 @@ export async function buildMantineDemos(target) {
   const dest = resolve(target,"mantine");
   await mkdir(dest,{recursive:true});
   const assets={};
-  for (const [kind,file] of Object.entries(packages)) {
+  for (const {kind,file} of demoBundles) {
     const npmPackage = "@mantine/" + kind;
     const installed = JSON.parse(await readFile(resolve("node_modules",npmPackage,"package.json"),"utf8"));
     if (installed.version !== pin || installed.license !== "MIT") throw new Error("Unexpected Mantine package version/license: " + npmPackage);
@@ -49,7 +54,7 @@ export async function buildMantineDemos(target) {
     }
     const {metafile} = await build({entryPoints:[fixture],outdir:dest,bundle:true,minify:true,format:"esm",
       outExtension:{".js":".mjs"},jsx:"automatic",target:"es2022",legalComments:"eof",metafile:true});
-    if (kind === "core") await cp(resolve("node_modules",npmPackage,"LICENSE"),resolve(dest,"LICENSE.txt"));
+    if (file === "demo") await cp(resolve("node_modules",npmPackage,"LICENSE"),resolve(dest,"LICENSE.txt"));
     else await extensionNotices(dest,file,metafile.inputs);
 
     for (const name of names) {
