@@ -41,8 +41,41 @@ test("Nova page browser assets are local and include notices for every bundled p
   for(const name of ["react","@base-ui/react","radix-ui",...(Object.keys(novaPages).some(id=>id.endsWith("/dashboard-01"))?["recharts","@dnd-kit/core","zod"]:[]),...(Object.keys(novaPages).some(id=>id.endsWith("/form"))?["@hookform/resolvers","react-hook-form","@shadcn/react"]:[])]){
     assert.ok(licenses.some(pkg=>pkg.package===name),name);
   }
-  for(const {files} of licenses)for(const file of files){
-    const text=await readFile(new URL("licenses/"+file,assets),"utf8");
-    assert.ok(text.length>100,file);
+  for(const {package:name,files} of licenses){
+    const texts=await Promise.all(files.map(file=>readFile(new URL("licenses/"+file,assets),"utf8")));
+    assert.ok(texts.every(text=>text.trim().length>0),name+" has a blank notice");
+    assert.ok(texts.some(text=>text.length>100),name+" does not include its full license");
   }
+});
+
+test("Radix Preview 03 hosts only the four pinned scripted cards and original local attachment assets",async()=>{
+  if(!("shadcn/preview-03" in novaPages))return;
+  assert.ok(!("shadcn-base/preview-03" in novaPages));
+  const pin=await json("source-pin.json",source);
+  const block="source/radix/blocks/preview-03/";
+  const required=["simple-chat","group-chat","reasoning-chat","files-chat"];
+  for(const name of required){
+    const path=block+"cards/"+name+".tsx";
+    assert.equal(pin.showcaseUpstreamPaths[path],"apps/v4/registry/bases/radix/blocks/preview-03/cards/"+name+".tsx");
+  }
+  const rows=new Map((await json("data/gallery.json")).components.map(row=>[row.id,row]));
+  assert.match(example(rows.get("shadcn/preview-03")),/\/nova-pages\/showcase\.css/);
+  assert.doesNotMatch(example(rows.get("shadcn/form")),/showcase\.css/);
+  const assets=new URL("demos/nova-pages/",dist);
+  for(const name of ["project-map","workspace-review"]){
+    const svg=await readFile(new URL(name+".svg",assets),"utf8");
+    assert.match(svg,/^<svg /);
+    assert.doesNotMatch(svg,/(?:href=|@import|<script)/);
+    const pdf=await readFile(new URL(name+".pdf",assets));
+    assert.equal(pdf.subarray(0,5).toString(),"%PDF-");
+  }
+  const notices=await json("licenses/manifest.json",assets);
+  const provider=notices.find(pkg=>pkg.package==="@ai-sdk/provider-utils");
+  assert.equal(provider.version,"5.0.0-canary.44");
+  assert.equal(provider.license,"Apache-2.0");
+  assert.equal(provider.files.length,2);
+  const workflow=notices.find(pkg=>pkg.package==="@workflow/serde");
+  assert.equal(workflow.version,"4.1.0");
+  assert.equal(workflow.files.length,2);
+  assert.ok(workflow.files.some(file=>file.endsWith("REPOSITORY-LICENSE.txt")));
 });

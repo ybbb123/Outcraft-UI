@@ -13,7 +13,9 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.0-canary.162",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "streamdown": "2.5.0",
     "zod": "4.4.3"
   },
   "bin": {

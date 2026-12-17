@@ -1,0 +1,11 @@
+/* Four publisher cards, without the empty three columns in its builder capture. */
+.nova-chat-showcase { --nova-chat-gap: .625rem; }
+.nova-chat-sample-note { padding: .375rem .625rem; background: var(--color-muted); color: var(--color-muted-foreground); border-bottom: 1px solid var(--color-border); font: 11px/1.4 system-ui,sans-serif; }
+.nova-chat-showcase > div { height: max(30rem, calc(100dvh - 32px)); }
+.nova-chat-showcase [data-slot="capture-target"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: max(100dvw, calc(4 * min(20rem, (100dvw - 2 * var(--nova-chat-gap))) + 5 * var(--nova-chat-gap)));
+  --gap: var(--nova-chat-gap);
+  align-items: stretch;
+}
+.nova-chat-showcase [data-slot="capture-target"] > * { min-inline-size: 0; content-visibility: visible; }
