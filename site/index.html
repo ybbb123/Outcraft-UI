@@ -81,7 +81,7 @@
             <p id="result-count" role="status">Loading catalogue…</p>
           </div>
           <div class="actions">
-            <button id="filter" aria-expanded="false">
+            <button id="filter" aria-expanded="false" aria-controls="filters">
               <span data-icon="sliders-horizontal"></span>Filters
             </button>
             <div class="segment">
@@ -99,17 +99,22 @@
               ></button>
             </div>
           </div>
+          <section id="filters" aria-label="Catalogue filters" hidden>
+            <label>Library<select id="library"></select></label>
+            <label>Framework<select id="framework"></select></label>
+            <label>License<select id="license"></select></label>
+            <label>Type<select id="kind">
+              <option value="">All types</option>
+              <option value="component">Components</option>
+              <option value="block">Blocks</option>
+            </select></label>
+            <div class="filter-actions">
+              <button id="reset-filters">Reset</button>
+              <button id="done-filters" class="black">Done</button>
+            </div>
+          </section>
         </div>
-        <section id="filters" hidden>
-          <select id="library" aria-label="Library"></select
-          ><select id="framework" aria-label="Framework"></select
-          ><select id="license" aria-label="License"></select
-          ><select id="kind" aria-label="Type">
-            <option value="">All types</option>
-            <option value="component">Components</option>
-            <option value="block">Blocks</option></select
-          ><button id="reset-filters">Reset</button>
-        </section>
+        <div id="scope" role="group" aria-label="Active filters" hidden></div>
         <div id="cards" aria-busy="true"></div>
         <div id="paging" hidden><button id="more">Load more</button></div>
         <footer><a href="data/catalogue.json">Catalogue JSON</a></footer>

@@ -38,3 +38,18 @@ test("keyword pagination stays stable when the semantic model arrives mid-search
   assert.equal(registry.find(query).hits[0].row.family, "b");
   assert.equal(registry.find({ ...query, offset: first.nextOffset, semantic: false }).hits[0].row.family, "b");
 });
+
+test("editorial browse order is stable across pages and never changes query ranking", () => {
+  const registry = createSearch(catalogue([
+    row("a", "Card"), row("b", "Card stack"), row("c", "Card grid"),
+    { ...row("d", "Card variant"), family: "a" },
+  ]));
+  const browseOrder = new Map([["example/c", 0], ["example/d", 1]]);
+  const first = registry.find({ browseOrder, limit: 2 });
+  assert.deepEqual(first.hits.map(hit => hit.row.id), ["example/c", "example/d"]);
+  assert.deepEqual(first.hits[1].variants, ["example/d", "example/a"]);
+  const second = registry.find({ browseOrder, limit: 2, offset: first.nextOffset });
+  assert.deepEqual(second.hits.map(hit => hit.row.id), ["example/b"]);
+  assert.equal(registry.find().hits[0].row.id, "example/a");
+  assert.deepEqual(registry.find({ query: "card", browseOrder }), registry.find({ query: "card" }));
+});

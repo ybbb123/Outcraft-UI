@@ -6,6 +6,16 @@ const cards = byId("cards");
 const panel = byId("panel");
 const panelContent = byId("panel-content");
 const filters = ["library", "framework", "license", "kind"];
+// Alternate illustration, controls and layouts from local examples. Keep the
+// Featured collection's own order, including for links into that collection.
+const browseOrder = new Map([
+  "magic-ui/animated-beam", "daisy-ui/timeline",
+  "shoelace/color-picker", "magic-ui/retro-grid",
+  "daisy-ui/rating", "magic-ui/orbiting-circles",
+  "shoelace/split-panel", "magic-ui/sparkles-text",
+  "magic-ui/animated-circular-progress-bar", "daisy-ui/swap",
+  "magic-ui/hyper-text", "magic-ui/interactive-grid-pattern",
+].map((id, index) => [id, index]));
 const mcpUrl = "https://ybc-ui-components.vercel.app/mcp";
 const filterLabels = {
   library: "All libraries",
@@ -94,8 +104,13 @@ function logo(lib) {
   img.alt = "";
   img.loading = "lazy";
   img.referrerPolicy = "no-referrer";
+  // Keep the label column aligned when a publisher's favicon is unavailable.
+  img.onerror = () => {
+    const fallback = icon("layers");
+    fallback.classList.add("logo");
+    img.replaceWith(fallback);
+  };
   img.src = logoUrl(lib);
-  img.onerror = () => (img.hidden = true);
   return img;
 }
 function frame(row, sample = example(row)) {
@@ -228,9 +243,17 @@ function card({ row, variants }) {
   const info = element("div", "info");
   const text = element("div", "label");
   const library = registry.libraries.get(row.library).name;
-  const subtitle = element("div", "sub", library);
-  if (variants.length > 1)
-    subtitle.append(element("span", "extra", "+" + (variants.length - 1)));
+  const subtitle = element("div", "sub");
+  const publisher = element("span", "publisher-name", library);
+  if (row.preview.variant?.startsWith("new-york")) publisher.textContent += " · New York";
+  publisher.title = publisher.textContent;
+  subtitle.append(publisher);
+  if (variants.length > 1) {
+    const compare = button("Compare " + variants.length, () => showComponent(row.id, "compare"));
+    compare.className = "extra";
+    compare.setAttribute("aria-label", `Compare ${variants.length} implementations of ${row.title}`);
+    subtitle.append(compare);
+  }
   text.append(title, subtitle);
   const save = button(
     "",
@@ -254,7 +277,6 @@ function card({ row, variants }) {
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
   item.append(stage(row));
-  if (row.preview.variant?.startsWith("new-york")) subtitle.prepend("New York · ");
   if (row.preview.url) {
     const link = outbound(row.preview.url, "", "publisher icon-control", "arrow-up-right");
     if (link) {
@@ -266,7 +288,8 @@ function card({ row, variants }) {
   return item;
 }
 function countLabel(count, label) {
-  return `${count.toLocaleString("en")} ${label}${count === 1 ? "" : "s"}`;
+  const plural = label.endsWith("y") ? label.slice(0, -1) + "ies" : label + "s";
+  return `${count.toLocaleString("en")} ${count === 1 ? label : plural}`;
 }
 
 function getFilters() {
@@ -288,6 +311,36 @@ function pushState() {
   history.replaceState(null, "", url);
 }
 
+function renderScope(selected, query) {
+  const scope = byId("scope");
+  scope.replaceChildren();
+  function chip(label, remove) {
+    const control = button(label, () => {
+      remove();
+      render();
+      (scope.firstElementChild ?? searchInput).focus();
+    });
+    control.append(icon("x"));
+    control.setAttribute("aria-label", "Remove " + label);
+    scope.append(control);
+  }
+  if (savedOnly && query) chip("Saved", () => { savedOnly = false; });
+  if (category && query) chip(category, () => { category = ""; });
+  for (const key of filters) {
+    if (selected[key]) chip(byId(key).selectedOptions[0].text, () => { byId(key).value = ""; });
+  }
+  scope.hidden = !scope.childElementCount;
+  if (!scope.hidden && query) {
+    const all = button("Search all", () => {
+      savedOnly = false;
+      byId("reset-filters").click();
+      searchInput.focus();
+    });
+    all.className = "text";
+    scope.append(all);
+  }
+}
+
 function render(reset = true) {
   if (!registry) return;
   if (reset) {
@@ -298,6 +351,7 @@ function render(reset = true) {
   }
   const selected = getFilters();
   const query = searchInput.value.trim();
+  const browsingAll = !query && !category && !savedOnly && !Object.values(selected).some(Boolean);
   const found = registry.find({
     query,
     category: category === "Featured" ? "" : category,
@@ -308,6 +362,7 @@ function render(reset = true) {
     saved:
       category === "Featured" ? new Set(featured) : savedOnly ? saved : null,
     group: !savedOnly,
+    browseOrder: browsingAll ? browseOrder : undefined,
   });
   byId("savedCount").textContent = saved.size;
   byId("saved").classList.toggle("active", savedOnly);
@@ -317,6 +372,7 @@ function render(reset = true) {
   for (const b of byId("libraries").children)
     b.classList.toggle("active", b.dataset.id === selected.library);
   byId("filter").classList.toggle("on", Object.values(selected).some(Boolean));
+  if (reset) renderScope(selected, query);
   document.querySelector("kbd").hidden = !!query;
   if (reset) {
     observer.disconnect();
@@ -357,7 +413,10 @@ function render(reset = true) {
         registry.libraries.get(selected.library)?.name ||
         "All components";
   byId("result-count").textContent =
-    `${countLabel(found.total, "component family").replace("familys", "families")} · ${countLabel(found.implementations, "implementation")}`;
+    `${countLabel(found.total, "component family")} · ${countLabel(found.implementations, "implementation")}`;
+  if (browsingAll)
+    byId("result-count").textContent =
+      `Preview and compare ${countLabel(found.total, "family")} in ${countLabel(registry.libraries.size, "library")}.`;
   if (query)
     byId("result-count").textContent =
       found.strong +
@@ -490,7 +549,7 @@ function comparison(primary, alternatives) {
   return view;
 }
 
-function showComponent(id) {
+function showComponent(id, initialView = "preview") {
   const row =
     registry?.items.get(id) ??
     [...(registry?.items.values() ?? [])].find((item) =>
@@ -601,17 +660,19 @@ function showComponent(id) {
     );
     tabs.append(demo);
   }
+  let compare;
   if (variants.length) {
     const ordered = [...variants].sort(
       (a, b) => Number(!!(example(b) || b.preview.embed)) - Number(!!(example(a) || a.preview.embed)),
     );
-    const compare = button("Compare", () => {
+    compare = button("Compare", () => {
       if (active !== compare) switchTo(compare, comparison(row, ordered));
     }, "panels-top-left");
     tabs.append(compare);
   }
   panelContent.append(tabs, surface);
-  if (example(row) || row.preview.url || row.preview.embed) show.click();
+  if (initialView === "compare" && compare) compare.click();
+  else if (example(row) || row.preview.url || row.preview.embed) show.click();
   else code.click();
   if (row.preview.variant?.startsWith("new-york"))
     panelContent.append(
@@ -803,7 +864,13 @@ async function start() {
     const option = button(lib.name, () => {
       category = "";
       savedOnly = false;
-      byId("library").value = byId("library").value === lib.id ? "" : lib.id;
+      const next = byId("library").value === lib.id ? "" : lib.id;
+      byId("library").value = next;
+      // Sidebar navigation shouldn't silently lead to an empty catalogue
+      // because the previous library used a different framework or license.
+      if (next && !registry.find({ ...getFilters(), limit: 1 }).total) {
+        for (const key of filters) if (key !== "library") byId(key).value = "";
+      }
       render();
     });
     option.dataset.id = lib.id;
@@ -832,7 +899,6 @@ async function start() {
     )
       ? query.get(name)
       : "";
-  if (Object.values(getFilters()).some(Boolean)) byId("filter").click();
   category =
     query.get("category") === "Featured" ||
     registry.categories.includes(query.get("category"))
@@ -872,6 +938,8 @@ async function start() {
     timeZone: "UTC",
   }).format(new Date(data.syncedAt));
   byId("source-status").append(
+    element("strong", "", countLabel(data.components.length, "implementation")),
+    element("br"),
     element("strong", "", "Latest upstream sync"),
     element("br"),
     document.createTextNode(updated),
@@ -935,11 +1003,25 @@ byId("more").addEventListener("click", () => {
     [previousCount]?.querySelector("button")
     ?.focus();
 });
-byId("filter").onclick = () => {
-  const section = byId("filters");
-  section.hidden = !section.hidden;
-  byId("filter").setAttribute("aria-expanded", !section.hidden);
-};
+const filterPanel = byId("filters");
+const filterTrigger = byId("filter");
+function setFiltersOpen(open, restoreFocus = false) {
+  filterPanel.hidden = !open;
+  filterTrigger.setAttribute("aria-expanded", String(open));
+  if (open) byId("library").focus({ preventScroll: true });
+  else if (restoreFocus) filterTrigger.focus({ preventScroll: true });
+}
+filterTrigger.onclick = () => setFiltersOpen(filterPanel.hidden);
+byId("done-filters").onclick = () => setFiltersOpen(false, true);
+function dismissFilters({ target }) {
+  if (!filterPanel.hidden && !filterTrigger.contains(target) && !filterPanel.contains(target))
+    setFiltersOpen(false);
+}
+document.addEventListener("pointerdown", dismissFilters);
+document.addEventListener("focusin", dismissFilters);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !filterPanel.hidden) setFiltersOpen(false, true);
+});
 document.querySelector(".all").onclick = () => {
   savedOnly = false;
   searchInput.value = "";
