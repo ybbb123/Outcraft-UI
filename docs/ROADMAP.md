@@ -1,6 +1,6 @@
 # Roadmap
 
-YBC UI aims to make discovering and integrating existing UI components easier for humans and coding agents.
+Outcraft UI aims to make discovering and integrating existing UI components easier for humans and coding agents.
 
 ## Current focus
 

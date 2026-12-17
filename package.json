@@ -1,5 +1,5 @@
 {
-  "name": "ybc-ui-components",
+  "name": "outcraft-ui",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -20,6 +20,7 @@
     "zod": "4.4.3"
   },
   "bin": {
+    "outcraft-ui-mcp": "bin/ybc-ui-mcp.mjs",
     "ybc-ui-mcp": "bin/ybc-ui-mcp.mjs"
   },
   "files": [

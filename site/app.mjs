@@ -912,7 +912,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
     const alternative = [...registry.items.values()].find(item=>
       item.authorship === "first-party-original" && item.alternativesFor?.includes(row.id));
     if (alternative) {
-      const link = button("Try YBC alternative: " + alternative.title, () => showComponent(alternative.id));
+      const link = button("Try Outcraft alternative: " + alternative.title, () => showComponent(alternative.id));
       link.className = "secondary";
       panelContent.append(link, element("p", "note", "Independent implementation, not a copy of the publisher’s component."));
     }
@@ -1167,14 +1167,14 @@ function showMcp() {
     "Connect the MCP to search the catalogue, inspect upstream files and plan component installation from your editor.",
   );
   const command =
-    "npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp";
+    "npx --yes --package=github:ybbb123/ybc-ui-components outcraft-ui-mcp";
   panelContent.replaceChildren(
     title,
     description,
     element("h3", "", "Codex CLI"),
-    codeBox(`codex mcp add ybc-ui --url ${mcpUrl}`),
+    codeBox(`codex mcp add outcraft-ui --url ${mcpUrl}`),
     element("h3", "", "Claude Code"),
-    codeBox(`claude mcp add --transport http ybc-ui ${mcpUrl}`),
+    codeBox(`claude mcp add --transport http outcraft-ui ${mcpUrl}`),
     element("h3", "", "Remote MCP endpoint"),
     codeBox(mcpUrl, "Copy URL"),
     element("h3", "", "Local stdio bridge"),

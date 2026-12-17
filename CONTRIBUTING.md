@@ -1,4 +1,4 @@
-# Contributing to YBC UI
+# Contributing to Outcraft UI
 
 Thank you for helping improve component discovery. Quality and provenance matter more than raw component counts.
 

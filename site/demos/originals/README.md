@@ -1,6 +1,6 @@
-# YBC Originals
+# Outcraft Originals
 
-These are original YBC implementations of broad UI interaction ideas. They are not copies, ports, re-exports, or substitutes presented as somebody else's implementation. They use independent artwork, positioning, colors, motion paths, and logic, and require no third-party packages or assets. The repository's MIT license covers the original source here.
+These are original Outcraft implementations of broad UI interaction ideas. They are not copies, ports, re-exports, or substitutes presented as somebody else's implementation. They use independent artwork, positioning, colors, motion paths, and logic, and require no third-party packages or assets. The repository's MIT license covers the original source here.
 
 Use from an HTTP-served folder containing `effects.css`, `effects.mjs` and `catalogue.mjs`. This minimal HTML opens Gradient Tide:
 
