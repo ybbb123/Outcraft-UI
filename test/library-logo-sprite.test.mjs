@@ -15,5 +15,5 @@ test("the sidebar serves one content-addressed sheet with the reviewed tile orde
   const files=(await readdir(new URL("library-logos/",dist))).filter(f=>f.endsWith(".png")).sort();
   const labels=[...app.match(/const sidebarAtlasLabels = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g)].map(([,name])=>name+".png");
   assert.deepEqual(labels,files);
-  assert.match(css,/background-size: 85px 68px/);
+  assert.match(css,/#libraries \.library-logo-atlas \{[\s\S]*?background-size: 85px 68px/);
 });

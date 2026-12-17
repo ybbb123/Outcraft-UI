@@ -263,7 +263,7 @@ h2 {
 .library-publisher-logo {
   display: block;
 }
-.library-logo-atlas {
+#libraries .library-logo-atlas {
   background: url("library-logos/sheets/atlas-d8742f60ace7.webp") no-repeat;
   background-size: 85px 68px;
 }
