@@ -81,31 +81,23 @@ Or explore a visual direction:
 
 ---
 
-## Less searching. More building.
+## ✨ Explore the components
 
-**The right component probably already exists.** Instead of opening a dozen library sites, start with what you want to build.
-
-### ✨ A little motion goes a long way.
-
-Looking for something to bring a landing page to life? Explore animated backgrounds, visual effects and interactive components without hopping between libraries.
+A little inspiration for your next build.
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles component preview" width="46%"></a>
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid component preview" width="46%"></a><br>
-  <sub><a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles">Orbiting Circles</a> · <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid">Retro Grid</a> — Magic UI</sub>
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles" width="46%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid" width="46%"></a><br>
+  <sub><a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><strong>Orbiting Circles</strong></a> · <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><strong>Retro Grid</strong></a> — Magic UI</sub>
 </p>
-
-### Not everything needs to be built from scratch.
-
-Sometimes you just want a neat little interaction. Try a component, see how it behaves, and check the original implementation before bringing it into your project.
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island component preview" width="46%"></a>
-  <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison component preview" width="46%"></a><br>
-  <sub><a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island">Dynamic Island</a> · Cult UI &nbsp; / &nbsp; <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison">Comparison</a> · Kibo UI</sub>
+  <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island" width="46%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison" width="46%"></a><br>
+  <sub><a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><strong>Dynamic Island</strong></a> · Cult UI &nbsp; / &nbsp; <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><strong>Comparison</strong></a> · Kibo UI</sub>
 </p>
 
-<p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore more components →</strong></a></p>
+<p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore more →</strong></a></p>
 
 ### 🔎 Find it your way.
 
