@@ -67,3 +67,16 @@ test("the first visible Beam is animated without component JS and honours reduce
     assert.ok(gzipSync(art).length < 10_000);
   }
 });
+
+test("the eager Timeline gets its exact built stylesheet after first-look asset discovery", async () => {
+  const html = await read("index.html");
+  const css = await read("demos/timeline.css");
+  const template = `<template id="entry-timeline-style"><style>${css}</style></template>`;
+  assert.ok(html.indexOf(template) > html.lastIndexOf('class="first-look"'), "posters come before the inert CSS");
+  assert.match(html, /card\.dataset\.entry === "daisy-ui\/timeline" && stylesheet/);
+  assert.match(html, /frame\.setAttribute\("sandbox", "allow-scripts"\)/);
+  const gallery = JSON.parse(await read("data/gallery.json"));
+  const row = gallery.components.find(item => item.id === "daisy-ui/timeline");
+  const { example } = await import("../dist/examples.mjs");
+  assert.match(example(row), /<link[^>]+href="[^"]*\/timeline\.css"/);
+});

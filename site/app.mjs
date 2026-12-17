@@ -125,43 +125,28 @@ function logo(lib) {
   badge.setAttribute("aria-hidden", "true");
   return badge;
 }
-// Local publisher marks are only used in the library rail, not in previews.
-const sidebarLogoFiles = new Map([
-  ["animata", "library-logos/animata.png"],
-  ["base-ui", "library-logos/base-ui.png"],
-  ["chakra", "library-logos/chakra.png"],
-  ["coss-ui", "library-logos/coss-ui.png"],
-  ["cult-ui", "library-logos/cult-ui.png"],
-  ["daisy-ui", "library-logos/daisy-ui.png"],
-  ["headless-ui", "library-logos/headless-ui.png"],
-  ["kibo-ui", "library-logos/kibo-ui.png"],
-  ["magic-ui", "library-logos/magic-ui.png"],
-  ["mantine", "library-logos/mantine.png"],
-  ["material-ui", "library-logos/material-ui.png"],
-  ["motion-primitives", "library-logos/motion-primitives.png"],
-  ["nuxt-ui", "library-logos/nuxt-ui.png"],
-  ["radix", "library-logos/radix.png"],
-  ["radix-themes", "library-logos/radix.png"],
-  ["react-aria", "library-logos/react-aria.png"],
-  ["shadcn", "library-logos/shadcn.png"],
-  ["shadcn-base", "library-logos/shadcn.png"],
-  ["shadcn-svelte", "library-logos/shadcn-svelte.png"],
-  ["shadcn-vue", "library-logos/shadcn-vue.png"],
-  ["shoelace", "library-logos/shoelace.png"],
-  ["ybc-originals", "favicon.svg"],
-]);
+// Paint the exact reviewed publisher marks from one lossless, local sheet.
+// Order is filenames in scripts/pack-library-logos.py.
+const sidebarAtlasLabels = [
+  "animata","base-ui","chakra","coss-ui","cult-ui","daisy-ui","headless-ui",
+  "kibo-ui","magic-ui","mantine","material-ui","motion-primitives","nuxt-ui",
+  "radix","react-aria","shadcn-svelte","shadcn-vue","shadcn","shoelace",
+];
+const sidebarAtlasAliases = { "radix-themes": "radix", "shadcn-base": "shadcn" };
 function librarySidebarLogo(lib) {
-  const filename = sidebarLogoFiles.get(lib.id);
-  if (!filename) return logo(lib);
-  const image = element("img", "logo library-publisher-logo");
-  image.alt = "";
-  image.width = image.height = 17;
-  image.loading = "lazy";
-  image.fetchPriority = "low";
-  image.decoding = "async";
-  image.onerror = () => image.replaceWith(logo(lib));
-  image.src = new URL(filename, import.meta.url);
-  return image;
+  if (lib.id === "ybc-originals") {
+    const image = logo(lib);
+    image.classList.add("library-publisher-logo");
+    image.loading = "lazy";
+    image.fetchPriority = "low";
+    return image;
+  }
+  const tile = sidebarAtlasLabels.indexOf(sidebarAtlasAliases[lib.id] ?? lib.id);
+  if (tile < 0) return logo(lib);
+  const mark = element("span", "logo library-publisher-logo library-logo-atlas");
+  mark.setAttribute("aria-hidden", "true");
+  mark.style.backgroundPosition = `-${(tile % 5) * 17}px -${Math.floor(tile / 5) * 17}px`;
+  return mark;
 }
 function frame(row, sample) {
   const view = element("iframe");
@@ -193,6 +178,7 @@ let travel = 0;
 let scrollDirection = 0;
 let pauseTimer;
 let pauseReady = false;
+let gentleAdvance = false;
 let rapidScroll = false;
 let settleFrame = 0;
 let scrollGeneration = 0;
@@ -213,7 +199,7 @@ function scheduleVisiblePreviews() {
     const ahead = [];
     if (scrollDirection) {
       for (const preview of nearbyStages) {
-        if (visibleStages.has(preview) || (!pauseReady && !preview.requestArt)) continue;
+        if (visibleStages.has(preview) || (!pauseReady && !gentleAdvance && !preview.requestArt)) continue;
         const rect = preview.getBoundingClientRect();
         const distance = scrollDirection > 0 ? rect.top - innerHeight : -rect.bottom;
         if (distance >= -16 && distance <= innerHeight * 1.3) ahead.push({ preview, distance });
@@ -227,8 +213,14 @@ function scheduleVisiblePreviews() {
     // thread for input and artwork. Arrival keeps its existing budget.
     const maxPending = scrollDirection ? 2 : capacity;
     for (const [preview] of visible) {
-      if (pending >= maxPending) break;
       if (!preview.canAutoMount()) continue;
+      if (pending >= maxPending) {
+        const trailing = [...automaticStages].find(stage => !visibleStages.has(stage) &&
+          !stage.warming && stage.classList.contains("loading-preview") && !stage.contains(document.activeElement));
+        if (!trailing) break;
+        trailing.unmount();
+        pending--;
+      }
       if (automaticStages.size >= capacity) {
         // Retain nearby frames for quick reversals unless they would starve a
         // visible card. Never steal focus from a sandbox the visitor is using.
@@ -243,13 +235,13 @@ function scheduleVisiblePreviews() {
       }
     }
 
-    if (!scrollDirection || !pauseReady || motionPreference.matches ||
-        automaticStages.size >= capacity ||
+    if (!scrollDirection || !(pauseReady || gentleAdvance) || motionPreference.matches ||
+        navigator.connection?.saveData || automaticStages.size >= capacity ||
         [...automaticStages].some(stage => stage.classList.contains("loading-preview"))) return;
     const warmed = ahead.filter(({ preview }) => automaticStages.has(preview)).length;
     if (warmed >= 1) return;
-    // At most one speculative mount at a time. Its handshake re-runs the
-    // scheduler, with visible work taking priority again.
+    // One upcoming frame can start during steady scrolling, not just when
+    // the visitor has already stopped. Never compete with a visible load.
     const next = ahead.find(({ preview }) => preview.canAutoMount());
     if (next) {
       pauseReady = false;
@@ -264,6 +256,9 @@ const observer = new IntersectionObserver(
       if (!target.isConnected) continue;
       clearTimeout(target.release);
       if (isIntersecting && intersectionRatio > 0) {
+        // The runway reservation has now been used. After it leaves view
+        // again this frame should age out normally, not fill the warm budget.
+        target.warming = false;
         visibleStages.set(target, intersectionRatio);
         if (target.dataset.started && !panel.open) target.mount();
       } else {
@@ -312,6 +307,7 @@ window.addEventListener("scroll", () => {
     if (!scrollDirection) return;
     pauseReady = false;
     const rapid = Math.abs(dy) > 130;
+    gentleAdvance = Math.abs(dy) >= 2 && Math.abs(dy) <= 65 && !rapidScroll;
     if (rapid || rapidScroll) {
       rapidScroll = true;
       const epoch = scrollGeneration;
@@ -648,6 +644,7 @@ function render(reset = true) {
     cancelAnimationFrame(settleFrame);
     rapidScroll = false;
     pauseReady = false;
+    gentleAdvance = false;
     lastScrollY = scrollY;
     for (const child of [...cards.children]) {
       if (adopted.includes(child)) continue;
@@ -1382,6 +1379,7 @@ for (const view of ["grid", "list"])
       cancelAnimationFrame(settleFrame);
       rapidScroll = false;
       pauseReady = false;
+      gentleAdvance = false;
       scrollDirection = 0;
       travel = 0;
     }
