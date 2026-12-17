@@ -5,6 +5,7 @@ import { categories, slug } from "../lib/taxonomy.mjs";
 import { SCHEMA_VERSION } from "../lib/search.mjs";
 import { sources } from "../data/sources.mjs";
 import { extendCatalogue } from "../data/preview-expansion.mjs";
+import { labelSecondaryPublisherSource } from "../data/secondary-publisher-sources.mjs";
 import { extendOriginals } from "../data/first-party-originals.mjs";
 import { previewCoverage } from "./preview-coverage.mjs";
 import { galleryEntries } from "./gallery-entry.mjs";
@@ -67,6 +68,7 @@ for (const snapshot of snapshots) {
     if (row.library === "aceternity" && row.license?.url === "https://ui.aceternity.com/terms-and-conditions") {
       row.license.url = "https://ui.aceternity.com/terms";
     }
+    labelSecondaryPublisherSource(row);
     components.push(row);
   }
 }

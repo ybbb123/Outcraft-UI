@@ -16,3 +16,45 @@
 body { margin:0; color:var(--color-foreground); background:var(--color-background) }
 #root { min-height:100dvh; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding:12px; }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+/* Published examples are constrained to the isolated preview, not a docs page. */
+.nova-published-recipe[data-recipe="data-table"] {
+  inline-size: min(100%, 34rem);
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+}
+.nova-published-recipe[data-recipe="data-table"] :is(th,td) { padding-block: 4px; }
+.nova-published-recipe[data-recipe="data-table"] [data-slot="table-container"] { overflow-x: auto; }
+
+/* Keep the complete month visible in a short preview, including the last
+   week and selection label. Do not change the publisher's day components. */
+@media (max-height: 320px) {
+  :is(.nova-compact-calendar, body:has([data-recipe="date-picker"]) [data-slot="popover-content"]) .rdp-month { gap: 6px; }
+  :is(.nova-compact-calendar, body:has([data-recipe="date-picker"]) [data-slot="popover-content"]) .rdp-week { margin-top: 3px; }
+}
+@media (max-height: 265px) {
+  :is(.nova-compact-calendar, body:has([data-recipe="date-picker"]) [data-slot="popover-content"]) .cn-calendar {
+    --cell-size: 24px !important;
+    padding: 5px;
+  }
+  :is(.nova-compact-calendar, body:has([data-recipe="date-picker"]) [data-slot="popover-content"]) .rdp-month { gap: 4px; }
+  :is(.nova-compact-calendar, body:has([data-recipe="date-picker"]) [data-slot="popover-content"]) .rdp-week { margin-top: 1px; }
+}
+
+@media (max-height: 265px) { .nova-compact-calendar { row-gap: 0; } }
+
+/* The narrow phone inspector is smaller than the device viewport. Use the
+   primitives' measured room and retain scrolling for the real picker. */
+body:has([data-recipe="date-picker"]) [data-slot="popover-content"] {
+  max-inline-size: calc(100vw - 6px);
+  max-block-size: min(calc(100dvh - 6px), var(--radix-popover-content-available-height, var(--available-height, 100dvh)));
+  overflow: auto;
+}
+@media (max-width: 275px) {
+  body:has([data-recipe="date-picker"]) [data-slot="popover-content"] .cn-calendar {
+    --cell-size: 24px !important;
+    padding: 4px;
+  }
+  body:has([data-recipe="date-picker"]) [data-slot="popover-content"] .rdp-month { gap: 5px; }
+  body:has([data-recipe="date-picker"]) [data-slot="popover-content"] .rdp-week { margin-top: 2px; }
+}

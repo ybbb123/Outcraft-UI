@@ -1,3 +1,8 @@
 #root { min-height:100dvh; display:grid; align-content:center; justify-items:center; box-sizing:border-box; padding:16px; }
 [data-chakra-demo] { width:min(100%, 280px); min-width:0; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition:none!important; } }
+[data-chakra-demo="calendar"] [role="grid"]{width:100%;table-layout:fixed}
+[data-chakra-demo="calendar"] [data-scope="date-picker"][data-part="table-cell-trigger"]{max-width:100%;min-width:0}
+[data-chakra-demo="command"] [role="listbox"]{max-height:145px;overflow:auto}
+[data-chakra-demo="rich-text-editor"] .tiptap{max-height:9rem;overflow:auto;overflow-wrap:anywhere}
+[data-chakra-demo="rich-text-editor"] [role="toolbar"]{flex-wrap:wrap}

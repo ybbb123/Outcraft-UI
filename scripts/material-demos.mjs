@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
 
 const groups = {
+  rest: "masonry menubar number-field timeline transfer-list",
   inputs: "autocomplete button button-group checkbox chip floating-action-button radio-button rating select slider switch text-field textarea-autosize toggle-button",
   display: "alert avatar badge box card container css-baseline divider grid image-list list no-ssr paper progress skeleton stack table typography use-media-query",
   navigation: "accordion app-bar bottom-navigation breadcrumbs link pagination stepper tabs",
@@ -19,6 +20,7 @@ export async function buildMaterialDemos(target) {
   await mkdir(outdir,{recursive:true});
   await cp(resolve(src,"frame.css"),resolve(outdir,"frame.css"));
   await cp(resolve("node_modules/@mui/material/LICENSE"),resolve(outdir,"LICENSE.txt"));
+  for (const title of ["lab", "icons-material"]) await cp(resolve("node_modules/@mui",title,"LICENSE"),resolve(outdir,title+"-LICENSE.txt"));
   const entries = new Map();
   for (const [group, ids] of Object.entries(groups)) for (const id of ids.split(" ")) {
     if (!catalog.has(id)) throw new Error("Unknown Material UI row: " + id);
@@ -42,7 +44,7 @@ export async function buildMaterialDemos(target) {
           const theme=createTheme({typography:{fontFamily:"system-ui,sans-serif"}});
           function Frame(){
             useEffect(()=>{const frame=requestAnimationFrame(()=>parent.postMessage("ybc-preview-ready","*"));return ()=>cancelAnimationFrame(frame)},[]);
-            return <ThemeProvider theme={theme}><main className="material-fixture" data-group=${JSON.stringify(group)}><Demo/></main></ThemeProvider>;
+            return <ThemeProvider theme={theme}><main className="material-fixture" data-group=${JSON.stringify(group)} data-fixture=${JSON.stringify(id)}><Demo/></main></ThemeProvider>;
           }
           createRoot(document.getElementById("root")).render(<Frame/>);
         `};
