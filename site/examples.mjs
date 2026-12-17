@@ -35,11 +35,13 @@ window.addEventListener("load", async () => {
 // The five-item publisher example exceeds a phone-sized iframe. Use daisyUI's
 // own vertical layout at narrow widths, including when Compare toggles width.
 const responsiveTimeline = `<style>
+.timeline { margin:0; padding:0 }
+.timeline:not(.timeline-vertical) .timeline-box { padding:5px 8px }
 .timeline-vertical { width:min(100%,248px) }
 .timeline-vertical > li { --timeline-col-start:44px; --timeline-col-end:minmax(0,1fr) }
 .timeline-vertical .timeline-box { padding:4px 8px; line-height:16px }
 </style><script>
-const narrow = matchMedia("(max-width: 580px)");
+const narrow = matchMedia("(max-width: 470px)");
 const orient = () => document.querySelector(".timeline")?.classList.toggle("timeline-vertical", narrow.matches);
 orient();
 narrow.addEventListener("change", orient);
@@ -64,8 +66,10 @@ export function example(row) {
     return (
       '<!doctype html><meta charset="utf-8">' +
       assets +
-      "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body:has(>sl-color-picker){align-content:start;padding-block-start:clamp(14px,13dvh,70px);padding-inline-end:min(30vw,220px)}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
-      html[row.id] +
+      "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body>sl-color-picker{--grid-width:min(77vw,260px);--grid-height:clamp(64px,calc(100dvh - 152px),160px)}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
+      (row.id === "shoelace/color-picker"
+        ? '<sl-color-picker inline label="Choose a color" value="#5941CE"></sl-color-picker>'
+        : html[row.id]) +
       (row.id === "daisy-ui/timeline" ? responsiveTimeline : "") +
       reportHtmlReady
     );
@@ -74,7 +78,11 @@ export function example(row) {
   return (
     '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
     base +
-    'style.css"><div id="root"></div><script type="module" src="' +
+    'style.css">' +
+    (row.id === "magic-ui/animated-beam"
+      ? '<style>#root > div{height:100dvh;padding:clamp(18px,8vw,40px)}#root > div > div{gap:8px;max-height:min(76dvh,202px)}</style>'
+      : "") +
+    '<div id="root"></div><script type="module" src="' +
     base +
     row.name +
     '.mjs"></script>'

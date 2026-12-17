@@ -998,11 +998,15 @@ dialog p {
   }
 }
 
-article .stage iframe.magic {
-  width: 133.34%;
-  height: 133.34%;
-  transform-origin: 0 0;
-  transform: scale(0.75);
+/* Keep gallery demos at native scale, with a slightly wider canvas for
+   small cards so animation paths still have breathing room. */
+@media (max-width: 635px) {
+  article .stage iframe.magic {
+    width: 112%;
+    height: 112%;
+    transform-origin: 0 0;
+    transform: scale(0.893);
+  }
 }
 #panel .stage iframe.magic {
   width: 112%;
