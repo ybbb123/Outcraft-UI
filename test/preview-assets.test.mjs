@@ -6,12 +6,12 @@ import thumbnails from "../site/thumbnail-manifest.mjs";
 test("gallery stills resolve to built WebP files for real bundled examples", async () => {
   const dist = new URL("../dist/", import.meta.url);
   const catalogue = JSON.parse(await readFile(new URL("data/catalogue.json", dist), "utf8"));
-  const { default: react, html } = await import("../dist/demos.mjs");
+  const { example } = await import("../dist/examples.mjs");
   assert.ok(Object.keys(thumbnails).length >= 12);
   let bytes = 0;
   for (const [id, name] of Object.entries(thumbnails)) {
     const entry = catalogue.components.find((row) => row.id === id);
-    assert.ok(entry && (html[id] || entry.library === "magic-ui" && react.has(entry.name)), id);
+    assert.ok(entry && example(entry), id);
     assert.match(name, /^[a-z0-9-]+\.webp$/);
     const data = await readFile(new URL("thumbnails/" + name, dist));
     assert.equal(data.toString("ascii", 0, 4), "RIFF", id);
@@ -38,4 +38,23 @@ test("first-view demos and font use the compact built assets", async () => {
   assert.match(face, /src:url\(geist\.woff2\)/);
   assert.ok(face.length < 1024);
   assert.equal((await readFile(new URL("geist.woff2", dist))).toString("ascii", 0, 4), "wOF2");
+});
+
+
+test("locally hosted React examples are pinned and tied to exact catalogue implementations", async () => {
+  const dist = new URL("../dist/", import.meta.url);
+  const { example } = await import("../dist/examples.mjs");
+  const { radix } = await import("../dist/demos.mjs");
+  const { components } = JSON.parse(await readFile(new URL("data/catalogue.json", dist), "utf8"));
+  const rows = new Map(components.map(row => [row.id, row]));
+  for (const name of radix) {
+    assert.ok(rows.has("shadcn/" + name), name);
+    assert.match(example(rows.get("shadcn/" + name)), new RegExp("shadcn-" + name + "\\.mjs"));
+    const base = rows.get("shadcn-base/" + name);
+    assert.ok(!base || !example(base), name);
+    const module = await readFile(new URL("demos/shadcn-" + name + ".mjs", dist));
+    assert.ok(module.length > 100, name);
+  }
+  assert.ok(radix.length >= 11);
+  assert.match(await readFile(new URL("demos/shadcn-license.txt", dist), "utf8"), /MIT License/);
 });

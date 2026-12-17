@@ -19,5 +19,16 @@ export default Object.freeze({
   "shoelace/rating": "shoelace--rating.webp",
   "daisy-ui/accordion": "daisy-ui--accordion.webp",
   "magic-ui/shimmer-button": "magic-ui--shimmer-button.webp",
-  "magic-ui/neon-gradient-card": "magic-ui--neon-gradient-card.webp"
+  "magic-ui/neon-gradient-card": "magic-ui--neon-gradient-card.webp",
+  "shadcn/accordion": "shadcn--accordion.webp",
+  "shadcn/badge": "shadcn--badge.webp",
+  "shadcn/button": "shadcn--button.webp",
+  "shadcn/checkbox": "shadcn--checkbox.webp",
+  "shadcn/dialog": "shadcn--dialog.webp",
+  "shadcn/input": "shadcn--input.webp",
+  "shadcn/separator": "shadcn--separator.webp",
+  "shadcn/slider": "shadcn--slider.webp",
+  "shadcn/switch": "shadcn--switch.webp",
+  "shadcn/tabs": "shadcn--tabs.webp",
+  "shadcn/textarea": "shadcn--textarea.webp"
 });
