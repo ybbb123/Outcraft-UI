@@ -9,16 +9,23 @@ export function posterFor(id, area) {
   if (!spec) return null;
   const [filename,x,y,width,height] = spec;
   const url = new URL("posters/" + filename, import.meta.url).href;
+  let attached;
   return (urgent = false) => {
-    let ready = cache.get(url);
-    if (!ready) {
+    let entry = cache.get(url);
+    if (!entry) {
       const image = new Image();
-      image.fetchPriority = urgent ? "auto" : "low";
+      image.fetchPriority = urgent ? "high" : "low";
       image.src = url;
-      ready = image.decode().catch(error => { cache.delete(url); throw error; });
-      cache.set(url, ready);
+      const ready = image.decode().catch(error => { cache.delete(url); throw error; })
+        .finally(() => { entry.image = null; });
+      entry = { image, ready };
+      cache.set(url, entry);
+    } else if (urgent && entry.image && entry.image.fetchPriority !== "high") {
+      entry.image.fetchPriority = "high";
     }
-    void ready.then(() => {
+    if (attached === entry) return;
+    attached = entry;
+    void entry.ready.then(() => {
       if (!area.isConnected || area.querySelector(".poster-still")) return;
       const still = document.createElementNS(ns, "svg");
       still.classList.add("preview-still","poster-still");
