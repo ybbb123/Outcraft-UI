@@ -15,6 +15,7 @@
   "dependencies": {
     "@ai-sdk/react": "4.0.0-canary.162",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "react-qr-code": "2.0.18",
     "streamdown": "2.5.0",
     "zod": "4.4.3"
   },

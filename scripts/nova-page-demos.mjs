@@ -86,11 +86,16 @@ try {
   await writeFile(resolve(temp,"auth-icons.tsx"),iconModule(["GalleryVerticalEndIcon"]));
   await writeFile(resolve(temp,"utils.ts"),'import {clsx} from "clsx";import {twMerge} from "tailwind-merge";export const cn=(...values)=>twMerge(clsx(values));');
 
+  for(const variant of ["base","radix"]){
+    const preset={base:variant,style:"nova",font:"geist",fontHeading:"inherit",iconLibrary:"lucide"};
+    await writeFile(resolve(temp,"board-"+variant+"-context.ts"),`const preset=Object.freeze(${JSON.stringify(preset)});export const useDesignSystemSearchParams=()=>[preset];`);
+  }
+
   const entryPoints = {}, mapping = {};
   for(const [variant,names] of Object.entries(manifest)){
     if(!["base","radix"].includes(variant)) throw Error("Invalid Nova block variant");
     for(const name of names){
-      if(!/^(?:login-0[1-5]|signup-0[1-5]|sidebar(?:-(?:0[1-9]|1[0-6]))?|dashboard-01|chart|example|form|message-scroller|questionnaire|preview-03)$/.test(name)) throw Error("Invalid Nova page entry: "+name);
+      if(!/^(?:login-0[1-5]|signup-0[1-5]|sidebar(?:-(?:0[1-9]|1[0-6]))?|dashboard-01|chart|example|form|message-scroller|questionnaire|preview(?:-0[23])?)$/.test(name)) throw Error("Invalid Nova page entry: "+name);
       const key=variant+"-"+name, auth=/^(login|signup)-/.test(name), localForm=name==="form"||name==="questionnaire"||name==="preview-03";
       const path=resolve(temp,key+".tsx");
       let content;
@@ -113,6 +118,10 @@ try {
         content=`import {${component} as Recipe} from ${JSON.stringify(file)};
           ${scroller?"":`import {Toaster} from "@/registry/bases/${variant}/ui/sonner";`}
           function Demo(){return <main className="nova-native-fixture"><Recipe/>${scroller?"":'<Toaster position="bottom-center"/>'}</main>}`;
+      } else if(name==="preview"||name==="preview-02"){
+        const file=appFile("blocks",variant,name+"/index.tsx");
+        content=`import Board from ${JSON.stringify(file)};
+          function Demo(){return <main className="nova-board-collection" data-board=${JSON.stringify(name)}><p className="nova-board-note">Publisher showcase · sample data only. No payments or device access.</p><Board/></main>}`;
       } else if(name==="preview-03"){
         if(variant!=="radix")throw Error("The publisher Base Preview 03 is a placeholder");
         const file=appFile("blocks",variant,"preview-03/index.tsx");
@@ -197,7 +206,13 @@ try {
       ["@/lib/ai","app/lib/ai.ts"],
       ["@shadcn/helpers/ai-sdk","helpers/ai-sdk/index.ts"],
       ["@/components/markdown","app/components/markdown.tsx"],
+      ["@/registry/styles","app/registry/styles.tsx"],
+      ["@/lib/font-definitions","app/lib/font-definitions.ts"],
     ])build.onResolve({filter:new RegExp("^"+alias+"$")},()=>({path:resolve(root,source)}));
+    build.onResolve({filter:/^@\/app\/(?:\(create\)|\(app\)\/create|\(app\)\/\(create\))\/lib\/(?:fonts|search-params)$/},args=>{
+      if(args.path.endsWith("/fonts"))return {path:resolve(root,"app/lib/builder-fonts.ts")};
+      return {path:resolve(temp,"board-"+(args.importer.includes("/base/")?"base":"radix")+"-context.ts")};
+    });
     build.onResolve({filter:/^(?:react|react-dom)(?:\/.*)?$/},args=>({path:req.resolve(args.path)}));
     build.onResolve({filter:/^zod$/},args=>(args.importer.startsWith(root+sep)||args.importer.startsWith(resolve(temp,"form-")))?{path:pkg("zod-nova")}:undefined);
     build.onResolve({filter:/^@\/(registry\/bases\/|styles\/)/},async ({path})=>{
@@ -228,6 +243,30 @@ try {
         const toggle='onClick={toggleSidebar}';
         if(!text.includes(toggle)) throw Error("Unrecognized Nova top-bar sidebar toggle");
         text=text.replace(toggle,'aria-label="Toggle Sidebar" '+toggle);
+      }
+      if(/\/blocks\/preview(?:-02)?\/cards\//.test(path)){
+        if(path.endsWith("/observability-card.tsx")){
+          const photo=/src="https:\/\/images\.unsplash\.com\/[^"]+"/;
+          if(!photo.test(text))throw Error("Unexpected publisher board artwork");
+          text=text.replace(photo,'src={new URL("./workspace.svg",import.meta.url).href}');
+        }
+        if(path.endsWith("/contributors.tsx")||path.endsWith("/no-team-members.tsx")){
+          text=text.replace(/src=\{.https:\/\/github\.com\/\$\{username\}\.png.\}/g,'src={new URL("./person.svg",import.meta.url).href}')
+            .replace(/src="https:\/\/github\.com\/[^"]+\.png"/g,'src={new URL("./person.svg",import.meta.url).href}');
+        }
+        if(path.endsWith("/qr-connect.tsx")){
+          text=text.replace("https://ledger.app/connect/jd-4829","YBC Local Demo - example connection JD-4829")
+            .replace("Scan to connect your mobile device","Sample connection QR code")
+            .replace("Open the Ledger mobile app and scan this code to link your device.","This local QR contains example text only. It does not pair a device.");
+        }
+        if(path.endsWith("/live-waveform.tsx")){
+          const mic=/navigator\.mediaDevices\.getUserMedia\(\{[\s\S]*?\n\s*\}\)/;
+          if(!mic.test(text)||!text.includes("onClick={handleToggleActive}"))throw Error("Unrecognized microphone access in publisher waveform");
+          text=text.replace(mic,'Promise.reject(new Error("Microphone is unavailable in this local fixture"))')
+            .replace("Real-time microphone input visualization with audio reactivity","Try the waveform processing and display modes. No microphone is used.")
+            .replace("const [processing, setProcessing] = useState(true)","const [processing, setProcessing] = useState(false)")
+            .replace("onClick={handleToggleActive}",'disabled title="Microphone is unavailable in this local fixture"');
+        }
       }
       if(path.endsWith("/preview-03/cards/files-chat.tsx")){
         const swap=[
@@ -271,7 +310,7 @@ try {
   // Route auth alone to its small stylesheet (and only its own input graph).
   // Deep sidebar/dashboard styles load on demand, not on every auth card.
   const inputs = result.metafile.inputs;
-  const laneInputs = {auth:new Set(),pages:new Set(),showcase:new Set()};
+  const laneInputs = {auth:new Set(),pages:new Set(),showcase:new Set(),boards:new Set()};
   const visit = (lane,input) => {
     if (lane.has(input) || !inputs[input]) return;
     lane.add(input);
@@ -281,7 +320,7 @@ try {
   for(const input of Object.keys(inputs)){
     const key=entryKeys.get(resolve(input));
     if(!key)continue;
-    visit(/-(login|signup)-/.test(key)?laneInputs.auth:key.endsWith("-preview-03")?laneInputs.showcase:laneInputs.pages,input);
+    visit(/-(login|signup)-/.test(key)?laneInputs.auth:key.endsWith("-preview-03")?laneInputs.showcase:/-preview(?:-02)?$/.test(key)?laneInputs.boards:laneInputs.pages,input);
   }
   const tokensFor=async paths=>{
     const tokens=new Set();
@@ -313,9 +352,15 @@ try {
       .split(/(?=\/\* MARK:)/).filter(part=>showcaseSections.has(part.match(/MARK: (.*?) \*\//)?.[1]?.toLowerCase())).join("\n")+"}";
     await writeStyle("showcase.css",chatStyle+"\n"+await readFile(resolve(root,"showcase.css"),"utf8"),laneInputs.showcase);
     const assets=resolve(root,"showcase-assets");
-    for(const name of await readdir(assets))await copyFile(resolve(assets,name),resolve(out,name));
+    for(const name of (await readdir(assets)).filter(name=>/\.(?:svg|pdf)$/.test(name)))await copyFile(resolve(assets,name),resolve(out,name));
+  }
+  if(laneInputs.boards.size){
+    await writeStyle("boards.css",fullStyle+"\n"+await readFile(resolve(root,"boards.css"),"utf8"),laneInputs.boards);
+    await copyFile(resolve("site/geist.woff2"),resolve(out,"geist.woff2"));
   }
   await publishNotices(result.metafile);
+  if(laneInputs.boards.size)await copyFile(resolve("site/geist-license.txt"),resolve(out,"licenses/Geist-OFL.txt"));
+
   await Promise.all(["workspace.svg","person.svg"].map(name=>copyFile(resolve(root,name),resolve(out,name))));
   await copyFile(resolve(nova,"LICENSE.txt"),resolve(out,"LICENSE-shadcn.txt"));
   await appendFile("dist/nova-demos.mjs",`export const novaPages=${JSON.stringify(mapping)};\n`);

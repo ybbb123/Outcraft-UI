@@ -102,7 +102,7 @@ export function example(row) {
   const page = novaPages[row.id];
   if (page) {
     return '<!doctype html><html class="style-nova"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="' +
-      base + 'nova-pages/' + (/\/(login|signup)-/.test(row.id) ? 'frame.css' : row.id === 'shadcn/preview-03' ? 'showcase.css' : 'pages.css') + '"><div id="root"></div><script type="module" src="' +
+      base + 'nova-pages/' + (/\/(login|signup)-/.test(row.id) ? 'frame.css' : row.id === 'shadcn/preview-03' ? 'showcase.css' : /\/preview(?:-02)?$/.test(row.id) ? 'boards.css' : 'pages.css') + '"><div id="root"></div><script type="module" src="' +
       base + 'nova-pages/' + page + '.mjs"></script>';
   }
   const nova = novaDemos[row.id];

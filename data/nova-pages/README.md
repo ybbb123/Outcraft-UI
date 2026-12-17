@@ -10,10 +10,12 @@ The workspace tranche adds all numbered Sidebar 01–16 layouts, the stock Sideb
 
 Heavier page styles are emitted as pages.css. Auth continues to use the smaller frame.css and resolves only the icon used by its own publisher files. The package notice manifest is generated from the exact dependency inputs actually bundled, including nested dependency versions. Installed npm Radix monorepo subpackages that omit their embedded MIT notice carry the notice from the matching Radix umbrella package.
 
-Preview 03 in the pinned Base source is a one-line publisher stub, not a real example; this tranche does not replace or ship it. Preview and Preview 02 (both foundations) require a separate asset and behavior audit; they remain indexed only.
+Preview 03 in the pinned Base source is a one-line publisher stub, not a real example; this tranche does not replace or ship it.
 
 Both foundations include Message Scroller and Questionnaire from the pinned publisher examples. Form has no standalone primitive source: the official React Hook Form recipe runs against the matching Nova controls with its original validation schema. The sandbox adapter dispatches Form and Questionnaire submissions only inside the fixture to exercise upstream validation and local toasts without permitting navigation or transmitting data.
 
 The Radix Preview 03 showcase contains all four publisher cards: Simple Chat, Group Chat, Reasoning and Files. It runs the original, pinned scripted transport, not a model or a chat service. The preview uses two original SVGs and two original PDFs in place of remote sample attachments. Links and controls that do not have a local action do not perform external operations. The Markdown renderer commits the complete text when the original stream finishes. The showcase uses its own on-demand stylesheet; normal page demos and sign-in forms do not import its chat dependencies.
 
 The notice referenced by Workflow Serde is supplemented by the [upstream Apache license](https://api.github.com/repos/vercel/workflow/git/blobs/c4d680f555078d7d1a6150f93688c57ca3e26598).
+
+Preview and Preview 02 include all 31 and 33 original cards respectively for each foundation. Both boards use the indexed Nova/Lucide style and the site's existing licensed local Geist. The original seven-column builder layout reflows for narrower preview frames while keeping its original cards and controls. The QR uses a real locally encoded sample without a service link. Original local illustration and avatar art replaces remote photos. The waveform retains the publisher's canvas, processing toggle and display modes; microphone input is disabled. Sample actions do not sign in, transmit feedback or move money.

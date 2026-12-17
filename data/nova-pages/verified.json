@@ -32,7 +32,9 @@
     "example",
     "form",
     "message-scroller",
-    "questionnaire"
+    "questionnaire",
+    "preview",
+    "preview-02"
   ],
   "radix": [
     "login-01",
@@ -68,6 +70,8 @@
     "form",
     "message-scroller",
     "questionnaire",
-    "preview-03"
+    "preview-03",
+    "preview",
+    "preview-02"
   ]
 }

@@ -1,0 +1,24 @@
+@font-face {font-family:"Geist Variable";src:url("./geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
+.nova-board-collection { --font-geist-sans:"Geist Variable"; --font-sans:var(--font-geist-sans),sans-serif; font-family:var(--font-sans); }
+.nova-board-note { padding: .375rem .625rem; background:var(--color-muted); color:var(--color-muted-foreground); border-bottom:1px solid var(--color-border); font:11px/1.4 system-ui,sans-serif; }
+.nova-board-collection > div { overflow:visible; }
+.nova-board-collection > div > div { min-inline-size:0; }
+.nova-board-collection [data-slot="capture-target"] {
+  --gap:clamp(.5rem,1.4vw,1rem);
+  inline-size:100%;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.nova-board-collection [data-slot="capture-target"] > div { min-inline-size:0; contain-intrinsic-block-size:auto 900px; }
+.nova-board-collection [data-slot="card"] { min-inline-size:0; }
+@media(max-width:1100px) {
+  .nova-board-collection [data-slot="capture-target"] {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:850px) {
+  .nova-board-collection [data-slot="capture-target"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px) {
+  .nova-board-collection [data-slot="capture-target"] {grid-template-columns:minmax(0,1fr)}
+  /* A whole column is much taller than the phone frame. Let the browser
+     position its controls immediately rather than swapping virtual heights. */
+  .nova-board-collection [data-slot="capture-target"] > div {grid-column:span 1;content-visibility:visible}
+}

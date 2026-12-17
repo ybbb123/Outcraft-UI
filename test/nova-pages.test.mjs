@@ -79,3 +79,23 @@ test("Radix Preview 03 hosts only the four pinned scripted cards and original lo
   assert.equal(workflow.files.length,2);
   assert.ok(workflow.files.some(file=>file.endsWith("REPOSITORY-LICENSE.txt")));
 });
+
+test("both Nova boards preserve all original cards and use only local fonts and guarded controls",async()=>{
+  if(!("shadcn/preview" in novaPages))return;
+  const allow=await json("verified.json",source);
+  const pin=await json("source-pin.json",source);
+  const rows=new Map((await json("data/gallery.json")).components.map(row=>[row.id,row]));
+  for(const variant of ["base","radix"])for(const [name,cardCount] of [["preview",31],["preview-02",33]]){
+    const id=(variant==="base"?"shadcn-base/":"shadcn/")+name;
+    assert.ok(allow[variant].includes(name),id);
+    const prefix="source/"+variant+"/blocks/"+name+"/";
+    assert.equal(Object.keys(pin.showcaseUpstreamPaths).filter(path=>path.startsWith(prefix+"cards/")).length,cardCount,id);
+    assert.match(example(rows.get(id)),/\/nova-pages\/boards\.css/);
+    const js=await readFile(new URL("demos/nova-pages/"+variant+"-"+name+".mjs",dist),"utf8");
+    assert.doesNotMatch(js,/getUserMedia\(|images\.unsplash\.com|https:\/\/ledger\.app\/connect/,id);
+  }
+  const font=await readFile(new URL("demos/nova-pages/geist.woff2",dist));
+  assert.equal(font.subarray(0,4).toString(),"wOF2");
+  const license=await readFile(new URL("demos/nova-pages/licenses/Geist-OFL.txt",dist),"utf8");
+  assert.match(license,/SIL OPEN FONT LICENSE/i);
+});
