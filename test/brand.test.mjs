@@ -70,7 +70,16 @@ test("the header crops the approved mark without changing its artwork", async ()
   const body = svg => svg.slice(svg.indexOf(">") + 1);
   assert.equal(body(crop), body(original));
   const html = (await read("dist/index.html")).toString();
-  assert.match(html, /class="brand-wordmark" src="brand\/logo-header\.svg"/);
+  assert.match(html, /class="brand-wordmark" src="brand\/logo-header-lockup\.svg"/);
+  const lockup = (await read("dist/brand/logo-header-lockup.svg")).toString();
+  const paths = svg => [...svg.matchAll(/<path[^>]*\/>/g)].map(match => match[0]);
+  const approvedPaths = paths(original);
+  const lockupPaths = paths(lockup);
+  assert.deepEqual(lockupPaths.slice(0, approvedPaths.length), approvedPaths);
+  assert.equal(lockupPaths.length, approvedPaths.length + 2, "append only the two lowercase suffix outlines");
+  assert.deepEqual([...new Set(lockup.match(/#[a-f0-9]{6}/gi))], ["#101010"]);
+  assert.match(lockup, /Inter Display ExtraBold 800/);
+  assert.match((await read("dist/brand/inter-ofl.txt")).toString(), /SIL OPEN FONT LICENSE/);
   assert.match(html, /aria-label="GitHub repository"[\s\S]{0,230}<svg[^>]*width="20" height="20"[^>]*aria-hidden="true"/);
   assert.match((await read("dist/brand/github-octicons-license.txt")).toString(), /MIT License/);
 });

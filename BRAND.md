@@ -7,7 +7,7 @@ Outcraft is the umbrella brand. **Outcraft UI** is the component catalogue and M
 ## Approved artwork
 
 - [Light lockup](site/brand/lockup-light.svg) and [dark lockup](site/brand/lockup-dark.svg): the approved option 02 uses the symbol, a thin divider, and the outlined wordmark over the slogan. Use the files as supplied; don’t redraw, recolor, or stretch them.
-- [Header logo](site/brand/logo.svg): use the approved outlined wordmark and symbol on the white catalogue header. Add the separate, accessible **UI** label without editing the artwork.
+- [Header lockup](site/brand/logo-header-lockup.svg): one black, lowercase `outcraft ui` mark for the catalogue. Keep the [approved core logo](site/brand/logo.svg) untouched; the suffix uses the matching Inter Display ExtraBold outlines and shares its baseline. The home link still reads “Outcraft UI” to assistive technology.
 - [SVG favicon](site/favicon.svg), [ICO fallback](site/favicon.ico), and [Apple touch icon](site/apple-touch-icon.png): exact kit exports. Use the approved white-background favicon at small sizes.
 - [Website share card](site/brand/social-card.png): the approved light lockup fitted onto a 1200 × 630 white canvas, without cropping it. This asset is for website link previews; GitHub’s repository social preview is a separate setting.
 

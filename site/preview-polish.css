@@ -143,36 +143,109 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 }
 #cards .stage[data-preview-timeline] iframe { transition: none; }
 
-/* A one-time, nonblocking cue. Keep its actions where the user's eye lands
-   after seeing the tab row, and never dim the component they're inspecting. */
+/* First-use coach mark. The shadow dims the inspector while leaving an
+   actual hole around the original, fully operable Compare button. */
+#panel[data-compare-walkthrough]::backdrop { background: #101010A6; }
+#panel:has(.compare-tip) { transform: none; transition-property: opacity; }
+#panel .compare-tip-spotlight {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  border-radius: 12px;
+  box-shadow: 0 0 0 200vmax #10101094;
+  pointer-events: none;
+}
+#panel[data-compare-walkthrough] .compare-tip-spotlight { display: block; }
 #panel .compare-tip {
-  position: static; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 36px;
-  align-items: center; gap: 9px; padding: 9px 10px;
-  height: auto; overflow: visible; margin: 0 0 10px;
-  border: 1px solid #D9E2FF; border-radius: 11px;
-  color: var(--text); background: var(--accent-soft);
+  visibility: hidden;
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #424242;
+  border-radius: 14px;
+  color: var(--surface);
+  background: var(--outcraft-ink);
+  box-shadow: 0 12px 32px #10101045;
 }
-.compare-tip > .icon { color: var(--accent); }
+#panel[data-compare-walkthrough] .compare-tip { visibility: visible; }
+.compare-tip::before {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: var(--outcraft-ink);
+  border: solid #424242;
+  border-width: 1px 0 0 1px;
+}
+.compare-tip[data-side="right"]::before {
+  top: var(--compare-tip-arrow);
+  left: 0;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.compare-tip[data-side="below"]::before {
+  left: var(--compare-tip-arrow);
+  top: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.compare-tip[data-side="above"]::before {
+  left: var(--compare-tip-arrow);
+  top: 100%;
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+.compare-tip-art {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 7px;
+  background: #1B223A;
+}
+.compare-tip-pane {
+  display: grid;
+  grid-template-columns: 15px 1fr;
+  align-items: center;
+  gap: 2px 5px;
+  width: 48px;
+  min-height: 26px;
+  padding: 4px;
+  border: 1px solid #637FCF;
+  border-radius: 5px;
+}
+.compare-tip-pane > span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  min-height: 15px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 9px;
+  font-weight: 650;
+}
+.compare-tip-pane i { height: 2px; border-radius: 1px; background: #8A9ABD; }
+.compare-tip-pane i:last-child { width: 75%; }
 .compare-tip-copy { min-width: 0; }
-.compare-tip-copy strong { display: block; font-size: 13px; line-height: 1.25; }
-#panel .compare-tip-copy p { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: var(--outcraft-graphite); }
-#panel .compare-tip button {
-  margin: 0; min-height: 36px; justify-content: center;
-  border-radius: 7px; font-size: 12px;
+.compare-tip-copy strong { display: block; font-size: 14px; line-height: 1.3; }
+#panel .compare-tip-copy p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: #D8D8D8; }
+#panel .compare-tip-close {
+  justify-self: end;
+  min-width: 68px;
+  min-height: 33px;
+  margin: 0;
+  padding: 0 9px;
+  justify-content: center;
+  color: var(--surface);
+  background: var(--accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-#panel .compare-tip-action {
-  color: var(--accent); border: 1px solid #D9E2FF; background: var(--surface);
-  padding: 0 8px; font-weight: 600; white-space: nowrap;
-}
-#panel .compare-tip-close { width: 36px; color: var(--outcraft-graphite); font-variant-numeric: tabular-nums; }
-#panel .compare-tip-close:disabled { color: var(--muted); background: transparent; }
-@media (max-width: 510px) {
-  #panel .compare-tip {
-    grid-template-columns: 21px minmax(0, 1fr) 44px;
-    align-items: start; column-gap: 6px; row-gap: 6px;
-  }
-  #panel .compare-tip-action { grid-column: 2; grid-row: 2; justify-self: start; min-height: 44px; }
-  #panel .compare-tip-close { grid-column: 3; grid-row: 1; min-height: 44px; width: 44px; }
+#panel .compare-tip-close:hover:not(:disabled) { background: var(--accent-strong); }
+#panel .compare-tip-close:focus-visible { outline-color: var(--surface); }
+#panel .compare-tip-close:disabled { color: #D8D8D8; background: var(--outcraft-graphite); }
+@media (pointer: coarse), (max-width: 510px) {
+  #panel .compare-tip-close { min-height: 44px; }
 }
 
 .comparison-name { display: flex; align-items: center; gap: 7px; }

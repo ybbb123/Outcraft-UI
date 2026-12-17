@@ -140,13 +140,6 @@ header {
   height: 30px;
   flex: 0 0 30px;
 }
-.brand-name {
-  white-space: nowrap;
-}
-.brand-name > span {
-  color: var(--accent);
-  font-weight: 640;
-}
 form {
   background: var(--neutral-soft);
   border: 1px solid var(--line);
@@ -1150,10 +1143,9 @@ dialog p {
   .extra { padding-block: 5px; margin-block: -5px; }
 }
 
-/* Approved, path-based Outcraft wordmark; no extra font request. */
-.brand-wordmark { display: block; width: 112px; height: auto; flex: 0 0 112px; }
-.brand .brand-name { color: var(--accent); font-size: 14px; font-weight: 640; letter-spacing: -.025em; }
-@media (max-width: 360px) { .brand-wordmark { width: 90px; flex-basis: 90px; } }
+/* The approved wordmark and lowercase Inter Display suffix are one SVG. */
+.brand-wordmark { display: block; width: 135px; height: auto; flex: 0 0 135px; }
+@media (max-width: 360px) { .brand-wordmark { width: 109px; flex-basis: 109px; } }
 /* Every stage reserves its responsive size. The browser can skip expensive
    drawing inside it while it is well outside the scroll viewport. */
 #cards article .stage { content-visibility: auto; }
