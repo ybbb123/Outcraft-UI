@@ -8,7 +8,9 @@
       content="Browse live UI examples, compare libraries and copy source or installation commands."
     />
     <title>YBC UI · Component registry</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="favicon.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="preload" href="data/catalogue.json" as="fetch" crossorigin />
     <link rel="modulepreload" href="lib/search.mjs" />
     <link rel="modulepreload" href="lib/taxonomy.mjs" />
@@ -23,7 +25,10 @@
   <body>
     <a class="skip" href="#catalogue">Skip to catalogue</a>
     <header>
-      <a class="brand" href="./"><i></i>YBC UI</a>
+      <a class="brand" href="./" aria-label="YBC UI home">
+        <img class="brand-mark" src="favicon.svg" width="30" height="30" alt="" />
+        <span class="brand-name">YBC <span>UI</span></span>
+      </a>
       <form id="search-form" role="search">
         <span data-icon="search"></span
         ><input

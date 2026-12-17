@@ -3,10 +3,13 @@
     14px Geist,
     system-ui,
     sans-serif;
-  color: #19191e;
+  color: var(--brand-graphite);
+  --brand-graphite: #19191e;
+  --brand-split-indigo: #5941ce;
+  --brand-mist: #f0edff;
   --muted: #646570;
   --line: #e7e7ec;
-  --ink: #5941ce;
+  --ink: var(--brand-split-indigo);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --side: 232px;
   --gutter: max(3%, (100% - 1780px) / 2);
@@ -102,21 +105,25 @@ header {
 }
 .brand {
   font-size: 21px;
-  letter-spacing: -0.04em;
-  font-weight: 750;
+  letter-spacing: -0.055em;
+  font-weight: 760;
+  line-height: 1;
   width: calc(var(--side) + var(--rail) - 24px);
-  gap: 12px;
+  gap: 9px;
+  min-height: 44px;
 }
-.brand i {
-  background: #6652ed;
-  width: 26px;
-  height: 18px;
-  transform: skewY(-16deg);
-  box-shadow:
-    0 5px white,
-    0 9px #6652ed;
-  border-radius: 4px;
-  margin-bottom: 8px;
+.brand-mark {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+}
+.brand-name {
+  white-space: nowrap;
+}
+.brand-name > span {
+  color: var(--ink);
+  font-weight: 640;
 }
 form {
   background: #f7f7fa;
@@ -208,7 +215,7 @@ aside button {
 }
 aside button.active,
 .category[aria-pressed="true"] {
-  background: #f0edff;
+  background: var(--brand-mist);
   color: var(--ink);
   font-weight: 600;
 }
@@ -361,7 +368,7 @@ select,
 #scope button:not(.text) {
   padding: 6px 9px;
   color: var(--ink);
-  background: #f0edff;
+  background: var(--brand-mist);
   font-size: 13px;
   gap: 5px;
 }
@@ -864,7 +871,12 @@ dialog p {
   }
   .brand {
     font-size: 19px;
-    gap: 9px;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
   }
   #mcp-button {
     padding-inline: 8px;
