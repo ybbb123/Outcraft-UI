@@ -34,7 +34,7 @@ async function publishNotices(meta) {
       current=dirname(current);
     }
   }
-  const manifest=[];
+  const manifest=[],missing=[];
   for (const pkg of [...found.values()].sort((a,b)=>a.name.localeCompare(b.name))) {
     const sid = pkg.name.replaceAll(/[^a-z0-9-]/gi,"-")+"-"+pkg.version;
     const texts=(await readdir(pkg.dir)).filter(name=>/^(?:licen[cs]e|notice)(?:[-._]|$)/i.test(name));
@@ -45,11 +45,12 @@ async function publishNotices(meta) {
       await copyFile(resolve("node_modules/radix-ui/LICENSE"), resolve(notices,sid+"-LICENSE"));
       texts.push("LICENSE");
     } else {
-      if (!texts.length) throw Error("Missing browser-bundle notice for "+pkg.name+"@"+pkg.version);
+      if (!texts.length) { missing.push(pkg.name+"@"+pkg.version+" "+JSON.stringify(pkg.repository??{})); continue; }
       for (const name of texts) await copyFile(resolve(pkg.dir,name),resolve(notices,sid+"-"+name));
     }
     manifest.push({package:pkg.name, version:pkg.version, license:pkg.license??null, files:texts.map(name=>sid+"-"+name)});
   }
+  if(missing.length) throw Error("Missing browser-bundle notices: "+missing.join("; "));
   await copyFile(resolve(nova,"TW-ANIMATE-LICENSE.txt"),resolve(notices,"tw-animate-css-LICENSE.txt"));
   await writeFile(resolve(notices,"manifest.json"),JSON.stringify(manifest,null,2)+"\n");
 }
@@ -63,12 +64,14 @@ async function resolveSource(base) {
 try {
   await mkdir(out,{recursive:true});
   const icons=JSON.parse(await readFile(resolve(root,"icon-names.json"),"utf8"));
-  await writeFile(resolve(temp,"icons.tsx"),`import {${icons.join(",")}} from "lucide-react";
-    const supported = {${icons.join(",")}};
+  const iconModule = names => `import {${names.join(",")}} from "lucide-react";
+    const supported = {${names.join(",")}};
     export function IconPlaceholder({lucide,tabler,hugeicons,phosphor,remix,...props}) {
       const Icon=supported[lucide]; if(!Icon) throw Error("Unreviewed Nova block icon: "+lucide);
       return <Icon {...props}/>;
-    }`);
+    }`;
+  await writeFile(resolve(temp,"icons.tsx"),iconModule(icons));
+  await writeFile(resolve(temp,"auth-icons.tsx"),iconModule(["GalleryVerticalEndIcon"]));
   await writeFile(resolve(temp,"utils.ts"),'import {clsx} from "clsx";import {twMerge} from "tailwind-merge";export const cn=(...values)=>twMerge(clsx(values));');
 
   const entryPoints = {}, mapping = {};
@@ -86,9 +89,9 @@ try {
           function Demo(){return <SidebarProvider><AppSidebar/><SidebarInset><header className="flex min-h-12 items-center gap-3 border-b px-3"><SidebarTrigger/><strong>Workspace</strong></header><p className="p-4 text-sm text-muted-foreground">Open the sidebar to browse the sample workspace.</p></SidebarInset></SidebarProvider>}`;
       } else if(name==="example"){
         const file=appFile("components",variant,"example.tsx");
-        content=`import {useState} from "react";import {ExampleWrapper,Example} from ${JSON.stringify(file)};
+        content=`import {useState} from "react";import {ExampleWrapper,Example as PublisherExample} from ${JSON.stringify(file)};
           import {Button} from "@/registry/bases/${variant}/ui/button";
-          function Demo(){const [checked,setChecked]=useState(false);return <ExampleWrapper><Example title="Release notes" className="p-4!"><Button onClick={()=>setChecked(v=>!v)}>{checked?"Reviewed":"Mark reviewed"}</Button></Example><Example title="Preview settings" className="p-4!"><p className="text-sm text-muted-foreground">The same examples stack on a narrow screen.</p></Example></ExampleWrapper>}`;
+          function Demo(){const [checked,setChecked]=useState(false);return <ExampleWrapper><PublisherExample title="Release notes" className="p-4!"><Button onClick={()=>setChecked(v=>!v)}>{checked?"Reviewed":"Mark reviewed"}</Button></PublisherExample><PublisherExample title="Preview settings" className="p-4!"><p className="text-sm text-muted-foreground">The same examples stack on a narrow screen.</p></PublisherExample></ExampleWrapper>}`;
       } else if(name==="chart"){
         const chart=appFile("blocks",variant,"dashboard-01/components/chart-area-interactive.tsx");
         content=`import {ChartAreaInteractive} from ${JSON.stringify(chart)};
@@ -144,7 +147,7 @@ try {
   // out-of-origin sample assets and memory-only toggle when bundling it.
   const buildAdapter={name:"nova-page-offline",setup(build){
     build.onResolve({filter:/^(?:cn|@\/lib\/utils)$/},()=>({path:resolve(temp,"utils.ts")}));
-    build.onResolve({filter:/^@\/app\/\(create\)\/components\/icon-placeholder$/},()=>({path:resolve(temp,"icons.tsx")}));
+    build.onResolve({filter:/^@\/app\/\(create\)\/components\/icon-placeholder$/},args=>({path:resolve(temp,/\/blocks\/(?:login|signup)-/.test(args.importer)?"auth-icons.tsx":"icons.tsx")}));
     build.onResolve({filter:/^(?:react|react-dom)(?:\/.*)?$/},args=>({path:req.resolve(args.path)}));
     build.onResolve({filter:/^zod$/},args=>args.importer.startsWith(vendored+sep)?{path:pkg("zod-nova")}:undefined);
     build.onResolve({filter:/^@\/(registry\/bases\/|styles\/)/},async ({path})=>{
@@ -165,6 +168,12 @@ try {
         if(!cookie.test(text))throw Error("Unexpected Nova Sidebar persistence code");
         text=text.replace(cookie,"\n      // Preview frames intentionally keep sidebar preference in memory only.");
       }
+      if (path.endsWith("/base/blocks/dashboard-01/components/chart-area-interactive.tsx")) {
+        const marker="value={timeRange}";
+        if(!text.includes(marker)) throw Error("Unrecognized Nova chart range selector");
+        // Base UI Select uses item labels to present its selected value.
+        text=text.replace(marker,'items={[{value:"90d",label:"Last 3 months"},{value:"30d",label:"Last 30 days"},{value:"7d",label:"Last 7 days"}]} '+marker);
+      }
       if (path.endsWith("/sidebar-16/components/site-header.tsx")) {
         const toggle='onClick={toggleSidebar}';
         if(!text.includes(toggle)) throw Error("Unrecognized Nova top-bar sidebar toggle");
@@ -179,25 +188,41 @@ try {
   }};
 
   const result=await build({entryPoints,outdir:out,format:"esm",bundle:true,splitting:true,jsx:"automatic",minify:true,metafile:true,outExtension:{".js":".mjs"},nodePaths:extra,plugins:[buildAdapter]});
-  // Scan the actual inputs to this lane, not every unrelated Nova component.
-  const tokens = new Set();
-  for(const input of Object.keys(result.metafile.inputs)){
-    const path=resolve(input);
-    if(![root,nova,temp].some(base=>path.startsWith(base+sep))||!(/\.[jt]sx?$/.test(path)))continue;
-    for(const token of (await readFile(path,"utf8")).split(/[\s"`<>]+/))if(token.length<800)tokens.add(token);
+  // Route auth alone to its small stylesheet (and only its own input graph).
+  // Deep sidebar/dashboard styles load on demand, not on every auth card.
+  const inputs = result.metafile.inputs;
+  const authInputs = new Set(), visit = input => {
+    if (authInputs.has(input) || !inputs[input]) return;
+    authInputs.add(input);
+    for (const entry of inputs[input].imports) if (!entry.external) visit(entry.path);
+  };
+  for(const input of Object.keys(inputs)) {
+    if(Object.entries(entryPoints).some(([key,path])=>/-(login|signup)-/.test(key)&&resolve(input)===path))visit(input);
   }
+  const tokensFor=async paths=>{
+    const tokens=new Set();
+    for(const input of paths){
+      const path=resolve(input);
+      if(![root,nova,temp].some(base=>path.startsWith(base+sep))||!(/\.[jt]sx?$/.test(path)))continue;
+      for(const token of (await readFile(path,"utf8")).split(/[\s"`<>]+/))if(token.length<800)tokens.add(token);
+    }
+    return [...tokens];
+  };
   const fullStyle=await readFile(resolve(nova,"nova.css"),"utf8");
-  const onlyAuth=Object.keys(mapping).every(id=>/\/(login|signup)-/.test(id));
   const sections=new Set(["alert","badge","button","card","checkbox","field","input","input group","label","separator","textarea","tooltip"]);
-  const style=onlyAuth? ".style-nova {"+fullStyle.replace(/^\.style-nova\s*\{|\}\s*$/g,"")
-    .split(/(?=\/\* MARK:)/).filter(part=>sections.has(part.match(/MARK: (.*?) \*\//)?.[1]?.toLowerCase())).join("\n")+"}" : fullStyle;
+  const authStyle=".style-nova {"+fullStyle.replace(/^\.style-nova\s*\{|\}\s*$/g,"")
+    .split(/(?=\/\* MARK:)/).filter(part=>sections.has(part.match(/MARK: (.*?) \*\//)?.[1]?.toLowerCase())).join("\n")+"}";
   const cssParts=await Promise.all([
     readFile("node_modules/tailwindcss/index.css","utf8"),readFile(resolve(nova,"tw-animate.css"),"utf8"),
     readFile(resolve(nova,"shadcn-utils.css"),"utf8"),readFile(resolve(nova,"theme.css"),"utf8"),
-    style,readFile(resolve(root,"frame.css"),"utf8"),
+    readFile(resolve(root,"frame.css"),"utf8"),
   ]);
-  const css=await compile(cssParts.join("\n"));
-  await writeFile(resolve(out,"frame.css"),css.build([...tokens]));
+  const writeStyle=async (name,style,paths)=>{
+    const css=await compile([...cssParts,style].join("\n"));
+    await writeFile(resolve(out,name),css.build(await tokensFor(paths)));
+  };
+  await writeStyle("frame.css",authStyle,authInputs);
+  if (Object.keys(mapping).some(id=>!/\/(login|signup)-/.test(id))) await writeStyle("pages.css",fullStyle,Object.keys(inputs));
   await publishNotices(result.metafile);
   await Promise.all(["workspace.svg","person.svg"].map(name=>copyFile(resolve(root,name),resolve(out,name))));
   await copyFile(resolve(nova,"LICENSE.txt"),resolve(out,"LICENSE-shadcn.txt"));

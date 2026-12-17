@@ -102,7 +102,7 @@ export function example(row) {
   const page = novaPages[row.id];
   if (page) {
     return '<!doctype html><html class="style-nova"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="' +
-      base + 'nova-pages/frame.css"><div id="root"></div><script type="module" src="' +
+      base + 'nova-pages/' + (/\/(login|signup)-/.test(row.id) ? 'frame.css' : 'pages.css') + '"><div id="root"></div><script type="module" src="' +
       base + 'nova-pages/' + page + '.mjs"></script>';
   }
   const nova = novaDemos[row.id];
@@ -177,23 +177,4 @@ export function example(row) {
     row.name +
     '.mjs"></script>'
   );
-}
-export function logoUrl(lib) {
-  const path =
-    {
-      "ybc-originals": "/favicon.svg",
-      shadcn: "/favicon-16x16.png",
-      "shadcn-base": "/favicon-16x16.png",
-      "shadcn-vue": "/favicon-16x16.png",
-      "motion-primitives": "/icon.ico",
-      "animate-ui": "/favicon-32x32.png",
-      radix: "/favicon.png",
-      "radix-themes": "/favicon.png",
-      "material-ui": "/static/favicon.ico",
-      "base-ui": "/static/favicon.ico",
-      mantine: "/favicon.svg",
-      "daisy-ui": "https://img.daisyui.com/images/daisyui/mark.svg",
-      shoelace: "/assets/images/logo.svg",
-    }[lib.id] || "/favicon.ico";
-  return new URL(path, lib.homepage).href;
 }

@@ -813,6 +813,21 @@ dialog p {
   object-fit: contain;
   border-radius: 3px;
 }
+
+.library-mark {
+  flex: 0 0 17px;
+  background: #edf0f4;
+  color: #464d59;
+  font-size: 8px;
+  font-weight: 720;
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+.library-mark[data-tone="purple"] { background: #eeebf7; color: #55458a; }
+.library-mark[data-tone="green"] { background: #e8f1eb; color: #315738; }
+.library-mark[data-tone="blue"] { background: #e7eff8; color: #315679; }
+.library-mark[data-tone="orange"] { background: #fbefe1; color: #79542d; }
+.cover .library-mark { flex-basis: auto; font-size: 12px; }
 .icon.logo {
   color: var(--muted);
   justify-content: center;

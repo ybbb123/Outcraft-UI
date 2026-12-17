@@ -63,7 +63,7 @@ function append(parent, ...nodes) {
 }
 
 import { icons } from "./icons.mjs";
-import { example, featured, hasLocalPreview, logoUrl, previewVariant } from "./examples.mjs";
+import { example, featured, hasLocalPreview, previewVariant } from "./examples.mjs";
 import { createNativePreview, isNativePreview } from "./native-preview.mjs";
 import thumbnailManifest from "./thumbnail-manifest.mjs";
 const icon = (name) => {
@@ -98,20 +98,32 @@ function button(label, action, name) {
   control.onclick = action;
   return control;
 }
+// Publisher names remain visible; these are local catalogue marks, not replicas
+// of brand logos. Avoid third-party requests before a preview has even loaded.
+const libraryMarks = new Map([
+  ["shadcn",["UI","neutral"]], ["shadcn-base",["B","neutral"]], ["shadcn-vue",["V","green"]],
+  ["shadcn-svelte",["S","orange"]], ["radix",["R","purple"]], ["radix-themes",["RT","purple"]],
+  ["magic-ui",["M","purple"]], ["react-bits",["RB","orange"]], ["motion-primitives",["MP","purple"]],
+  ["chakra",["C","green"]], ["mantine",["M","blue"]], ["material-ui",["MU","blue"]],
+  ["base-ui",["BU","neutral"]], ["headless-ui",["H","blue"]], ["shoelace",["SL","blue"]],
+  ["daisy-ui",["D","green"]], ["nuxt-ui",["N","green"]], ["react-aria",["RA","orange"]],
+  ["animate-ui",["A","purple"]], ["kibo-ui",["K","neutral"]], ["cult-ui",["CU","neutral"]],
+  ["coss-ui",["CO","orange"]], ["animata",["AN","purple"]],
+]);
 function logo(lib) {
-  const img = element("img", "logo");
-  img.alt = "";
-  img.loading = "lazy";
-  img.fetchPriority = "low";
-  img.referrerPolicy = "no-referrer";
-  // Keep the label column aligned when a publisher's favicon is unavailable.
-  img.onerror = () => {
-    const fallback = icon("layers");
-    fallback.classList.add("logo");
-    img.replaceWith(fallback);
-  };
-  img.src = logoUrl(lib);
-  return img;
+  if (lib.id === "ybc-originals") {
+    const img = element("img", "logo");
+    img.alt = "";
+    img.src = new URL("favicon.svg", import.meta.url);
+    return img;
+  }
+  const [label, tone] = libraryMarks.get(lib.id) ?? [
+    lib.name.match(/[A-Za-z0-9]/)?.[0]?.toUpperCase() || "•", "neutral",
+  ];
+  const badge = element("span", "logo library-mark", label);
+  badge.dataset.tone = tone;
+  badge.setAttribute("aria-hidden", "true");
+  return badge;
 }
 function frame(row, sample) {
   const view = element("iframe");

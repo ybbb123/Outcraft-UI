@@ -8,7 +8,7 @@ export function previewCoverage(catalogue, liveRows) {
   const liveIds = new Set(liveRows.map(({id}) => id));
   const byLibrary = new Map(catalogue.libraries.map(({id,name}) =>
     [id, {id, name, hosted: 0, indexed: 0, missing: []}]));
-  const outstanding = { verifiedLicenseNeeded: [], browserCapabilityBlocked: [], externalDataRequired: [], documentationOnly: [], fixtureNotYetVerified: [] };
+  const outstanding = { verifiedLicenseNeeded: [], browserCapabilityBlocked: [], externalDataRequired: [], documentationOnly: [], upstreamPlaceholder: [], fixtureNotYetVerified: [] };
   for (const {id, library, license} of catalogue.components) {
     const state = byLibrary.get(library);
     if (!state) throw new Error(`Missing library for ${id}`);
@@ -20,6 +20,8 @@ export function previewCoverage(catalogue, liveRows) {
       else if (capabilityBlocked.has(id)) outstanding.browserCapabilityBlocked.push(id);
       else if (documentationOnly.has(id)) outstanding.documentationOnly.push(id);
       else if (["magic-ui/tweet-card","magic-ui/client-tweet-card"].includes(id)) outstanding.externalDataRequired.push(id);
+      // The pinned Base Preview 03 supplier file returns only a title stub.
+      else if (id === "shadcn-base/preview-03") outstanding.upstreamPlaceholder.push(id);
       else outstanding.fixtureNotYetVerified.push(id);
     }
   }

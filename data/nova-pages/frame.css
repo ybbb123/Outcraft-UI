@@ -27,3 +27,12 @@ html, body { margin: 0; min-width: 0; }
   [data-slot="sidebar"][data-mobile="true"] { max-inline-size: calc(100vw - 18px); }
   [data-slot="dialog-content"] { max-inline-size: calc(100vw - 24px); max-block-size: calc(100dvh - 24px); overflow: auto; }
 }
+
+/* Show the publisher's already-existing SheetClose in narrow opaque frames;
+   a tap on the surrounding catalogue cannot dismiss an in-frame sheet. */
+[data-slot="sidebar"][data-mobile="true"] > [data-slot="sheet-close"] {
+  display: inline-flex !important;
+  z-index: 5;
+  background: var(--color-sidebar);
+}
+[data-slot="sidebar"][data-mobile="true"] [data-slot="sidebar-header"] { padding-inline-end: 2.75rem; }
