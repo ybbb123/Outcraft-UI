@@ -192,14 +192,12 @@ Found something broken or missing? [Open an issue →](https://github.com/ybbb12
 <p align="center"><strong>Please star 🥺</strong></p>
 
 <p align="center">
-  <a href="https://www.star-history.com/?repos=ybbb123%2Fybc-ui-components&amp;type=date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;theme=dark&amp;legend=top-left">
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left">
-      <img alt="YBC UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
-    </picture>
+  <a href="https://github.com/ybbb123/ybc-ui-components/stargazers">
+    <img alt="YBC UI GitHub star history — daily recorded counts" src="https://raw.githubusercontent.com/ybbb123/ybc-ui-components/star-history/stars.svg" width="760">
   </a>
 </p>
+
+<sub>Updated daily from GitHub. Tracking started December 17, 2026.</sub>
 
 ## License
 
