@@ -7,7 +7,7 @@ import { sources } from "../data/sources.mjs";
 import { extendCatalogue } from "../data/preview-expansion.mjs";
 import { extendOriginals } from "../data/first-party-originals.mjs";
 import { previewCoverage } from "./preview-coverage.mjs";
-import { toGalleryEntry } from "./gallery-entry.mjs";
+import { galleryEntries } from "./gallery-entry.mjs";
 
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
@@ -107,14 +107,22 @@ const { browseIds } = await import(new URL("browse-order.mjs", dist));
 const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));
 const { responsiveArt } = await import(new URL("preview-art.mjs", dist));
 const live = components.filter(hasLocalPreview);
-await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(previewCoverage(catalogue, live)));
+const coverage = previewCoverage(catalogue, live);
+await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(coverage));
 const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
 const liveLibraries = new Set(live.map(row => row.library));
 const gallery = { ...catalogue, libraries: libraries.filter(lib => liveLibraries.has(lib.id)),
   components: live, indexedCount: components.length };
 await writeFile(new URL("data/gallery.json", dist), JSON.stringify(gallery));
+// Send only titles of mapped, index-only publisher rows, never their source,
+// installation metadata, or contents. This adds no fetch to ordinary search.
+const allById = new Map(components.map(row => [row.id, row]));
+const originalAlternativeTitles = Object.fromEntries(coverage.originalAlternatives.map(({indexedId}) => {
+  const target = allById.get(indexedId);
+  return [indexedId, [target.title, libNames.get(target.library)]];
+}));
 await writeFile(new URL("data/gallery-entry.json", dist), JSON.stringify({
-  ...gallery, components: live.map(toGalleryEntry),
+  ...gallery, ...galleryEntries(live), originalAlternativeTitles,
 }));
 
 // Real stills from the same built demos. Inline HTML reserves the real grid

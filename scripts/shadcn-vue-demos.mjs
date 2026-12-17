@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { build } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { compile } from "tailwindcss";
+import { blockEntries } from "../data/shadcn-vue-demos/block-entries.mjs";
 import fixtures from "../data/shadcn-vue-demos/fixtures.mjs";
 const source = resolve("data/shadcn-vue-demos");
 const out = resolve("dist/demos/shadcn-vue");
@@ -61,6 +62,7 @@ try {
    }).join("\n");
    const file = work+"/"+name;
    const setup = {
+     'code-block':`import {useHighlightedCode} from "./ui/code-block";const numbered=ref(true), code="const count = ref(2);\\nconst total = computed(() => count.value * 2);";const highlighted=useHighlightedCode(code,"typescript");`,
      calendar:'import {CalendarDate} from "@internationalized/date";',
      "range-calendar":'import {CalendarDate} from "@internationalized/date";',
      form:'import {useForm} from "vee-validate";const {validate}=useForm();',
@@ -74,7 +76,7 @@ ${setup}
 const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider=ref([40]);
 </script>
 <template><main class="vue-frame" data-align="${centered.has(name)?"center":"stretch"}">${html}</main></template>`);
-   await writeFile(file+".js",`import {createApp,nextTick} from "vue";import Demo from "./${name}.vue";createApp(Demo).mount("#root");await nextTick();const ready=()=>{if(document.querySelector(".vue-frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet)parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
+   await writeFile(file+".js",`import {createApp,nextTick} from "vue";import Demo from "./${name}.vue";createApp(Demo).mount("#root");await nextTick();let attempts=0;const ready=()=>{const hasColors=${name!=="code-block"}||document.querySelector('[data-slot="code-block-line"] span[style*="--shiki-light"]');if(hasColors&&document.querySelector(".vue-frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++attempts<240)requestAnimationFrame(ready)};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
    input[name]=file+".js";
    manifest["shadcn-vue/"+name]=name;
  }
@@ -88,6 +90,48 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
      let ticks=0;const ready=()=>{if(document.querySelector('svg[data-vis-xy-container] path,svg[data-vis-single-container] path,[data-vis-xy-container] svg path,[data-vis-single-container] svg path,[data-vis-xy-container] svg rect')&&document.querySelector('link[rel=stylesheet]')?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
      if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
    input[name]=file;manifest["shadcn-vue/"+name]=name;
+ }
+ // SFCs and the neutral SVG are the exact published block sources at the pinned revision.
+ // Local adjustments apply only to the temporary build: protect opaque-frame
+ // credentials/navigation, resolve the licensed publisher placeholder, and
+ // let the upstream AvatarFallback render instead of republishing a portrait.
+ await writeFile(work+"/tsconfig.json",JSON.stringify({compilerOptions:{
+   target:"ESNext",module:"ESNext",moduleResolution:"Bundler",baseUrl:".",
+   paths:{"@/registry/new-york-v4/ui/*":["ui/*"],"@/registry/new-york-v4/blocks/*":["blocks/*"],"~/registry/new-york-v4/blocks/*":["blocks/*"]},
+ }}));
+ await adapt("blocks/dashboard-01/components/ChartAreaInteractive.vue",[
+   ['<script setup lang="ts">','<script setup lang="ts">\nimport {ref,computed} from "vue";'],
+ ]);
+ await adapt("blocks/dashboard-01/components/DataTable.vue",[
+   ['<script setup lang="ts">','<script setup lang="ts">\nimport {ref,h} from "vue";'],
+ ]);
+ await adapt("blocks/sidebar-16/components/SiteHeader.vue",[
+   ['@click="toggleSidebar"','aria-label="Toggle Sidebar" @click="toggleSidebar"'],
+ ]);
+ await adapt("blocks/products-01/components/ProductsTable.vue",[
+   ['class="flex items-center justify-between gap-4"','class="flex flex-wrap items-center justify-between gap-4"'],
+   ['class="flex items-center gap-2 **:data-[slot=button]:size-8','class="flex flex-wrap items-center gap-2 min-w-0 **:data-[slot=button]:size-8'],
+ ]);
+ const placeholder = "data:image/svg+xml;base64,"+(await readFile(work+"/blocks/placeholder.svg")).toString("base64");
+ for(const name of blockEntries){
+   const dir=work+"/blocks/"+name;
+   for(const f of (await readdir(dir,{recursive:true})).filter(f=>/\.(?:vue|ts)$/.test(f))){
+     const path=dir+"/"+f;
+     const code=await readFile(path,"utf8");
+     addTokens(code);
+     const local=code.replaceAll('src="/placeholder.svg"','src="'+placeholder+'"')
+       .replaceAll('<AvatarImage :src="user.avatar" :alt="user.name" />','');
+     if(local!==code)await writeFile(path,local);
+   }
+   const file=work+"/"+name+".js";
+   await writeFile(file,`import {createApp,nextTick} from "vue";import Demo from "./blocks/${name}/page.vue";import {keepBlockLocal} from "./block-frame.mjs";
+     const root=document.querySelector("#root");root.classList.add("vue-block");root.dataset.block=${JSON.stringify(name)};
+     createApp(Demo).mount(root);keepBlockLocal();await nextTick();
+     let ticks=0;
+     const ready=()=>{const hasChart=root.dataset.block!=="dashboard-01"||root.querySelector("[data-vis-xy-container] svg path");if(root.firstElementChild?.textContent?.trim()&&hasChart&&document.querySelector("link[rel=stylesheet]")?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
+     if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
+   input[name]=file;
+   manifest["shadcn-vue/"+name]=name;
  }
  const css=await compile((await readFile("node_modules/tailwindcss/index.css","utf8"))+"\n"+(await readFile("data/nova/tw-animate.css","utf8"))+"\n"+(await readFile(source+"/theme.css","utf8")));
  await writeFile(out+"/frame.css",css.build([...tokens]));
@@ -104,7 +148,7 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
          packageRoots.add(id.slice(0,pos+marker.length)+segments.slice(0,count).join("/"));
        }
      }
-   }}],resolve:{alias:{"@/registry/new-york-v4/ui":work+"/ui",cn:work+"/utils.ts"}},
+   }}],resolve:{alias:{"@/registry/new-york-v4/ui":work+"/ui","@/registry/new-york-v4/blocks":work+"/blocks","~/registry/new-york-v4/blocks":work+"/blocks",cn:work+"/utils.ts"}},
    build:{target:"esnext",outDir:out,emptyOutDir:false,rollupOptions:{input,output:{entryFileNames:"[name].mjs",chunkFileNames:"chunk-[hash].mjs",assetFileNames:"[name]-[hash][extname]"}}}
  });
  await Promise.all([
@@ -113,6 +157,8 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
    copyFile("node_modules/@lucide/vue/LICENSE",out+"/LICENSE-lucide.txt"),
    copyFile("data/nova/TW-ANIMATE-LICENSE.txt",out+"/LICENSE-tw-animate.txt"),
    copyFile("data/local-demos/shadcn/EMBLA-LICENSE.md",out+"/LICENSE-embla.txt"),
+   copyFile(source+"/blocks/DND-KIT-LICENSE.txt",out+"/LICENSE-dnd-kit.txt"),
+   ...["dnd-kit-vue","@tabler/icons-vue","@tanstack/vue-table"].map(name=>copyFile("node_modules/"+name+"/LICENSE",out+"/LICENSE-"+name.replace(/[^a-z0-9-]/g,"-").replace(/^-/,"")+".txt")),
    ...["@unovis/vue","@unovis/ts","vee-validate","vue-input-otp","vue-sonner","@internationalized/date"].map(name=>copyFile("node_modules/"+name+"/LICENSE",out+"/LICENSE-"+name.replace(/[\/@]+/g,"-").replace(/^-/,"")+".txt"))
  ]);
  // Archive notices for package code actually emitted, including chart dependencies.

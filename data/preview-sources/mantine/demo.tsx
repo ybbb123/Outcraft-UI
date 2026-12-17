@@ -1,8 +1,6 @@
-import React,{useState,useEffect} from 'react';
-import {createRoot} from 'react-dom/client';
+import {useState} from 'react';
+import {mount} from './frame';
 import * as M from '@mantine/core';
-import '@mantine/core/styles.css';
-import './style.css';
 const options=['Design','Engineering','Operations'];
 function Demo({id}:{id:string}) {
 const [open,setOpen]=useState(false),[value,setValue]=useState('design'),[page,setPage]=useState(2);
@@ -104,5 +102,4 @@ case 'unstyled-button':return <M.UnstyledButton onClick={()=>setOpen(!open)} sty
 case 'visually-hidden':return <M.Button onClick={()=>setOpen(!open)}><M.VisuallyHidden>{open?'Remove bookmark':'Bookmark this item'}</M.VisuallyHidden><span aria-hidden="true">{open?'★':'☆'}</span></M.Button>;
 default:return null;
 }}
-function Frame({id}:{id:string}){useEffect(()=>{async function ready(){if(document.readyState!=='complete')await new Promise(r=>window.addEventListener('load',r,{once:true}));if(document.querySelector('.mantine-stage')?.firstElementChild && [...document.querySelectorAll('link[rel=stylesheet]')].every(link=>(link as HTMLLinkElement).sheet))parent.postMessage('ybc-preview-ready','*');}void ready()},[]);return <M.MantineProvider forceColorScheme={document.documentElement.classList.contains('dark')?'dark':undefined}><main className="mantine-stage"><Demo id={id}/></main></M.MantineProvider>}
-export function mount(id:string){createRoot(document.getElementById('root')!).render(<Frame id={id}/>);}
+export const start = (id: string) => mount(id, Demo);
