@@ -26,3 +26,17 @@ test("reviewed Magic UI expansion has licensed provenance, unmodified copy sourc
     assert.ok(!fixtureSource.includes("http://") && !fixtureSource.includes("https://"),name);
   }
 });
+
+test("live-data tweet entries stay searchable but aren't represented as offline previews", async () => {
+  const coverage = JSON.parse(await readFile(new URL("../dist/data/preview-coverage.json", import.meta.url), "utf8"));
+  const magic = coverage.libraries.find(row => row.id === "magic-ui");
+  const tweets = ["magic-ui/client-tweet-card", "magic-ui/tweet-card"];
+  assert.ok(magic.hosted >= 76);
+  for (const id of tweets) {
+    assert.ok(magic.missing.includes(id), id);
+    assert.ok(coverage.missingByReason.externalDataRequired.includes(id), id);
+  }
+  const notices = new URL("../dist/demos/magic-license-notices/", import.meta.url);
+  assert.match(await readFile(new URL("svg-dotted-map.txt", notices), "utf8"), /^MIT License/);
+  assert.match(await readFile(new URL("canvas-confetti.txt", notices), "utf8"), /^ISC License/);
+});

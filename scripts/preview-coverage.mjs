@@ -6,7 +6,7 @@ export function previewCoverage(catalogue, liveRows) {
   const liveIds = new Set(liveRows.map(({id}) => id));
   const byLibrary = new Map(catalogue.libraries.map(({id,name}) =>
     [id, {id, name, hosted: 0, indexed: 0, missing: []}]));
-  const outstanding = { verifiedLicenseNeeded: [], browserCapabilityBlocked: [], fixtureNotYetVerified: [] };
+  const outstanding = { verifiedLicenseNeeded: [], browserCapabilityBlocked: [], externalDataRequired: [], fixtureNotYetVerified: [] };
   for (const {id, library, license} of catalogue.components) {
     const state = byLibrary.get(library);
     if (!state) throw new Error(`Missing library for ${id}`);
@@ -15,13 +15,18 @@ export function previewCoverage(catalogue, liveRows) {
     else {
       state.missing.push(id);
       if (!permissive.has(license?.id)) outstanding.verifiedLicenseNeeded.push(id);
-      else if (id === "shoelace/copy-button") outstanding.browserCapabilityBlocked.push(id);
+      else if (id === "shoelace/copy-button" || id === "magic-ui/globe") outstanding.browserCapabilityBlocked.push(id);
+      else if (["magic-ui/tweet-card","magic-ui/client-tweet-card"].includes(id)) outstanding.externalDataRequired.push(id);
       else outstanding.fixtureNotYetVerified.push(id);
     }
   }
   for (const row of byLibrary.values()) row.missing.sort();
   return {
     indexed: catalogue.components.length,
+    originalsHosted: liveRows.filter(row=>row.authorship==="first-party-original").length,
+    upstreamHosted: liveRows.filter(row=>row.authorship!=="first-party-original").length,
+    originalAlternatives: liveRows.filter(row=>row.authorship==="first-party-original")
+      .flatMap(row=>(row.alternativesFor??[]).filter(id=>!liveIds.has(id)).map(id=>({indexedId:id,originalId:row.id}))),
     hosted: liveIds.size,
     unhosted: catalogue.components.length - liveIds.size,
     missingByReason: Object.fromEntries(Object.entries(outstanding).map(([reason, ids]) => [reason, ids.sort()])),

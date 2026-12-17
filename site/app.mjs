@@ -63,7 +63,8 @@ function append(parent, ...nodes) {
 }
 
 import { icons } from "./icons.mjs";
-import { example, featured, logoUrl, previewVariant } from "./examples.mjs";
+import { example, featured, hasLocalPreview, logoUrl, previewVariant } from "./examples.mjs";
+import { createCopyButtonPreview, isCopyButtonPreview } from "./native-preview.mjs";
 import thumbnailManifest from "./thumbnail-manifest.mjs";
 const icon = (name) => {
   const span = element("span", "icon");
@@ -279,6 +280,7 @@ compactPreviewBudget.addEventListener("change", () => {
 function stage(row, detail = false) {
   const area = element("div", "stage");
   const sample = example(row);
+  const nativeCopy = isCopyButtonPreview(row);
   const lib = registry.libraries.get(row.library);
   const thumbnail = thumbnailManifest[row.id];
   area.classList.add("bundled-preview");
@@ -355,7 +357,7 @@ function stage(row, detail = false) {
   area.mount = (automatic = false) => {
     if (!area.isConnected || current || failed ||
         (!detail && cards.classList.contains("list"))) return;
-    const view = frame(row, sample);
+    const view = nativeCopy ? createCopyButtonPreview() : frame(row, sample);
     if (!view) return;
     current = view;
     if (automatic && !detail) {
@@ -375,14 +377,17 @@ function stage(row, detail = false) {
       state.textContent = "";
       if (automatic && scrollDirection) scheduleVisiblePreviews();
     };
-    area.append(view);
-    if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
-    timer = setTimeout(() => {
+    const fail = () => {
+      if (current !== view) return;
       failed = true;
       area.unmount();
       launch.textContent = "Retry preview";
       launch.hidden = false;
-    }, 7000);
+    };
+    area.append(view);
+    if (nativeCopy) view.prepare().then(ready, fail);
+    else if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
+    timer = setTimeout(fail, 7000);
   };
 
   if (detail && area.auto()) queueMicrotask(() => area.mount());
@@ -733,8 +738,17 @@ function showComponent(id, initialView = "preview") {
   }
   panelContent.append(tags, title);
   if (row.description) panelContent.append(element("p", "", row.description));
-  if (!live) panelContent.append(element("p", "note",
-    "Indexed for source and installation. This implementation isn't hosted in the live gallery."));
+  if (!live) {
+    panelContent.append(element("p", "note",
+      "Indexed for source and installation. This implementation isn't hosted in the live gallery."));
+    const alternative = [...registry.items.values()].find(item=>
+      item.authorship === "first-party-original" && item.alternativesFor?.includes(row.id));
+    if (alternative) {
+      const link = button("Try YBC alternative: " + alternative.title, () => showComponent(alternative.id));
+      link.className = "secondary";
+      panelContent.append(link, element("p", "note", "Independent implementation, not a copy of the publisher’s component."));
+    }
+  }
   const variants = [...registry.items.values()].filter(
     (item) =>
       live && item.id !== row.id &&
@@ -816,7 +830,7 @@ function showComponent(id, initialView = "preview") {
   );
   if (live) tabs.append(show);
   tabs.append(code);
-  if (live) {
+  if (live && !isCopyButtonPreview(row)) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,
@@ -1002,7 +1016,7 @@ async function getJson(file) {
 }
 
 async function start() {
-  const data = await getJson("gallery.json");
+  const data = await getJson("gallery-entry.json");
   indexedCount = data.indexedCount;
   if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile))
     throw new Error("Invalid semantic index");
@@ -1011,7 +1025,7 @@ async function start() {
       ...new Set([
         ...featured,
         ...data.components
-          .filter((row) => example(row))
+          .filter(hasLocalPreview)
           .map((row) => row.id),
       ]),
     ].map((id, index) => [id, index]),
@@ -1021,7 +1035,7 @@ async function start() {
   );
   indexed = new Map(data.components.map(row => [row.id, row]));
   indexedLibraries = new Map(data.libraries.map(row => [row.id, row]));
-  const components = data.components.filter(row => example(row));
+  const components = data.components.filter(hasLocalPreview);
   const usedLibraries = new Set(components.map(row => row.library));
   const libraries = data.libraries.filter(row => usedLibraries.has(row.id));
   registry = createSearch({ ...data, components, libraries });

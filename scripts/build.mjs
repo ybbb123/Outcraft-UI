@@ -5,7 +5,9 @@ import { categories, slug } from "../lib/taxonomy.mjs";
 import { SCHEMA_VERSION } from "../lib/search.mjs";
 import { sources } from "../data/sources.mjs";
 import { extendCatalogue } from "../data/preview-expansion.mjs";
+import { extendOriginals } from "../data/first-party-originals.mjs";
 import { previewCoverage } from "./preview-coverage.mjs";
+import { toGalleryEntry } from "./gallery-entry.mjs";
 
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
@@ -62,6 +64,9 @@ for (const snapshot of snapshots) {
         delete row.preview.variant;
       }
     }
+    if (row.library === "aceternity" && row.license?.url === "https://ui.aceternity.com/terms-and-conditions") {
+      row.license.url = "https://ui.aceternity.com/terms";
+    }
     components.push(row);
   }
 }
@@ -73,6 +78,7 @@ const modelJson = JSON.stringify(words);
 const wordfile = `words-${createHash("sha256").update(modelJson).digest("hex").slice(0, 12)}.json`;
 const libraries = snapshots.map(({ library, rows }) => ({ ...library, order: order.get(library.id), count: rows.length }));
 extendCatalogue(components, libraries);
+extendOriginals(components, libraries);
 const syncedAt = libraries.map(library => library.syncedAt).sort().at(-1);
 const catalogue = { schemaVersion: SCHEMA_VERSION, syncedAt, wordfile, libraries, components };
 for (const row of components) {
@@ -88,25 +94,27 @@ await Promise.all([
   writeFile(new URL(".nojekyll", dist), ""),
 ]);
 await import("./demos.mjs");
+await import("./shadcn-vue-demos.mjs");
 await import("./pinned-demos.mjs");
 await import("./core-package-demos.mjs");
 await import("./material-demos.mjs");
 await import("./nova-demos.mjs");
 await import("./radix-demos.mjs");
 await import("./base-ui-demos.mjs");
-const { example } = await import(new URL("examples.mjs", dist));
+await import("./motion-primitive-demos.mjs");
+const { hasLocalPreview } = await import(new URL("examples.mjs", dist));
 const { browseIds } = await import(new URL("browse-order.mjs", dist));
 const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));
 const { responsiveArt } = await import(new URL("preview-art.mjs", dist));
-const live = components.filter(row => example(row));
+const live = components.filter(hasLocalPreview);
 await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(previewCoverage(catalogue, live)));
 const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
 const liveLibraries = new Set(live.map(row => row.library));
-await writeFile(new URL("data/gallery.json", dist), JSON.stringify({
-  ...catalogue,
-  libraries: libraries.filter(lib => liveLibraries.has(lib.id)),
-  components: live,
-  indexedCount: components.length,
+const gallery = { ...catalogue, libraries: libraries.filter(lib => liveLibraries.has(lib.id)),
+  components: live, indexedCount: components.length };
+await writeFile(new URL("data/gallery.json", dist), JSON.stringify(gallery));
+await writeFile(new URL("data/gallery-entry.json", dist), JSON.stringify({
+  ...gallery, components: live.map(toGalleryEntry),
 }));
 
 // Real stills from the same built demos. Inline HTML reserves the real grid

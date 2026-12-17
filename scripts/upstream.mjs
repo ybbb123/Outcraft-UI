@@ -125,7 +125,7 @@ function sourceLicense(config, metadata) {
   const custom = config.license?.startsWith("LicenseRef-");
   return {
     id: (custom && metadata.license?.url ? config.license : verified) ?? "NOASSERTION",
-    url: metadata.license?.url ?? (config.id === "aceternity" ? "https://ui.aceternity.com/terms-and-conditions" : null),
+    url: metadata.license?.url ?? (config.id === "aceternity" ? "https://ui.aceternity.com/terms" : null),
     scope: custom ? "custom" : verified ? "upstream repository" : "unverified",
   };
 }

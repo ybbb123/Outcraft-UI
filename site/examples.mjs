@@ -1,3 +1,7 @@
+import shadcnVueDemos from "./shadcn-vue-demos.mjs";
+import motionPrimitiveDemos from "./motion-primitive-demos.mjs";
+import {isCopyButtonPreview} from "./native-preview.mjs";
+import { originals } from "./demos/originals/catalogue.mjs";
 import baseUiDemos from "./base-ui-demos.mjs";
 import radixDemos from "./radix-demos.mjs";
 import novaDemos from "./nova-demos.mjs";
@@ -73,7 +77,21 @@ const base = new URL("demos/", import.meta.url).href;
 export function previewVariant(row) {
   return novaDemos[row.id] ? (row.library === "shadcn-base" ? "base-nova" : "radix-nova") : row.preview.variant;
 }
+export function hasLocalPreview(row) { return isCopyButtonPreview(row) || Boolean(example(row)); }
 export function example(row) {
+  const shadcnVue = shadcnVueDemos[row.id];
+  if (shadcnVue) {
+    const assets = base + "shadcn-vue/";
+    return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
+      assets + 'frame.css"><div id="root"></div><script type="module" src="' +
+      assets + shadcnVue + '.mjs"></script>';
+  }
+  if (row.library === "ybc-originals" && Object.hasOwn(originals,row.name)) {
+    const root = base + "originals/";
+    return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
+      root + 'effects.css"><div id="root" data-effect="' + row.name +
+      '"></div><script type="module" src="' + root + 'effects.mjs"></script>';
+  }
   const baseUi = baseUiDemos[row.id];
   if (baseUi) {
     const assets = base + "base-ui/";
@@ -94,7 +112,7 @@ export function example(row) {
       core.style.map(css => '<link rel="stylesheet" href="' + root + css + '">').join('') +
       '<div id="root"></div><script type="module" src="' + root + core.js + '"></script>';
   }
-  const pinned = pinnedDemos[row.id] ?? materialDemos[row.id] ?? radixDemos[row.id];
+  const pinned = pinnedDemos[row.id] ?? materialDemos[row.id] ?? radixDemos[row.id] ?? motionPrimitiveDemos[row.id];
   if (pinned) {
     const root = base + "pinned/";
     return '<!doctype html><meta charset="utf-8">' +
@@ -157,6 +175,7 @@ export function example(row) {
 export function logoUrl(lib) {
   const path =
     {
+      "ybc-originals": "/favicon.svg",
       shadcn: "/favicon-16x16.png",
       "shadcn-base": "/favicon-16x16.png",
       "shadcn-vue": "/favicon-16x16.png",

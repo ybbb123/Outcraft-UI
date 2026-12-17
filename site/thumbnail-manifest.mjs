@@ -8,6 +8,7 @@ export default Object.freeze({
   "magic-ui/sparkles-text": "magic-ui--sparkles-text.webp",
   "magic-ui/hyper-text": "magic-ui--hyper-text.webp",
   "shoelace/color-picker": "shoelace--color-picker.webp",
+  "shoelace/copy-button": "shoelace--copy-button.webp",
   "shoelace/split-panel": "shoelace--split-panel.webp",
   "daisy-ui/swap": "daisy-ui--swap.webp",
   "daisy-ui/rating": "daisy-ui--rating.webp",

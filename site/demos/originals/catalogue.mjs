@@ -1,0 +1,11 @@
+// Original YBC implementations. Family tags describe behaviors, not ports.
+export const originals = Object.freeze({
+  "gradient-tide": ["Gradient Tide", "A slow-moving watercolor mesh, with warm and cool color modes.", "background"],
+  "cursor-lantern": ["Cursor Lantern", "A soft light travels under the pointer or keyboard focus.", "spotlight"],
+  "depth-deck": ["Depth Deck", "A small perspective card with layered artwork and explicit reset controls.", "card"],
+  "kinetic-heading": ["Kinetic Heading", "A headline breaks into timed strokes and settles into solid type.", "text-animation"],
+  "circuit-trace": ["Circuit Trace", "A signal runs around a hand-drawn circuit with pause and replay controls.", "animated-border-trail"],
+  "mosaic-sweep": ["Mosaic Sweep", "A minimal tile field lights outward from the selected position.", "grid"],
+  "elastic-rail": ["Elastic Rail", "A three-option picker moves a pill beneath the selected label.", "segmented-control"],
+  "orbit-signals": ["Orbit Signals", "Three data points orbit a hub, with a switch to change direction.", "orbiting-circles"],
+});
