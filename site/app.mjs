@@ -1,4 +1,4 @@
-import { posterFor } from "./poster-frame.mjs";
+import { posterFor, warmCategoryPosters } from "./poster-frame.mjs";
 import { createSearch, unpackGalleryBrowse } from "./lib/search.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -23,7 +23,7 @@ let indexedCount;
 let indexedLibraries;
 let detailFiles;
 const detailRequests = new Map();
-const compareTipKey = "outcraft.compare-tip.v1";
+const compareTipKey = "outcraft.compare-spotlight.v2";
 let compareTipSeen = false;
 let disposeCompareTip;
 let alternativeDetailsObserver;
@@ -36,6 +36,35 @@ let activeId = "";
 let wordfile;
 let modelLoad;
 let timer;
+let galleryScroll;
+let wheelModuleLoading = false;
+const smoothWheelMedia = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+
+function refreshGalleryScroll() {
+  const enabled = smoothWheelMedia.matches && !navigator.connection?.saveData &&
+    new URLSearchParams(location.search).get("scroll") !== "native";
+  if (!enabled) {
+    galleryScroll?.destroy();
+    galleryScroll = undefined;
+    return;
+  }
+  if (galleryScroll || wheelModuleLoading) return;
+  wheelModuleLoading = true;
+  import("./gallery-scroll.mjs").then(({ connectGalleryScroll }) => {
+    if (smoothWheelMedia.matches && !navigator.connection?.saveData)
+      galleryScroll = connectGalleryScroll(panel);
+  }).catch(() => { /* Native scrolling remains fully usable. */ }).finally(() => {
+    wheelModuleLoading = false;
+  });
+}
+
+function startGalleryScroll() {
+  smoothWheelMedia.addEventListener("change", refreshGalleryScroll);
+  navigator.connection?.addEventListener("change", refreshGalleryScroll);
+  // Keep the rendering of the first cards and live demos on the fast path.
+  if ("requestIdleCallback" in window) requestIdleCallback(refreshGalleryScroll, { timeout: 900 });
+  else setTimeout(refreshGalleryScroll, 200);
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -191,6 +220,10 @@ let rapidScroll = false;
 let settleFrame = 0;
 let scrollGeneration = 0;
 
+function categoryOverview() {
+  return Boolean(category && !searchInput.value.trim() && !savedOnly);
+}
+
 function scheduleVisiblePreviews() {
   if (scheduledPreviews) return;
   scheduledPreviews = true;
@@ -234,7 +267,7 @@ function scheduleVisiblePreviews() {
     let pending = [...automaticStages].filter(stage => stage.classList.contains("loading-preview")).length;
     // Limit simultaneous sandbox boot work after a scroll to free the main
     // thread for input and artwork. Arrival keeps its existing budget.
-    const maxPending = scrollDirection ? (compact ? 2 : 3) : capacity;
+    const maxPending = scrollDirection || categoryOverview() ? (compact ? 2 : 3) : capacity;
     for (const [preview] of visible) {
       if (!preview.canAutoMount()) continue;
       if (pending >= maxPending) {
@@ -376,6 +409,11 @@ const posterCanvas = new ResizeObserver(entries => {
     target.style.setProperty("--poster-canvas-fit", Math.min(contentRect.width / 512, contentRect.height / 288));
 });
 
+const categoryCanvasStills = Object.freeze({
+  "magic-ui/retro-grid": "retro-grid-canvas.webp",
+  "shoelace/color-picker": "color-picker-canvas.webp",
+});
+
 function stage(row, detail = false, initial = null) {
   const area = initial ?? element("div", "stage");
   const booted = initial?.querySelector("iframe[data-entry-live]");
@@ -383,9 +421,11 @@ function stage(row, detail = false, initial = null) {
   // document is only needed for the small set of frames we actually mount.
   const native = isNativePreview(row);
   const lib = registry.libraries.get(row.library);
-  const thumbnail = thumbnailManifest[row.id];
-  const galleryStill = !detail && galleryCanvasStills.includes(row.id);
-  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true);
+  const category = !detail && categoryOverview();
+  const categoryCanvasStill = category && categoryCanvasStills[row.id];
+  const thumbnail = categoryCanvasStill || thumbnailManifest[row.id];
+  const galleryStill = !detail && (Boolean(categoryCanvasStill) || galleryCanvasStills.includes(row.id));
+  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true, category);
   const fitsPoster = Boolean((galleryPoster || galleryStill) && !native);
   area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
@@ -490,7 +530,7 @@ function stage(row, detail = false, initial = null) {
       area.classList.remove("loading-preview");
       area.classList.add("ready-preview");
       state.textContent = "";
-      if (automatic && scrollDirection) scheduleVisiblePreviews();
+      if (automatic && (scrollDirection || categoryOverview())) scheduleVisiblePreviews();
     };
     const fail = () => {
       if (current !== view) return;
@@ -647,6 +687,7 @@ function render(reset = true) {
   if (!registry) return;
   loadSearchModel();
   if (reset) {
+    galleryScroll?.reset();
     pageOffset = 0;
     // Page offsets are only valid for the ranking used to render page one.
     useSemanticForResults = Boolean(registry.model);
@@ -822,6 +863,7 @@ function sourceBox(source, label = "Copy upstream reference") {
 
 function openPanel() {
   if (!panel.open) {
+    galleryScroll?.reset();
     panel.showModal();
     // A focused preview should not compete with speculative gallery bundles.
     // Keep decoded artwork and already-working frames behind the inspector.
@@ -886,61 +928,154 @@ function renderWhenDetailed(slot, row, render) {
 // Teach Compare in place, not in a modal over the inspector. Only the tip's
 // dismiss control waits. Compare, the inspector close button, and Escape work.
 function compareTip(compare) {
+  const shade = element("div", "compare-tip-spotlight");
+  shade.setAttribute("aria-hidden", "true");
   const tip = element("section", "compare-tip");
-  tip.setAttribute("aria-label", "Quick tip: Compare");
-  const mark = icon("panels-top-left");
-  mark.setAttribute("aria-hidden", "true");
-  const copy = element("div", "compare-tip-copy");
-  const description = element("p", "", "Try the same component from two libraries, then pick the one you prefer.");
+  tip.id = "compare-tip";
+  tip.setAttribute("aria-labelledby", "compare-tip-title");
+  const heading = element("strong", "", "Compare before you copy");
+  heading.id = "compare-tip-title";
+  const description = element("p", "", "Open Compare to try two implementations and choose the one that fits.");
   description.id = "compare-tip-description";
-  copy.append(element("strong", "", "Compare before you copy"), description);
-  const action = button("Try Compare", () => {
-    compare.click();
-    compare.focus({ preventScroll: true });
-  });
-  action.className = "compare-tip-action";
-  const close = button("3s", () => {
-    if (performance.now() < end) return;
-    remember();
-    const restore = tip.contains(document.activeElement);
-    disposeCompareTip?.();
-    tip.remove();
-    compare.removeAttribute("aria-describedby");
-    if (restore) compare.focus({ preventScroll: true });
-  });
+  const copy = element("div", "compare-tip-copy");
+  copy.append(heading, description);
+
+  const art = element("div", "compare-tip-art");
+  art.setAttribute("aria-hidden", "true");
+  for (const side of ["A", "B"]) {
+    const mock = element("span", "compare-tip-pane");
+    mock.append(element("span", "", side), element("i"), element("i"));
+    art.append(mock);
+  }
+  const close = button("Done · 3s", () => dismiss(true));
   close.className = "compare-tip-close";
   close.disabled = true;
-  close.setAttribute("aria-label", "Dismiss comparison tip, available after three seconds");
-  const end = performance.now() + 3000;
-  let timeout;
-  function remember() {
-    if (compareTipSeen) return;
-    compareTipSeen = true;
-    try { localStorage.setItem(compareTipKey, "seen"); } catch {}
+  close.setAttribute("aria-label", "Dismiss walkthrough, available after three seconds");
+  tip.append(art, copy, close);
+  panelContent.append(shade, tip);
+
+  const describedBy = compare.getAttribute("aria-describedby");
+  const viewport = window.visualViewport;
+  let timer, frame, end, displayed = false;
+  const resize = new ResizeObserver(schedule);
+  for (const node of [panel, panelContent, compare, tip]) resize.observe(node);
+  panel.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
+  viewport?.addEventListener("resize", schedule);
+  viewport?.addEventListener("scroll", schedule);
+  panel.addEventListener("cancel", escape);
+  disposeCompareTip = dispose;
+  schedule();
+
+  function dispose() {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    panel.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    viewport?.removeEventListener("resize", schedule);
+    viewport?.removeEventListener("scroll", schedule);
+    panel.removeEventListener("cancel", escape);
+    delete panel.dataset.compareWalkthrough;
+    if (describedBy === null) compare.removeAttribute("aria-describedby");
+    else compare.setAttribute("aria-describedby", describedBy);
+    shade.remove();
+    tip.remove();
+    disposeCompareTip = undefined;
   }
+
+  function dismiss(restoreFocus) {
+    const restore = restoreFocus && tip.contains(document.activeElement);
+    dispose();
+    if (restore && compare.isConnected) compare.focus({ preventScroll: true });
+  }
+
+  function escape(event) {
+    if (!displayed) return;
+    event.preventDefault(); // This Escape exits the walkthrough, the next closes the inspector.
+    dismiss(true);
+  }
+
   function tick() {
-    if (!tip.isConnected) return;
     const remaining = end - performance.now();
-    if (remaining > 0) {
-      const seconds = Math.ceil(remaining / 1000);
-      close.textContent = seconds + "s";
-      timeout = setTimeout(tick, Math.max(1, remaining - (seconds - 1) * 1000));
+    if (remaining <= 0) {
+      close.textContent = "Done";
+      close.setAttribute("aria-label", "Done, dismiss comparison walkthrough");
+      close.disabled = false;
       return;
     }
-    remember();
-    close.replaceChildren(icon("x"));
-    close.setAttribute("aria-label", "Dismiss comparison tip");
-    close.disabled = false;
+    const seconds = Math.ceil(remaining / 1000);
+    close.textContent = "Done · " + seconds + "s";
+    timer = setTimeout(tick, Math.max(1, remaining - (seconds - 1) * 1000));
   }
-  disposeCompareTip = () => {
-    clearTimeout(timeout);
-    disposeCompareTip = undefined;
-  };
-  timeout = setTimeout(tick, 1000);
-  tip.id = "compare-tip";
-  compare.setAttribute("aria-describedby", description.id);
-  tip.append(mark, copy, action, close);
-  return tip;
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(position);
+  }
+
+  function position() {
+    frame = 0;
+    if (!panel.open || !compare.isConnected) return dispose();
+    const target = compare.getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    const viewLeft = viewport?.offsetLeft ?? 0;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const viewRight = viewLeft + (viewport?.width ?? innerWidth);
+    const viewBottom = viewTop + (viewport?.height ?? innerHeight);
+    const left = Math.max(bounds.left, viewLeft) + 10;
+    const right = Math.min(bounds.left + panel.clientWidth, viewRight) - 10;
+    const top = Math.max(bounds.top, viewTop) + 10;
+    const bottom = Math.min(bounds.top + panel.clientHeight, viewBottom) - 10;
+    // Once the visitor scrolls the actual control out of view, don't leave
+    // an unanchored overlay covering the inspector.
+    if (target.bottom <= top || target.top >= bottom || target.right <= left ||
+        target.left >= right || right - left < 180) return dismiss(false);
+
+    const width = Math.min(268, right - left);
+    tip.style.width = width + "px";
+    const height = tip.offsetHeight;
+    const centerX = (target.left + target.right) / 2;
+    const centerY = (target.top + target.bottom) / 2;
+    const gap = 16;
+    const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+    let x, y, side, arrow;
+    if (target.right + gap + width <= right && height <= bottom - top) {
+      side = "right";
+      x = target.right + gap;
+      y = clamp(centerY - height / 2, top, bottom - height);
+      arrow = clamp(centerY - y, 14, height - 14);
+    } else {
+      x = clamp(centerX - width / 2, left, right - width);
+      if (target.bottom + gap + height <= bottom) {
+        side = "below";
+        y = target.bottom + gap;
+      } else if (target.top - gap - height >= top) {
+        side = "above";
+        y = target.top - gap - height;
+      } else return dismiss(false);
+      arrow = clamp(centerX - x, 14, width - 14);
+    }
+    const offsetX = panel.scrollLeft - bounds.left - panel.clientLeft;
+    const offsetY = panel.scrollTop - bounds.top - panel.clientTop;
+    tip.dataset.side = side;
+    tip.style.left = (x + offsetX) + "px";
+    tip.style.top = (y + offsetY) + "px";
+    tip.style.setProperty("--compare-tip-arrow", arrow + "px");
+    shade.style.left = (target.left + offsetX - 5) + "px";
+    shade.style.top = (target.top + offsetY - 5) + "px";
+    shade.style.width = (target.width + 10) + "px";
+    shade.style.height = (target.height + 10) + "px";
+
+    if (!displayed) {
+      displayed = true;
+      panel.dataset.compareWalkthrough = "";
+      compare.setAttribute("aria-describedby", [describedBy, description.id].filter(Boolean).join(" "));
+      compareTipSeen = true;
+      try { localStorage.setItem(compareTipKey, "seen"); } catch {}
+      end = performance.now() + 3000;
+      tick();
+    }
+  }
 }
 
 function clearInspectorObservers() {
@@ -1047,6 +1182,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
   let active;
   const preview = live ? stage(row, true) : null;
   function switchTo(control, view) {
+    disposeCompareTip?.();
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
     active = control;
@@ -1137,8 +1273,6 @@ function showComponent(id, initialView = "preview", originalAlternative) {
     tabs.append(compare);
   }
   panelContent.append(tabs);
-  if (compare && initialView === "preview" && !compareTipSeen)
-    panelContent.append(compareTip(compare));
   panelContent.append(surface);
   if (initialView === "compare" && compare) compare.click();
   else if (live) show.click();
@@ -1156,6 +1290,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
   renderWhenDetailed(detailContent, row, details => renderComponentDetails(detailContent, details, variants));
   title.tabIndex = -1;
   pushState();
+  if (compare && initialView === "preview" && !compareTipSeen) compareTip(compare);
   openPanel();
 }
 
@@ -1425,7 +1560,19 @@ async function start() {
         String(countByCategory.get(name).size),
       ),
     );
+    let warmTimer;
+    const warm = () => {
+      if (category === name || searchInput.value.trim() ||
+          !matchMedia("(min-width: 941px)").matches || navigator.connection?.saveData) return;
+      warmCategoryPosters(registry.find({ category: name, limit: 6 }).hits.map(hit => hit.row));
+    };
+    button.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") warmTimer = setTimeout(warm, 105);
+    });
+    button.addEventListener("pointerleave", () => clearTimeout(warmTimer));
     button.addEventListener("click", () => {
+      clearTimeout(warmTimer);
+      warm();
       category = category === name ? "" : name;
       savedOnly = false;
       render();
@@ -1622,7 +1769,7 @@ document.addEventListener("keydown", (event) => {
     searchInput.focus();
   }
 });
-start().catch(() => {
+start().then(startGalleryScroll).catch(() => {
   cards.setAttribute("aria-busy", "false");
   byId("result-count").textContent = "The catalogue could not load.";
   const box = element("div", "empty");

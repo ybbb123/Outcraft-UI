@@ -45,3 +45,24 @@ test("reframed authored stills keep exact hosted identities and bounded image sh
   const html = await readFile(new URL("index.html",dist),"utf8");
   assert.match(html, /canvas-still[^>]+retro-grid-canvas\.webp/);
 });
+
+test("desktop sidebar lead posters preserve full-size, clipped 512×288 fixture pixels", async () => {
+  const dist = new URL("../dist/", import.meta.url);
+  const { default: sharp } = await import("../dist/category-poster-manifest.mjs");
+  const { components } = JSON.parse(await readFile(new URL("data/gallery.json", dist)));
+  const live = new Set(components.map(row => row.id));
+  assert.ok(Object.keys(sharp).length >= 45);
+  const checked = new Set();
+  for (const [id, [file, x, y, width, height, tileWidth, tileHeight]] of Object.entries(sharp)) {
+    assert.ok(live.has(id), id);
+    assert.match(file, /^category-[a-f0-9]{10}\.webp$/);
+    assert.deepEqual([tileWidth, tileHeight], [512, 288], id);
+    assert.ok(x >= 0 && y >= 0 && x + tileWidth <= width && y + tileHeight <= height, id);
+    if (checked.has(file)) continue;
+    checked.add(file);
+    const bytes = await readFile(new URL("posters/" + file, dist));
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP", file);
+    assert.ok(bytes.length <= 50_000, file);
+  }
+  assert.ok(checked.size <= 15, "Keep the retained category lead sheets bounded");
+});
