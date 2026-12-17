@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 import {originals} from "../site/demos/originals/catalogue.mjs";
 import {example} from "../dist/examples.mjs";
 
-test("YBC Originals are separate first-party rows and only load our own assets",async()=>{
+test("Outcraft Originals are separate first-party rows and only load our own assets",async()=>{
   const dist=new URL("../dist/",import.meta.url);
   const {components}=JSON.parse(await readFile(new URL("data/gallery.json",dist)));
   const authored=components.filter(row=>row.authorship==="first-party-original");
@@ -44,7 +44,7 @@ test("independent utility alternatives are indexed as our own source, not upstre
     assert.equal(row.authorship, "first-party-original");
     assert.equal(row.category, category);
     assert.match(row.source.raw, /site\/demos\/originals\/controls\.mjs$/);
-    assert.equal(row.license.scope, "YBC-authored");
+    assert.equal(row.license.scope, "Outcraft-authored");
     assert.ok(report.originalAlternatives.some(alt => alt.originalId === originalId && alt.indexedId === indexedId));
     assert.ok(!components.some(entry => entry.id === indexedId));
   }

@@ -1,21 +1,40 @@
 <div align="center">
-  <a href="https://ybc-ui-components.vercel.app/"><img src="site/favicon.svg" width="64" height="64" alt="YBC UI logo"></a>
-  <h1>YBC UI</h1>
-  <h3>Discover the right component. Build without starting over.</h3>
-  <p>One searchable catalogue of UI libraries, with live previews, comparisons and MCP for coding agents.</p>
-  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> &nbsp;·&nbsp; <a href="#quick-start">Connect MCP</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
+  <a href="https://ybc-ui-components.vercel.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/brand/lockup-dark.svg">
+      <img src="site/brand/lockup-light.svg" width="480" alt="Outcraft — Good isn’t good enough.">
+    </picture>
+  </a>
+  <h1>Outcraft UI</h1>
+  <p><strong>Discover the right component. Build without starting over.</strong></p>
+  <p>18 original components built by Outcraft, a cross-library catalogue of genuine live demos, and MCP for coding agents.</p>
+  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#outcraft-originals">Originals</a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
     <a href="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
-    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-5941CE?style=flat"></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-101010?style=flat"></a>
   </p>
 </div>
 
+## Outcraft Originals
+
+**18 independently built, MIT-licensed components.** Original artwork, interactions and implementation, using native HTML, CSS and JavaScript without third-party packages or assets.
+
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
-  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
+  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe"><img src="site/thumbnails/ybc-originals--revision-wipe.webp" alt="Revision Wipe — interactive before and after comparison" width="31%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Fwaypoint-story"><img src="site/thumbnails/ybc-originals--waypoint-story.webp" alt="Waypoint Story — navigable story carousel" width="31%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Ffield-lens"><img src="site/thumbnails/ybc-originals--field-lens.webp" alt="Field Lens — interactive map magnifier" width="31%"></a><br>
+  <sub><a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe">Revision Wipe</a> · <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Fwaypoint-story">Waypoint Story</a> · <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Ffield-lens">Field Lens</a></sub>
 </p>
 
-> One catalogue for discovering UI. Real component previews, cross-library comparisons and an MCP for your coding agent. No API key required.
+| Collection | Components |
+| :--- | :--- |
+| Motion & effects | Gradient Tide, Cursor Lantern, Depth Deck, Kinetic Heading, Circuit Trace, Mosaic Sweep, Orbit Signals, Survey Lines |
+| Interaction & navigation | Elastic Rail, Revision Wipe, Waypoint Story, Field Lens, Order Board, Milestone Meter, Tool Harbor |
+| Interface compositions | Terrain Board, Catalog Scout, Garden Dispatch |
+
+[Explore original source and usage →](site/demos/originals/README.md) · [Browse the catalogue →](https://ybc-ui-components.vercel.app/)
+
+Originals are first-party implementations, not publisher ports. Shared interaction concepts are labeled as alternatives; third-party demos remain separately attributed to their respective libraries.
 
 ## Quick start
 
@@ -28,13 +47,13 @@
 **Codex**
 
 ```sh
-codex mcp add ybc-ui --url https://ybc-ui-components.vercel.app/mcp
+codex mcp add outcraft-ui --url https://ybc-ui-components.vercel.app/mcp
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --transport http ybc-ui https://ybc-ui-components.vercel.app/mcp
+claude mcp add --transport http outcraft-ui https://ybc-ui-components.vercel.app/mcp
 ```
 
 <details>
@@ -45,7 +64,7 @@ Add this to your client's MCP configuration:
 ```json
 {
   "mcpServers": {
-    "ybc-ui": {
+    "outcraft-ui": {
       "url": "https://ybc-ui-components.vercel.app/mcp"
     }
   }
@@ -60,10 +79,10 @@ Add this to your client's MCP configuration:
 Requires Node.js 24 and Git.
 
 ```sh
-codex mcp add ybc-ui -- npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp
+codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/ybc-ui-components outcraft-ui-mcp
 ```
 
-The process fetches the published index and keeps it in memory. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
+The process fetches the published index and keeps it in memory. Existing `ybc-ui-mcp` commands, configured server aliases and component IDs remain supported. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
 
 </details>
 
@@ -81,9 +100,9 @@ Or explore a visual direction:
 
 ---
 
-## ✨ Explore the components
+## Explore upstream components
 
-A little inspiration for your next build.
+Discover genuine demos from other UI libraries, with publisher attribution and upstream source links.
 
 <p align="center">
   <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles" width="46%"></a>
@@ -106,7 +125,7 @@ A little inspiration for your next build.
 - **Check before you install** — inspect upstream source references, dependencies and installation instructions.
 - **Take it into your editor** — the MCP exposes the same searchable index to your coding agent.
 
-*The goal isn't another UI library. It's making the libraries that already exist easier to use.*
+*Build with Outcraft Originals or discover the right existing component across the wider UI ecosystem.*
 
 ## Built for coding agents
 
@@ -141,6 +160,7 @@ Pass a returned implementation ID (e.g. `shadcn/command`) to `get_component`. An
 ```mermaid
 flowchart LR
   A[Upstream libraries] --> B[Unified index]
+  O[Outcraft Originals] --> B
   B --> C[Web catalogue]
   B --> D[MCP server]
 ```
@@ -175,7 +195,7 @@ The build uses the committed snapshot. Run `npm run sync` to refresh upstream me
 
 ## Make it better.
 
-YBC UI is open source. New library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
+Outcraft UI is open source. Original components, library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
 
 | Start here | |
 | :--- | :--- |
@@ -189,26 +209,20 @@ Found something broken or missing? [Open an issue →](https://github.com/ybbb12
 
 ## Star History
 
-<p align="center"><strong>Please star 🥺</strong></p>
+If Outcraft UI helps you build, a GitHub star helps other developers discover it.
 
 <p align="center">
   <a href="https://www.star-history.com/?repos=ybbb123%2Fybc-ui-components&amp;type=date">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;theme=dark&amp;legend=top-left">
       <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left">
-      <img alt="YBC UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
+      <img alt="Outcraft UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
     </picture>
   </a>
 </p>
 
 ## License
 
-Original YBC UI code is [MIT licensed](LICENSE). Third-party components, examples and assets retain their respective licenses and copyright notices. Review upstream terms before reuse or redistribution.
+Original Outcraft UI code is [MIT licensed](LICENSE). Third-party components, examples and assets retain their respective licenses and copyright notices. Review upstream terms before reuse or redistribution.
 
-<br>
-
-<div align="center">
-  <img src="site/favicon.svg" width="28" height="28" alt="YBC UI">
-  <p><strong>go build something cool ✌️</strong></p>
-  <sub>Open source, for people who build.</sub>
-</div>
+<div align="center"><sub>Built by Outcraft. Good isn’t good enough.</sub></div>

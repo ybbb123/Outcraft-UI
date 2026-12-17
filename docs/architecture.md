@@ -36,3 +36,7 @@ Source definitions live in `data/sources.mjs`, adapters in `scripts/upstream.mjs
 The public GitHub repository uses GitHub Actions as the Pages publishing source. The MCP runs as a stateless Vercel Node.js function or a local stdio bridge. Both cache the remote index for five minutes and fall back to the generated GitHub data branch if Pages is unavailable. For a fresh fork, configure **Settings → Pages → Build and deployment → Source → GitHub Actions**, then deploy the same repository to Vercel and update the site and MCP URLs. GitHub Pages and hosted runners are available for public repositories on GitHub Free. Vercel Hobby covers eligible personal, non-commercial projects within its included usage. [GitHub Pages plans](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Vercel Hobby limits](https://vercel.com/docs/plans/hobby)
 
 Original project code is MIT. Individual upstream entries retain their own license evidence and terms.
+
+## Brand and compatibility
+
+Outcraft UI is the public product name. Existing deployment URLs, legacy CLI alias `ybc-ui-mcp`, stable `ybc-originals/*` IDs and the published data branch remain unchanged to preserve links, saved components and existing MCP configurations. Migrate infrastructure addresses separately, with a verified compatibility plan.

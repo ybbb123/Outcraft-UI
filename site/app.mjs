@@ -176,7 +176,6 @@ const automaticStages = new Set();
 let scheduledPreviews = false;
 let scrollFrame = 0;
 let lastScrollY = scrollY;
-let lastScrollAt = 0;
 let travel = 0;
 let scrollDirection = 0;
 let pauseTimer;
@@ -195,16 +194,24 @@ function scheduleVisiblePreviews() {
     const compact = compactPreviewBudget.matches;
     const capacity = compact ? 4 : 8;
     const visible = [...visibleStages].sort((a, b) => b[1] - a[1]);
-    // While flicking, only request a little artwork at low priority: a
-    // whole row can pass before any of its images reach the screen. As soon
-    // as the visitor lands, give every visible card its normal priority.
+    // Still artwork is cheap enough to keep flowing during a flick. Heavy
+    // script-only frames wait for the landing; preload only the nearest
+    // small strip of exact artwork ahead of the current viewport.
+    for (const [preview] of visible) preview.requestArt?.(true);
     if (rapidScroll) {
-      if (!navigator.connection?.saveData)
-        for (const [preview, ratio] of visible.slice(0, compact ? 1 : 2))
-          if (ratio >= .5) preview.requestArt?.();
+      if (!navigator.connection?.saveData) {
+        const art = [];
+        for (const preview of nearbyStages) {
+          if (!preview.requestArt || visibleStages.has(preview)) continue;
+          const rect = preview.getBoundingClientRect();
+          const distance = scrollDirection > 0 ? rect.top - innerHeight : -rect.bottom;
+          if (distance >= 0 && distance <= 700) art.push({preview, distance});
+        }
+        art.sort((a,b) => a.distance - b.distance);
+        for (const {preview} of art.slice(0, compact ? 2 : 4)) preview.requestArt();
+      }
       return;
     }
-    for (const [preview] of visible) preview.requestArt?.(true);
     const ahead = [];
     if (scrollDirection) {
       for (const preview of nearbyStages) {
@@ -304,10 +311,8 @@ const runway = new IntersectionObserver((entries) => {
 window.addEventListener("scroll", () => {
   scrollGeneration++;
   if (scrollFrame) return;
-  scrollFrame = requestAnimationFrame(now => {
+  scrollFrame = requestAnimationFrame(() => {
     scrollFrame = 0;
-    const elapsed = Math.max(8, Math.min(32, now - lastScrollAt));
-    lastScrollAt = now;
     if (!registry || cards.classList.contains("list")) {
       lastScrollY = scrollY;
       return;
@@ -318,11 +323,8 @@ window.addEventListener("scroll", () => {
     if (Math.abs(dy) >= 2 && travel >= 60) scrollDirection = Math.sign(dy);
     if (!scrollDirection) return;
     pauseReady = false;
-    // Trackpads and phones can fly without ever jumping 130px in one frame.
-    // Use scroll speed, not the device's refresh rate, to spot a flick.
-    const speed = Math.abs(dy) / elapsed;
-    const rapid = speed > 2.5;
-    gentleAdvance = Math.abs(dy) >= 2 && speed <= 1.6 && !rapidScroll;
+    const rapid = Math.abs(dy) > 130;
+    gentleAdvance = Math.abs(dy) >= 2 && Math.abs(dy) <= 65 && !rapidScroll;
     if (rapid || rapidScroll) {
       rapidScroll = true;
       const epoch = scrollGeneration;
@@ -954,7 +956,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
     const alternative = [...registry.items.values()].find(item=>
       item.authorship === "first-party-original" && item.alternativesFor?.includes(row.id));
     if (alternative) {
-      const link = button("Try YBC alternative: " + alternative.title, () => showComponent(alternative.id));
+      const link = button("Try Outcraft alternative: " + alternative.title, () => showComponent(alternative.id));
       link.className = "secondary";
       panelContent.append(link, element("p", "note", "Independent implementation, not a copy of the publisher’s component."));
     }
@@ -1209,14 +1211,14 @@ function showMcp() {
     "Connect the MCP to search the catalogue, inspect upstream files and plan component installation from your editor.",
   );
   const command =
-    "npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp";
+    "npx --yes --package=github:ybbb123/ybc-ui-components outcraft-ui-mcp";
   panelContent.replaceChildren(
     title,
     description,
     element("h3", "", "Codex CLI"),
-    codeBox(`codex mcp add ybc-ui --url ${mcpUrl}`),
+    codeBox(`codex mcp add outcraft-ui --url ${mcpUrl}`),
     element("h3", "", "Claude Code"),
-    codeBox(`claude mcp add --transport http ybc-ui ${mcpUrl}`),
+    codeBox(`claude mcp add --transport http outcraft-ui ${mcpUrl}`),
     element("h3", "", "Remote MCP endpoint"),
     codeBox(mcpUrl, "Copy URL"),
     element("h3", "", "Local stdio bridge"),
