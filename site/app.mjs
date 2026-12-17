@@ -6,6 +6,16 @@ const cards = byId("cards");
 const panel = byId("panel");
 const panelContent = byId("panel-content");
 const filters = ["library", "framework", "license", "kind"];
+// Alternate illustration, controls and layouts from local examples. Keep the
+// Featured collection's own order, including for links into that collection.
+const browseOrder = new Map([
+  "magic-ui/animated-beam", "daisy-ui/timeline",
+  "shoelace/color-picker", "magic-ui/retro-grid",
+  "daisy-ui/rating", "magic-ui/orbiting-circles",
+  "shoelace/split-panel", "magic-ui/sparkles-text",
+  "magic-ui/animated-circular-progress-bar", "daisy-ui/swap",
+  "magic-ui/hyper-text", "magic-ui/interactive-grid-pattern",
+].map((id, index) => [id, index]));
 const mcpUrl = "https://ybc-ui-components.vercel.app/mcp";
 const filterLabels = {
   library: "All libraries",
@@ -17,6 +27,7 @@ const filterLabels = {
 let registry;
 let category = "";
 let pageOffset = 0;
+let useSemanticForResults = false;
 let activeId = "";
 let timer;
 
@@ -38,13 +49,14 @@ function safeUrl(value) {
   }
 }
 
-function outbound(value, label, style = "text") {
+function outbound(value, label, style = "text", iconName) {
   const url = safeUrl(value);
   if (!url) return null;
   const link = element("a", style, label);
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
+  if (iconName) link.append(icon(iconName));
   return link;
 }
 
@@ -54,6 +66,7 @@ function append(parent, ...nodes) {
 
 import { icons } from "./icons.mjs";
 import { example, featured, logoUrl } from "./examples.mjs";
+import thumbnailManifest from "./thumbnail-manifest.mjs";
 const icon = (name) => {
   const span = element("span", "icon");
   span.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
@@ -91,85 +104,135 @@ function logo(lib) {
   img.alt = "";
   img.loading = "lazy";
   img.referrerPolicy = "no-referrer";
+  // Keep the label column aligned when a publisher's favicon is unavailable.
+  img.onerror = () => {
+    const fallback = icon("layers");
+    fallback.classList.add("logo");
+    img.replaceWith(fallback);
+  };
   img.src = logoUrl(lib);
-  img.onerror = () => (img.hidden = true);
   return img;
 }
-function frame(row) {
+function frame(row, sample = example(row)) {
   const view = element("iframe");
   view.title = row.title + " · " + registry.libraries.get(row.library).name;
   view.referrerPolicy = "no-referrer";
-  const sample = example(row);
   view.setAttribute("sandbox", "allow-scripts");
   if (sample) {
     view.srcdoc = sample;
     if (row.library === "magic-ui") view.className = "magic";
   } else {
-    const url = safeUrl(row.preview.embed || row.preview.url);
+    const url = safeUrl(row.preview.embed);
     if (!url || new URL(url).origin === location.origin) return null;
     view.setAttribute("sandbox", "allow-scripts allow-same-origin");
     view.src = url;
   }
   return view;
 }
+
+const localPreviews = new WeakMap();
+window.addEventListener("message", (event) => {
+  if (event.data === "ybc-preview-ready")
+    localPreviews.get(event.source)?.();
+});
+
 const observer = new IntersectionObserver(
   (entries) => {
     for (const { target, isIntersecting } of entries) {
       clearTimeout(target.release);
       if (isIntersecting) {
-        if (target.auto) target.mount();
+        if (target.auto || target.dataset.started) target.mount();
       } else
         target.release = setTimeout(() => {
-          if (!target.contains(document.activeElement))
-            target.querySelector("iframe")?.remove();
+          if (!target.contains(document.activeElement)) target.unmount();
         }, 900);
     }
   },
   { rootMargin: "100px 0px" },
 );
+
 function stage(row, detail = false) {
   const area = element("div", "stage");
-  const inline = example(row) || row.preview.embed;
-  const url = safeUrl(row.preview.embed || row.preview.url);
+  const sample = example(row);
+  const embed = safeUrl(row.preview.embed);
+  const publisher = embed || row.preview.url || row.docs;
   const lib = registry.libraries.get(row.library);
+  const thumbnail = !detail && thumbnailManifest[row.id];
   const fallback = element("div", "cover");
-  const auto =
-    inline && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const launch = button(
-    inline ? "Play demo" : "Load publisher page",
-    () => {
-      area.mount();
-      area.dataset.started = "true";
-      if (!detail) observer.observe(area);
-    },
-    "panels-top-left",
-  );
-  fallback.append(logo(lib));
-  if (!inline)
-    fallback.append(
-      element("p", "", row.description || row.framework + " · " + row.category),
-    );
-  if (inline || url) fallback.append(launch);
-  else append(fallback, outbound(row.source.url, "View source ↗"));
-  area.append(fallback);
-  if (!inline && url) area.classList.add("docs");
-  area.mount = () => {
-    if (
-      !area.isConnected ||
-      area.querySelector("iframe") ||
-      (!detail && cards.classList.contains("list"))
-    )
-      return;
-    const view = frame(row);
-    if (!view) return;
-    view.onload = () => view.classList.add("ready");
-    area.append(view);
-  };
-  if (detail) queueMicrotask(area.mount);
-  else if (auto) {
-    area.auto = true;
-    observer.observe(area);
+  const state = element("span", "preview-status");
+  state.setAttribute("role", "status");
+  const description = element("p", "", row.description || row.framework + " · " + row.category);
+  let current, timer;
+  let failed = false;
+  const launch = button(sample ? "Play demo" : "Load publisher preview", () => {
+    failed = false;
+    area.dataset.started = "true";
+    area.mount();
+  }, "panels-top-left");
+  const external = outbound(publisher, "Open publisher demo", "preview-link", "arrow-up-right");
+  if (thumbnail) {
+    const still = element("img", "preview-still");
+    still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
+    still.alt = "";
+    still.decoding = "async";
+    still.loading = "lazy";
+    still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
+    still.addEventListener("error", () => still.remove(), { once: true });
+    area.prepend(still);
   }
+  fallback.append(logo(lib), description);
+  if (sample || embed) fallback.append(launch, state);
+  else if (external) fallback.append(external);
+  else append(fallback, outbound(row.source.url, "View source", "text", "arrow-up-right"));
+  area.append(fallback);
+  if ((sample || embed) && external) {
+    if (sample) external.classList.add("preview-fallback-link");
+    area.append(external);
+  }
+  area.auto = !!sample && !thumbnail && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  area.unmount = () => {
+    clearTimeout(timer);
+    if (current?.contentWindow) localPreviews.delete(current.contentWindow);
+    current?.remove();
+    current = undefined;
+    area.classList.remove("loading-preview", "ready-preview");
+    area.classList.toggle("failed-preview", failed);
+    launch.disabled = false;
+    if (!failed) state.textContent = "";
+  };
+
+  area.mount = () => {
+    if (!area.isConnected || current || failed ||
+        (!detail && cards.classList.contains("list"))) return;
+    const view = frame(row, sample);
+    if (!view) return;
+    current = view;
+    launch.disabled = true;
+    state.textContent = "Loading preview…";
+    area.classList.remove("failed-preview");
+    area.classList.add("loading-preview");
+    const ready = () => {
+      if (current !== view || !view.isConnected) return;
+      clearTimeout(timer);
+      view.classList.add("ready");
+      area.classList.remove("loading-preview");
+      area.classList.add("ready-preview");
+      state.textContent = "";
+    };
+    if (!sample) view.addEventListener("load", ready, { once: true });
+    area.append(view);
+    if (sample && view.contentWindow) localPreviews.set(view.contentWindow, ready);
+    timer = setTimeout(() => {
+      failed = true;
+      area.unmount();
+      launch.textContent = "Retry preview";
+      state.textContent = "Preview unavailable.";
+    }, 7000);
+  };
+
+  if (detail && area.auto) queueMicrotask(area.mount);
+  else if (!detail && (sample || embed)) observer.observe(area);
   return area;
 }
 function card({ row, variants }) {
@@ -180,9 +243,17 @@ function card({ row, variants }) {
   const info = element("div", "info");
   const text = element("div", "label");
   const library = registry.libraries.get(row.library).name;
-  const subtitle = element("div", "sub", library);
-  if (variants.length > 1)
-    subtitle.append(element("span", "extra", "+" + (variants.length - 1)));
+  const subtitle = element("div", "sub");
+  const publisher = element("span", "publisher-name", library);
+  if (row.preview.variant?.startsWith("new-york")) publisher.textContent += " · New York";
+  publisher.title = publisher.textContent;
+  subtitle.append(publisher);
+  if (variants.length > 1) {
+    const compare = button("Compare " + variants.length, () => showComponent(row.id, "compare"));
+    compare.className = "extra";
+    compare.setAttribute("aria-label", `Compare ${variants.length} implementations of ${row.title}`);
+    subtitle.append(compare);
+  }
   text.append(title, subtitle);
   const save = button(
     "",
@@ -198,18 +269,18 @@ function card({ row, variants }) {
     },
     "bookmark",
   );
+  save.className = "icon-control";
   save.setAttribute("aria-label", "Save " + row.title);
   save.setAttribute("aria-pressed", saved.has(row.id));
   const expand = button("", () => showComponent(row.id), "expand");
+  expand.className = "icon-control";
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
   item.append(stage(row));
-  if (row.preview.embed) subtitle.prepend("New York · ");
   if (row.preview.url) {
-    const link = outbound(row.preview.url, "", "publisher");
+    const link = outbound(row.preview.url, "", "publisher icon-control", "arrow-up-right");
     if (link) {
       link.setAttribute("aria-label", "Open publisher demo for " + row.title);
-      link.append(icon("arrow-up-right"));
       info.insertBefore(link, save);
     }
   }
@@ -217,7 +288,8 @@ function card({ row, variants }) {
   return item;
 }
 function countLabel(count, label) {
-  return `${count.toLocaleString("en")} ${label}${count === 1 ? "" : "s"}`;
+  const plural = label.endsWith("y") ? label.slice(0, -1) + "ies" : label + "s";
+  return `${count.toLocaleString("en")} ${count === 1 ? label : plural}`;
 }
 
 function getFilters() {
@@ -239,23 +311,58 @@ function pushState() {
   history.replaceState(null, "", url);
 }
 
+function renderScope(selected, query) {
+  const scope = byId("scope");
+  scope.replaceChildren();
+  function chip(label, remove) {
+    const control = button(label, () => {
+      remove();
+      render();
+      (scope.firstElementChild ?? searchInput).focus();
+    });
+    control.append(icon("x"));
+    control.setAttribute("aria-label", "Remove " + label);
+    scope.append(control);
+  }
+  if (savedOnly && query) chip("Saved", () => { savedOnly = false; });
+  if (category && query) chip(category, () => { category = ""; });
+  for (const key of filters) {
+    if (selected[key]) chip(byId(key).selectedOptions[0].text, () => { byId(key).value = ""; });
+  }
+  scope.hidden = !scope.childElementCount;
+  if (!scope.hidden && query) {
+    const all = button("Search all", () => {
+      savedOnly = false;
+      byId("reset-filters").click();
+      searchInput.focus();
+    });
+    all.className = "text";
+    scope.append(all);
+  }
+}
+
 function render(reset = true) {
   if (!registry) return;
   if (reset) {
     pageOffset = 0;
+    // Page offsets are only valid for the ranking used to render page one.
+    useSemanticForResults = Boolean(registry.model);
     if (window.scrollY > 180 && !panel.open) window.scrollTo(0, 0);
   }
   const selected = getFilters();
   const query = searchInput.value.trim();
+  const browsingAll = !query && !category && !savedOnly && !Object.values(selected).some(Boolean);
   const found = registry.find({
     query,
     category: category === "Featured" ? "" : category,
     ...selected,
     limit: 24,
     offset: pageOffset,
+    semantic: useSemanticForResults,
     saved:
       category === "Featured" ? new Set(featured) : savedOnly ? saved : null,
     group: !savedOnly,
+    browseOrder: browsingAll ? browseOrder : undefined,
   });
   byId("savedCount").textContent = saved.size;
   byId("saved").classList.toggle("active", savedOnly);
@@ -265,9 +372,14 @@ function render(reset = true) {
   for (const b of byId("libraries").children)
     b.classList.toggle("active", b.dataset.id === selected.library);
   byId("filter").classList.toggle("on", Object.values(selected).some(Boolean));
+  if (reset) renderScope(selected, query);
   document.querySelector("kbd").hidden = !!query;
   if (reset) {
     observer.disconnect();
+    for (const stage of cards.querySelectorAll(".stage")) {
+      clearTimeout(stage.release);
+      stage.unmount();
+    }
     cards.replaceChildren();
   }
   byId("featured").classList.toggle("active", category === "Featured");
@@ -301,7 +413,10 @@ function render(reset = true) {
         registry.libraries.get(selected.library)?.name ||
         "All components";
   byId("result-count").textContent =
-    `${countLabel(found.total, "component family").replace("familys", "families")} · ${countLabel(found.implementations, "implementation")}`;
+    `${countLabel(found.total, "component family")} · ${countLabel(found.implementations, "implementation")}`;
+  if (browsingAll)
+    byId("result-count").textContent =
+      `Preview and compare ${countLabel(found.total, "family")} in ${countLabel(registry.libraries.size, "library")}.`;
   if (query)
     byId("result-count").textContent =
       found.strong +
@@ -352,8 +467,8 @@ function codeBox(code, label = "Copy command") {
 }
 
 // Keep the original string for the clipboard. Only text nodes enter the code view.
-function sourceBox(source) {
-  const box = codeBox(source, "Copy source");
+function sourceBox(source, label = "Copy upstream reference") {
+  const box = codeBox(source, label);
   if (source.length > 120000) return box;
   const tokens =
     /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<keyword>\b(?:export|import|from|as|function|async|await|const|let|return|default|if|else|type|interface|class|new|extends|true|false|null|undefined)\b)|(?<symbol>\b[A-Z][\w$]*\b)/g;
@@ -387,7 +502,54 @@ function addDependencies(parent, label, values) {
   parent.append(element("h3", "", label), details);
 }
 
-function showComponent(id) {
+function comparison(primary, alternatives) {
+  const view = element("section", "comparison-view");
+  view.setAttribute("aria-label", "Side-by-side comparison");
+  const toolbar = element("div", "comparison-toolbar");
+  const field = element("label", "comparison-field", "Compare with");
+  const select = element("select");
+  for (const candidate of alternatives) {
+    const lib = registry.libraries.get(candidate.library)?.name ?? candidate.library;
+    select.add(new Option(lib + " · " + candidate.title, candidate.id));
+  }
+  field.append(select);
+  const phone = button("Phone width", () => {
+    const pressed = phone.getAttribute("aria-pressed") !== "true";
+    phone.setAttribute("aria-pressed", String(pressed));
+    view.classList.toggle("is-phone", pressed);
+  }, "panels-top-left");
+  phone.className = "secondary";
+  phone.setAttribute("aria-pressed", "false");
+  toolbar.append(field, phone);
+  const board = element("div", "comparison-board");
+  const left = element("div", "comparison-column");
+  const right = element("div", "comparison-column");
+  board.append(left, right);
+  view.append(toolbar, board);
+
+  function place(column, candidate) {
+    column.querySelector(".stage")?.unmount();
+    const lib = registry.libraries.get(candidate.library)?.name ?? candidate.library;
+    const preview = stage(candidate, true);
+    const license = candidate.license.id === "NOASSERTION" ? "License unverified" : candidate.license.id;
+    const heading = element("h3", "comparison-name", lib);
+    const label = element("p", "comparison-meta", [candidate.title, candidate.framework, license].filter(Boolean).join(" · "));
+    column.replaceChildren(heading, label, preview, codeBox(candidate.install.command, "Copy install command"));
+  }
+  const changeVariant = () => {
+    const candidate = alternatives.find((row) => row.id === select.value);
+    if (candidate) place(right, candidate);
+  };
+  select.addEventListener("change", changeVariant);
+  place(left, primary);
+  changeVariant();
+  view.unmount = () => {
+    for (const preview of view.querySelectorAll(".stage")) preview.unmount();
+  };
+  return view;
+}
+
+function showComponent(id, initialView = "preview") {
   const row =
     registry?.items.get(id) ??
     [...(registry?.items.values() ?? [])].find((item) =>
@@ -395,6 +557,7 @@ function showComponent(id) {
     );
   if (!row) return;
   activeId = row.id;
+  panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
   panelContent.replaceChildren();
   const title = element("h2", "", row.title);
   title.id = "panel-title";
@@ -408,6 +571,12 @@ function showComponent(id) {
   }
   panelContent.append(tags, title);
   if (row.description) panelContent.append(element("p", "", row.description));
+  const variants = [...registry.items.values()].filter(
+    (item) =>
+      item.id !== row.id &&
+      item.kind === row.kind &&
+      item.family === row.family,
+  );
   const tabs = element("div", "tabs");
   const surface = element("div", "surface");
   let active;
@@ -416,11 +585,17 @@ function showComponent(id) {
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
     active = control;
+    const previous = surface.firstElementChild;
+    if (previous && previous !== view) previous.unmount?.();
     surface.replaceChildren(view);
   }
   const show = button(
     "Preview",
-    () => switchTo(show, preview),
+    () => {
+      if (active === show) return;
+      switchTo(show, preview);
+      if (preview.auto || preview.dataset.started) preview.mount();
+    },
     "panels-top-left",
   );
   const code = button(
@@ -480,15 +655,26 @@ function showComponent(id) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,
-        codeBox(example(row) || frame(row).outerHTML, "Copy demo HTML"),
+        codeBox(example(row) || frame(row)?.outerHTML || "", "Copy demo HTML"),
       ),
     );
     tabs.append(demo);
   }
+  let compare;
+  if (variants.length) {
+    const ordered = [...variants].sort(
+      (a, b) => Number(!!(example(b) || b.preview.embed)) - Number(!!(example(a) || a.preview.embed)),
+    );
+    compare = button("Compare", () => {
+      if (active !== compare) switchTo(compare, comparison(row, ordered));
+    }, "panels-top-left");
+    tabs.append(compare);
+  }
   panelContent.append(tabs, surface);
-  if (example(row) || row.preview.url || row.preview.embed) show.click();
+  if (initialView === "compare" && compare) compare.click();
+  else if (example(row) || row.preview.url || row.preview.embed) show.click();
   else code.click();
-  if (row.preview.embed)
+  if (row.preview.variant?.startsWith("new-york"))
     panelContent.append(
       element(
         "p",
@@ -496,14 +682,15 @@ function showComponent(id) {
         "Preview uses New York. Code uses the publisher’s Radix Nova files.",
       ),
     );
+  const detailContent = element("div", "component-details");
   const actions = element("div", "panel-actions");
   append(
     actions,
-    outbound(row.preview.url, "Publisher demo ↗"),
-    row.docs !== row.preview.url && outbound(row.docs, "Documentation ↗"),
-    outbound(row.source.url, "Original source ↗"),
+    outbound(row.preview.url, "Publisher demo", "text", "arrow-up-right"),
+    row.docs !== row.preview.url && outbound(row.docs, "Documentation", "text", "arrow-up-right"),
+    outbound(row.source.url, "Original source", "text", "arrow-up-right"),
   );
-  panelContent.append(
+  detailContent.append(
     actions,
     element("h3", "", "Installation"),
     ...(row.install.base
@@ -521,10 +708,12 @@ function showComponent(id) {
   );
   if (row.install.method === "recipe")
     append(
-      panelContent,
+      detailContent,
       outbound(
         row.install.setup,
-        "Follow the recipe after installing the primitives ↗",
+        "Follow the recipe after installing the primitives",
+        "text",
+        "arrow-up-right",
       ),
     );
   const licence = element("p");
@@ -532,18 +721,18 @@ function showComponent(id) {
     row.license.id === "NOASSERTION" ? "License unverified" : row.license.id;
   append(
     licence,
-    outbound(row.license.url, `${licenseText} ↗`) ??
+    outbound(row.license.url, licenseText, "text", "arrow-up-right") ??
       element("span", "", licenseText),
   );
-  panelContent.append(licence);
-  addDependencies(panelContent, "Package dependencies", row.dependencies);
+  detailContent.append(licence);
+  addDependencies(detailContent, "Package dependencies", row.dependencies);
   addDependencies(
-    panelContent,
+    detailContent,
     "Development dependencies",
     row.devDependencies,
   );
   addDependencies(
-    panelContent,
+    detailContent,
     "Registry dependencies",
     row.registryDependencies,
   );
@@ -551,10 +740,10 @@ function showComponent(id) {
     const links = element("div", "panel-actions");
     for (const variant of row.registryVariants)
       append(links, outbound(variant.manifest, variant.name, "secondary"));
-    panelContent.append(element("h3", "", "Source variants"), links);
+    detailContent.append(element("h3", "", "Source variants"), links);
   }
   if (row.install.method === "shadcn") {
-    panelContent.append(
+    detailContent.append(
       element(
         "p",
         "",
@@ -562,12 +751,6 @@ function showComponent(id) {
       ),
     );
   }
-  const variants = [...registry.items.values()].filter(
-    (item) =>
-      item.id !== row.id &&
-      item.kind === row.kind &&
-      item.family === row.family,
-  );
   if (variants.length) {
     const alternatives = element("div", "variants");
     const activeFilters = Object.entries(getFilters()).filter(
@@ -607,11 +790,12 @@ function showComponent(id) {
       });
       alternatives.append(button);
     }
-    panelContent.append(
+    detailContent.append(
       element("h3", "", "Other implementations"),
       alternatives,
     );
   }
+  panelContent.append(detailContent);
   title.tabIndex = -1;
   pushState();
   openPanel();
@@ -680,7 +864,13 @@ async function start() {
     const option = button(lib.name, () => {
       category = "";
       savedOnly = false;
-      byId("library").value = byId("library").value === lib.id ? "" : lib.id;
+      const next = byId("library").value === lib.id ? "" : lib.id;
+      byId("library").value = next;
+      // Sidebar navigation shouldn't silently lead to an empty catalogue
+      // because the previous library used a different framework or license.
+      if (next && !registry.find({ ...getFilters(), limit: 1 }).total) {
+        for (const key of filters) if (key !== "library") byId(key).value = "";
+      }
       render();
     });
     option.dataset.id = lib.id;
@@ -709,7 +899,6 @@ async function start() {
     )
       ? query.get(name)
       : "";
-  if (Object.values(getFilters()).some(Boolean)) byId("filter").click();
   category =
     query.get("category") === "Featured" ||
     registry.categories.includes(query.get("category"))
@@ -749,6 +938,8 @@ async function start() {
     timeZone: "UTC",
   }).format(new Date(data.syncedAt));
   byId("source-status").append(
+    element("strong", "", countLabel(data.components.length, "implementation")),
+    element("br"),
     element("strong", "", "Latest upstream sync"),
     element("br"),
     document.createTextNode(updated),
@@ -812,11 +1003,25 @@ byId("more").addEventListener("click", () => {
     [previousCount]?.querySelector("button")
     ?.focus();
 });
-byId("filter").onclick = () => {
-  const section = byId("filters");
-  section.hidden = !section.hidden;
-  byId("filter").setAttribute("aria-expanded", !section.hidden);
-};
+const filterPanel = byId("filters");
+const filterTrigger = byId("filter");
+function setFiltersOpen(open, restoreFocus = false) {
+  filterPanel.hidden = !open;
+  filterTrigger.setAttribute("aria-expanded", String(open));
+  if (open) byId("library").focus({ preventScroll: true });
+  else if (restoreFocus) filterTrigger.focus({ preventScroll: true });
+}
+filterTrigger.onclick = () => setFiltersOpen(filterPanel.hidden);
+byId("done-filters").onclick = () => setFiltersOpen(false, true);
+function dismissFilters({ target }) {
+  if (!filterPanel.hidden && !filterTrigger.contains(target) && !filterPanel.contains(target))
+    setFiltersOpen(false);
+}
+document.addEventListener("pointerdown", dismissFilters);
+document.addEventListener("focusin", dismissFilters);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !filterPanel.hidden) setFiltersOpen(false, true);
+});
 document.querySelector(".all").onclick = () => {
   savedOnly = false;
   searchInput.value = "";
@@ -837,22 +1042,23 @@ byId("saved").onclick = () => {
 for (const view of ["grid", "list"])
   byId(view).onclick = () => {
     cards.classList.toggle("list", view === "list");
-    if (view === "list")
-      for (const view of cards.querySelectorAll("iframe")) view.remove();
+    for (const stage of cards.querySelectorAll(".stage")) {
+      if (view === "list") stage.unmount();
+      else if (stage.auto || stage.dataset.started) {
+        // Re-observing requests a fresh intersection after the layout switch.
+        observer.unobserve(stage);
+        observer.observe(stage);
+      }
+    }
     for (const id of ["grid", "list"])
       byId(id).setAttribute("aria-pressed", id === view);
   };
-document.addEventListener("keydown", () =>
-  document.body.classList.add("keyboard"),
-);
-document.addEventListener("pointerdown", () =>
-  document.body.classList.remove("keyboard"),
-);
 byId("mcp-button").addEventListener("click", showMcp);
 panel.querySelector(".close").addEventListener("click", () => panel.close());
 panel.addEventListener("close", () => {
   activeId = "";
   pushState();
+  panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
   panelContent.replaceChildren();
 });
 panel.addEventListener("click", (event) => {

@@ -44,7 +44,7 @@ Cursor or another client with a Streamable HTTP URL config
 | --- | --- |
 | `search_components` | Ranked and paginated families or individual implementations. Filter by library, framework, category, license, or type. |
 | `get_component` | Original preview and source links, installation, license evidence, listed dependencies and related implementations. |
-| `get_install_plan` | Direct and indexed transitive registry dependencies, npm requirements, and references still resolved by the upstream installer. |
+| `get_install_plan` | Direct and indexed transitive registry dependencies, npm requirements, and references still resolved by the upstream installer. `complete` describes the indexed dependency graph; a clean installation is not verified. |
 | `list_libraries` | Library IDs, supported categories, upstream sources and snapshot dates. |
 
 Try `search_components` with `{"query":"keyboard shortcuts quick launcher","framework":"React","limit":5}`, then pass an ID such as `shadcn/command` to `get_component`.
@@ -55,7 +55,7 @@ The [versioned JSON catalogue](https://ybbb123.github.io/ybc-ui-components/data/
 
 Grouped search uses a UI vocabulary to link equivalent implementations. Each independently installable variant keeps its own ID, provenance and license. Verified byte-identical manifests within a library can share an entry with aliases. Search combines weighted BM25, exact-name boosts, UI concept terms and cosine similarity over quantized Stanford GloVe vectors. The browser and MCP run the same ranking code. No API key, vector store or hosted inference is required.
 
-The Featured collection is curated in `site/examples.mjs`. Dedicated previews use the publisher’s original examples. The gallery loads them near the viewport and releases offscreen frames. Other cards can load an official documentation page on demand if the publisher permits framing. Use the external link if a site requires a separate window. Code opens publisher files when accessible. Demo HTML contains the preview wrapper and may require hosted assets.
+The Featured collection is curated in `site/examples.mjs`. Dedicated previews use the publisher’s original examples. The gallery loads bundled examples near the viewport unless reduced motion is preferred; it shows them once they report ready and releases offscreen frames. Dedicated publisher embeds load on request and retain a link to open separately. Documentation-only entries link out rather than framing whole pages. Code shows publisher reference files, not necessarily the files an installer generates. Demo HTML contains the preview wrapper and may require hosted assets. Selected bundled demos show lightweight stills from their own rendered examples before playback. The inspector can compare two variants, including their install commands, and constrain their stages to phone width. Stills exclude demos that use external stock photos.
 
 The build compiles pinned Magic UI component and example pairs from https://magicui.design/r/ (MIT, see `data/magic-ui-license.txt`). The HTML snapshot contains examples from Shoelace and daisyUI documentation with their package licenses copied to `dist/demos`. Both snapshots in `data/*demos.json.gz.b64` store gzip-compressed JSON as base64. Review source and license changes before refreshing them. Scheduled metadata updates never compile newly fetched examples. The site also uses Geist and Lucide under the licenses in the site folder. Publisher trademarks belong to their owners.
 

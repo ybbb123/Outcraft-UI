@@ -8,7 +8,9 @@
       content="Browse live UI examples, compare libraries and copy source or installation commands."
     />
     <title>YBC UI · Component registry</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="favicon.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="preload" href="data/catalogue.json" as="fetch" crossorigin />
     <link rel="modulepreload" href="lib/search.mjs" />
     <link rel="modulepreload" href="lib/taxonomy.mjs" />
@@ -17,12 +19,16 @@
     <link rel="modulepreload" href="demos.mjs" />
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="preview-polish.css" />
     <script type="module" src="app.mjs"></script>
   </head>
   <body>
     <a class="skip" href="#catalogue">Skip to catalogue</a>
     <header>
-      <a class="brand" href="./"><i></i>YBC UI</a>
+      <a class="brand" href="./" aria-label="YBC UI home">
+        <img class="brand-mark" src="favicon.svg" width="30" height="30" alt="" />
+        <span class="brand-name">YBC <span>UI</span></span>
+      </a>
       <form id="search-form" role="search">
         <span data-icon="search"></span
         ><input
@@ -80,7 +86,7 @@
             <p id="result-count" role="status">Loading catalogue…</p>
           </div>
           <div class="actions">
-            <button id="filter" aria-expanded="false">
+            <button id="filter" aria-expanded="false" aria-controls="filters">
               <span data-icon="sliders-horizontal"></span>Filters
             </button>
             <div class="segment">
@@ -98,17 +104,22 @@
               ></button>
             </div>
           </div>
+          <section id="filters" aria-label="Catalogue filters" hidden>
+            <label>Library<select id="library"></select></label>
+            <label>Framework<select id="framework"></select></label>
+            <label>License<select id="license"></select></label>
+            <label>Type<select id="kind">
+              <option value="">All types</option>
+              <option value="component">Components</option>
+              <option value="block">Blocks</option>
+            </select></label>
+            <div class="filter-actions">
+              <button id="reset-filters">Reset</button>
+              <button id="done-filters" class="black">Done</button>
+            </div>
+          </section>
         </div>
-        <section id="filters" hidden>
-          <select id="library" aria-label="Library"></select
-          ><select id="framework" aria-label="Framework"></select
-          ><select id="license" aria-label="License"></select
-          ><select id="kind" aria-label="Type">
-            <option value="">All types</option>
-            <option value="component">Components</option>
-            <option value="block">Blocks</option></select
-          ><button id="reset-filters">Reset</button>
-        </section>
+        <div id="scope" role="group" aria-label="Active filters" hidden></div>
         <div id="cards" aria-busy="true"></div>
         <div id="paging" hidden><button id="more">Load more</button></div>
         <footer><a href="data/catalogue.json">Catalogue JSON</a></footer>

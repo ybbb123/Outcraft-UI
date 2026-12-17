@@ -19,13 +19,14 @@ export const sources = [
   library("radix-themes", "Radix Themes", "radix-ui/themes", "https://www.radix-ui.com", "https://www.radix-ui.com/themes/docs/overview/getting-started", "@radix-ui/themes", "packages/radix-ui-themes/src/components", /\/themes\/docs\/components\/([\w-]+)\/?$/),
   library("base-ui", "Base UI", "mui/base-ui", "https://base-ui.com", "https://base-ui.com/llms.txt", "@base-ui/react", "packages/react/src", /\/react\/components\/([\w-]+)(?:\.md|\/)?$/),
   library("material-ui", "Material UI", "mui/material-ui", "https://mui.com", "https://mui.com/material-ui/llms.txt", "@mui/material", "packages/mui-material/src", /\/material-ui\/react-([\w-]+)(?:\.md|\/)?$/, {
+    setup: ["@emotion/react", "@emotion/styled"],
     sourceNames: { "progress": "CircularProgress", "text-field": "TextField", "click-away-listener": "ClickAwayListener", "no-ssr": "NoSsr", "use-media-query": "useMediaQuery", "transfer-list": "List", "autocomplete": "Autocomplete" },
   }),
   library("mantine", "Mantine", "mantinedev/mantine", "https://mantine.dev", "https://mantine.dev/llms.txt", "@mantine/core", "packages/@mantine/core/src/components", /\/llms\/(core|dates|charts)-([\w-]+)\.md$/, {
     documents: (_, match) => `/${match[1]}/${match[2]}/`,
     packageGroups: { dates: ["@mantine/dates", "packages/@mantine/dates/src/components"], charts: ["@mantine/charts", "packages/@mantine/charts/src"] },
   }),
-  library("chakra", "Chakra UI", "chakra-ui/chakra-ui", "https://chakra-ui.com", "https://chakra-ui.com/sitemap.xml", "@chakra-ui/react", "packages/react/src/components", /\/docs\/components\/([\w-]+)(?:\.md|\/)?$/),
+  library("chakra", "Chakra UI", "chakra-ui/chakra-ui", "https://chakra-ui.com", "https://chakra-ui.com/sitemap.xml", "@chakra-ui/react", "packages/react/src/components", /\/docs\/components\/([\w-]+)(?:\.md|\/)?$/, { setup: ["@emotion/react"] }),
   library("daisy-ui", "daisyUI", "saadeghi/daisyui", "https://daisyui.com", "https://daisyui.com/llms.txt", "daisyui", "packages/daisyui/src/components", /\/components\/([\w-]+)\/?$/, { framework: "HTML / CSS", setup: ["tailwindcss"] }),
   library("shoelace", "Shoelace", "shoelace-style/shoelace", "https://shoelace.style", "https://shoelace.style/", "@shoelace-style/shoelace", "src/components", /\/components\/([\w-]+)\/?$/, { framework: "Web Components" }),
   library("headless-ui", "Headless UI", "tailwindlabs/headlessui", "https://headlessui.com", "https://headlessui.com/", "@headlessui/react", "packages/@headlessui-react/src/components", /\/react\/([\w-]+)\/?$/),

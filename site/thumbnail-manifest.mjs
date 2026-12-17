@@ -1,0 +1,23 @@
+export default Object.freeze({
+  "magic-ui/animated-beam": "magic-ui--animated-beam.webp",
+  "magic-ui/retro-grid": "magic-ui--retro-grid.webp",
+  "magic-ui/animated-circular-progress-bar": "magic-ui--animated-circular-progress-bar.webp",
+  "magic-ui/rainbow-button": "magic-ui--rainbow-button.webp",
+  "magic-ui/orbiting-circles": "magic-ui--orbiting-circles.webp",
+  "magic-ui/interactive-grid-pattern": "magic-ui--interactive-grid-pattern.webp",
+  "magic-ui/sparkles-text": "magic-ui--sparkles-text.webp",
+  "magic-ui/hyper-text": "magic-ui--hyper-text.webp",
+  "shoelace/color-picker": "shoelace--color-picker.webp",
+  "shoelace/split-panel": "shoelace--split-panel.webp",
+  "daisy-ui/swap": "daisy-ui--swap.webp",
+  "daisy-ui/rating": "daisy-ui--rating.webp",
+  "daisy-ui/timeline": "daisy-ui--timeline.webp",
+  "daisy-ui/button": "daisy-ui--button.webp",
+  "daisy-ui/input": "daisy-ui--input.webp",
+  "daisy-ui/select": "daisy-ui--select.webp",
+  "shoelace/select": "shoelace--select.webp",
+  "shoelace/rating": "shoelace--rating.webp",
+  "daisy-ui/accordion": "daisy-ui--accordion.webp",
+  "magic-ui/shimmer-button": "magic-ui--shimmer-button.webp",
+  "magic-ui/neon-gradient-card": "magic-ui--neon-gradient-card.webp"
+});
