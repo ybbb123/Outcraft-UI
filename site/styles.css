@@ -243,11 +243,24 @@ h2 {
   color: white;
   font-weight: 700;
 }
-#libraries button:nth-child(3n) i {
-  background: #6e4fe3;
+#libraries button {
+  justify-content: flex-start;
 }
-#libraries button:nth-child(4n) i {
-  background: #1c827c;
+#libraries .logo {
+  flex: 0 0 17px;
+}
+#libraries button .library-label {
+  margin-inline-start: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library-publisher-logo {
+  display: block;
 }
 #source-status,
 footer {

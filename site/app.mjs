@@ -125,6 +125,44 @@ function logo(lib) {
   badge.setAttribute("aria-hidden", "true");
   return badge;
 }
+// Local publisher marks are only used in the library rail, not in previews.
+const sidebarLogoFiles = new Map([
+  ["animata", "library-logos/animata.png"],
+  ["base-ui", "library-logos/base-ui.png"],
+  ["chakra", "library-logos/chakra.png"],
+  ["coss-ui", "library-logos/coss-ui.png"],
+  ["cult-ui", "library-logos/cult-ui.png"],
+  ["daisy-ui", "library-logos/daisy-ui.png"],
+  ["headless-ui", "library-logos/headless-ui.png"],
+  ["kibo-ui", "library-logos/kibo-ui.png"],
+  ["magic-ui", "library-logos/magic-ui.png"],
+  ["mantine", "library-logos/mantine.png"],
+  ["material-ui", "library-logos/material-ui.png"],
+  ["motion-primitives", "library-logos/motion-primitives.png"],
+  ["nuxt-ui", "library-logos/nuxt-ui.png"],
+  ["radix", "library-logos/radix.png"],
+  ["radix-themes", "library-logos/radix.png"],
+  ["react-aria", "library-logos/react-aria.png"],
+  ["shadcn", "library-logos/shadcn.png"],
+  ["shadcn-base", "library-logos/shadcn.png"],
+  ["shadcn-svelte", "library-logos/shadcn-svelte.png"],
+  ["shadcn-vue", "library-logos/shadcn-vue.png"],
+  ["shoelace", "library-logos/shoelace.png"],
+  ["ybc-originals", "favicon.svg"],
+]);
+function librarySidebarLogo(lib) {
+  const filename = sidebarLogoFiles.get(lib.id);
+  if (!filename) return logo(lib);
+  const image = element("img", "logo library-publisher-logo");
+  image.alt = "";
+  image.width = image.height = 17;
+  image.loading = "lazy";
+  image.fetchPriority = "low";
+  image.decoding = "async";
+  image.onerror = () => image.replaceWith(logo(lib));
+  image.src = new URL(filename, import.meta.url);
+  return image;
+}
 function frame(row, sample) {
   const view = element("iframe");
   view.title = row.title + " · " + registry.libraries.get(row.library).name;
@@ -155,7 +193,9 @@ let travel = 0;
 let scrollDirection = 0;
 let pauseTimer;
 let pauseReady = false;
-let flingUntil = 0;
+let rapidScroll = false;
+let settleFrame = 0;
+let scrollGeneration = 0;
 
 function scheduleVisiblePreviews() {
   if (scheduledPreviews) return;
@@ -169,6 +209,7 @@ function scheduleVisiblePreviews() {
     // Load only visible artwork on arrival. Later, request the next few real
     // stills before they come into view, without charging the initial load.
     for (const [preview] of visible) preview.requestArt?.(true);
+    if (rapidScroll) return;
     const ahead = [];
     if (scrollDirection) {
       for (const preview of nearbyStages) {
@@ -181,8 +222,12 @@ function scheduleVisiblePreviews() {
       for (const { preview } of ahead.slice(0, compact ? 2 : 5)) preview.requestArt?.();
     }
 
-    if (performance.now() < flingUntil) return;
+    let pending = [...automaticStages].filter(stage => stage.classList.contains("loading-preview")).length;
+    // Limit simultaneous sandbox boot work after a scroll to free the main
+    // thread for input and artwork. Arrival keeps its existing budget.
+    const maxPending = scrollDirection ? 2 : capacity;
     for (const [preview] of visible) {
+      if (pending >= maxPending) break;
       if (!preview.canAutoMount()) continue;
       if (automaticStages.size >= capacity) {
         // Retain nearby frames for quick reversals unless they would starve a
@@ -192,7 +237,10 @@ function scheduleVisiblePreviews() {
         );
         idle?.unmount();
       }
-      if (automaticStages.size < capacity) preview.mount(true);
+      if (automaticStages.size < capacity) {
+        preview.mount(true);
+        pending++;
+      }
     }
 
     if (!scrollDirection || !pauseReady || motionPreference.matches ||
@@ -249,6 +297,7 @@ const runway = new IntersectionObserver((entries) => {
 }, { rootMargin: "1150px 0px" });
 
 window.addEventListener("scroll", () => {
+  scrollGeneration++;
   if (scrollFrame) return;
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = 0;
@@ -263,13 +312,26 @@ window.addEventListener("scroll", () => {
     if (!scrollDirection) return;
     pauseReady = false;
     const rapid = Math.abs(dy) > 130;
-    if (rapid) flingUntil = performance.now() + 140;
+    if (rapid || rapidScroll) {
+      rapidScroll = true;
+      const epoch = scrollGeneration;
+      cancelAnimationFrame(settleFrame);
+      // A drag or fling can land anywhere. Resume on the first two quiet
+      // frames instead of imposing a fixed 150 ms delay after landing.
+      settleFrame = requestAnimationFrame(() => {
+        settleFrame = requestAnimationFrame(() => {
+          if (epoch !== scrollGeneration) return;
+          rapidScroll = false;
+          scheduleVisiblePreviews();
+        });
+      });
+    }
     clearTimeout(pauseTimer);
     pauseTimer = setTimeout(() => {
-      flingUntil = 0;
+      rapidScroll = false;
       pauseReady = true;
       scheduleVisiblePreviews();
-    }, rapid ? 150 : 320);
+    }, rapid ? 130 : 320);
     scheduleVisiblePreviews();
   });
 }, { passive: true });
@@ -333,7 +395,7 @@ function stage(row, detail = false) {
     const showPoster = posterFor(row.id, area);
     if (showPoster) {
       area.requestArt = (urgent) => {
-        delete area.requestArt;
+        if (urgent) delete area.requestArt;
         showPoster(urgent);
       };
       if (detail) queueMicrotask(() => area.requestArt?.());
@@ -559,6 +621,8 @@ function render(reset = true) {
     travel = 0;
     scrollDirection = 0;
     clearTimeout(pauseTimer);
+    cancelAnimationFrame(settleFrame);
+    rapidScroll = false;
     pauseReady = false;
     lastScrollY = scrollY;
     for (const stage of cards.querySelectorAll(".stage")) {
@@ -1070,7 +1134,7 @@ async function start() {
   const query = new URLSearchParams(location.search);
   savedOnly = query.get("saved") === "1";
   for (const lib of libraries) {
-    const option = button(lib.name, () => {
+    const option = button(element("span", "library-label", lib.name), () => {
       category = "";
       savedOnly = false;
       const next = byId("library").value === lib.id ? "" : lib.id;
@@ -1083,7 +1147,7 @@ async function start() {
       render();
     });
     option.dataset.id = lib.id;
-    option.prepend(logo(lib));
+    option.prepend(librarySidebarLogo(lib));
     byId("libraries").append(option);
   }
   fillSelect(
@@ -1285,6 +1349,8 @@ for (const view of ["grid", "list"])
     cards.classList.toggle("list", view === "list");
     if (view === "list") {
       clearTimeout(pauseTimer);
+      cancelAnimationFrame(settleFrame);
+      rapidScroll = false;
       pauseReady = false;
       scrollDirection = 0;
       travel = 0;

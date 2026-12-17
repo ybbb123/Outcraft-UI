@@ -1,4 +1,4 @@
-import shadcnVueDemos from "./shadcn-vue-demos.mjs";
+import shadcnVueDemos, { preloads as vuePreloads } from "./shadcn-vue-demos.mjs";
 import motionPrimitiveDemos from "./motion-primitive-demos.mjs";
 import {isNativePreview} from "./native-preview.mjs";
 import { originals } from "./demos/originals/catalogue.mjs";
@@ -83,7 +83,9 @@ export function example(row) {
   if (shadcnVue) {
     const assets = base + "shadcn-vue/";
     return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
-      assets + 'frame.css"><div id="root"></div><script type="module" src="' +
+      assets + 'frame.css">' + vuePreloads.files.map((file,i) =>
+        vuePreloads.hints[shadcnVue] & (1 << i) ? '<link rel="modulepreload" href="' + assets + file + '">' : '').join('') +
+      '<div id="root"></div><script type="module" src="' +
       assets + shadcnVue + '.mjs"></script>';
   }
   if (row.library === "ybc-originals" && Object.hasOwn(originals,row.name)) {

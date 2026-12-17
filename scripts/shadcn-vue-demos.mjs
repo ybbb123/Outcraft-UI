@@ -6,6 +6,7 @@ import vue from "@vitejs/plugin-vue";
 import { compile } from "tailwindcss";
 import { blockEntries } from "../data/shadcn-vue-demos/block-entries.mjs";
 import fixtures from "../data/shadcn-vue-demos/fixtures.mjs";
+import { previewModulePreloads } from "./preview-module-preloads.mjs";
 const source = resolve("data/shadcn-vue-demos");
 const out = resolve("dist/demos/shadcn-vue");
 const work = await mkdtemp(resolve(".shadcn-vue-"));
@@ -38,6 +39,7 @@ try {
  ]);
 
  const packageRoots = new Set();
+ let preloads = { files: [], hints: {} };
  const exports = new Map();
  const tokens = new Set();
  const addTokens = text => {
@@ -137,6 +139,7 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
  await writeFile(out+"/frame.css",css.build([...tokens]));
  await build({root:work,configFile:false,publicDir:false,base:"./",logLevel:"warn",
    plugins:[vue(),{name:"ybc-vue-bundle-notices",generateBundle(_options,bundle){
+     preloads = previewModulePreloads(bundle);
      for(const chunk of Object.values(bundle)) if(chunk.type==="chunk"){
        for(const id of Object.keys(chunk.modules)){
          if(!id.startsWith("/"))continue;
@@ -175,5 +178,5 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
    notices.push(metadata.name+" "+metadata.version+" ("+(metadata.license??"see notice")+")\n"+texts.join("\n\n"));
  }
  if(notices.length)await writeFile(out+"/THIRD-PARTY-NOTICES.txt",notices.join("\n\n---\n\n")+"\n");
- await writeFile("dist/shadcn-vue-demos.mjs","export default "+JSON.stringify(manifest)+";\n");
+ await writeFile("dist/shadcn-vue-demos.mjs","export default "+JSON.stringify(manifest)+";\nexport const preloads = "+JSON.stringify(preloads)+";\n");
 } finally {await rm(work,{recursive:true,force:true});}
