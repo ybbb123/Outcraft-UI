@@ -64,7 +64,7 @@ function append(parent, ...nodes) {
 
 import { icons } from "./icons.mjs";
 import { example, featured, hasLocalPreview, logoUrl, previewVariant } from "./examples.mjs";
-import { createCopyButtonPreview, isCopyButtonPreview } from "./native-preview.mjs";
+import { createNativePreview, isNativePreview } from "./native-preview.mjs";
 import thumbnailManifest from "./thumbnail-manifest.mjs";
 const icon = (name) => {
   const span = element("span", "icon");
@@ -280,7 +280,7 @@ compactPreviewBudget.addEventListener("change", () => {
 function stage(row, detail = false) {
   const area = element("div", "stage");
   const sample = example(row);
-  const nativeCopy = isCopyButtonPreview(row);
+  const native = isNativePreview(row);
   const lib = registry.libraries.get(row.library);
   const thumbnail = thumbnailManifest[row.id];
   area.classList.add("bundled-preview");
@@ -346,6 +346,7 @@ function stage(row, detail = false) {
     area.warming = false;
     clearTimeout(timer);
     if (current?.contentWindow) localPreviews.delete(current.contentWindow);
+    current?.dispose?.();
     current?.remove();
     current = undefined;
     area.classList.remove("loading-preview", "ready-preview");
@@ -357,7 +358,7 @@ function stage(row, detail = false) {
   area.mount = (automatic = false) => {
     if (!area.isConnected || current || failed ||
         (!detail && cards.classList.contains("list"))) return;
-    const view = nativeCopy ? createCopyButtonPreview() : frame(row, sample);
+    const view = native ? createNativePreview(row) : frame(row, sample);
     if (!view) return;
     current = view;
     if (automatic && !detail) {
@@ -385,7 +386,7 @@ function stage(row, detail = false) {
       launch.hidden = false;
     };
     area.append(view);
-    if (nativeCopy) view.prepare().then(ready, fail);
+    if (native) view.prepare().then(ready, fail);
     else if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
     // A user-selected preview can safely wait behind its decoded artwork on
     // a slow connection. Keep the shorter timeout for automatic gallery work.
@@ -845,7 +846,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
   );
   if (live) tabs.append(show);
   tabs.append(code);
-  if (live && !isCopyButtonPreview(row)) {
+  if (live && !isNativePreview(row)) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,

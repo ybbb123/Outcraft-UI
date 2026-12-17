@@ -1,7 +1,7 @@
 // Coverage is by exact catalogue ID (not by component family or screenshot).
 // A built adapter is a candidate for browser QA, not a claim that every
 // interaction, device, theme, or publisher variant has been verified.
-const capabilityBlocked = new Set(["shoelace/copy-button", "magic-ui/globe", "mantine/copy-button", "mantine/download-trigger", "chakra/download-trigger", "material-ui/init-color-scheme-script"]);
+const capabilityBlocked = new Set(["shoelace/copy-button", "magic-ui/globe", "material-ui/init-color-scheme-script"]);
 const documentationOnly = new Set(["mantine/getting-started"]);
 const permissive = new Set(["MIT", "Apache-2.0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Unlicense", "CC0-1.0"]);
 export function previewCoverage(catalogue, liveRows) {

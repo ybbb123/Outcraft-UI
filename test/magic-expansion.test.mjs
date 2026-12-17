@@ -40,3 +40,21 @@ test("live-data tweet entries stay searchable but aren't represented as offline 
   assert.match(await readFile(new URL("svg-dotted-map.txt", notices), "utf8"), /^MIT License/);
   assert.match(await readFile(new URL("canvas-confetti.txt", notices), "utf8"), /^ISC License/);
 });
+
+test("Magic Globe serves pinned publisher source and the labeled local photo fallback", async () => {
+  const local = new URL("../data/local-demos/", import.meta.url);
+  const output = new URL("../dist/demos/", import.meta.url);
+  const registry = JSON.parse(await readFile(new URL("magic-globe-registry.json",local),"utf8"));
+  assert.equal(registry.name,"globe");
+  assert.equal(registry.files[0].path,"registry/magicui/globe.tsx");
+  assert.deepEqual(JSON.parse(await readFile(new URL("globe.json",output),"utf8")),registry.files);
+  const fixture = await readFile(new URL("magic-globe-fixture.tsx",local),"utf8");
+  assert.match(fixture,/mapBaseBrightness: 0/);
+  assert.match(fixture,/getImageData/);
+  assert.match(fixture,/Static preview · WebGL unavailable/);
+  assert.doesNotMatch(fixture,/https?:/);
+  const still=await readFile(new URL("media/magic-globe-fallback.webp",output));
+  assert.equal(still.subarray(8,12).toString(),"WEBP");
+  assert.ok(still.length>2000 && still.length<30000);
+  for(const name of ["cobe","phenomenon"]) assert.match(await readFile(new URL(`magic-license-notices/${name}.txt`,output),"utf8"),/MIT License|Permission is hereby granted/i);
+});

@@ -82,3 +82,12 @@ if(root && ["order-board","milestone-meter","tool-harbor","survey-lines"].includ
     if(ok&&renderStudio(root,id))parent.postMessage("ybc-preview-ready","*");
   }).catch(()=>{});
 }
+
+if(root && ["terrain-board","catalog-scout","dispatch-card"].includes(id)){
+  const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href=new URL("./atelier.css",import.meta.url);
+  const loaded=new Promise(resolve=>{sheet.addEventListener("load",()=>resolve(true),{once:true});sheet.addEventListener("error",()=>resolve(false),{once:true})});
+  document.head.append(sheet);
+  Promise.all([loaded,import("./atelier.mjs")]).then(([ok,{renderAtelier}])=>{
+    if(ok&&renderAtelier(root,id))parent.postMessage("ybc-preview-ready","*");
+  }).catch(()=>{});
+}

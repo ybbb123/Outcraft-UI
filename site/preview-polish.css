@@ -94,7 +94,7 @@ html:not([data-first-look]) #cards .first-look { display: none; }
   transform: none;
 }
 
-/* Scoped non-iframe home for the reviewed Clipboard API fixture only. */
+/* Scoped non-iframe home for explicitly reviewed native capability fixtures only. */
 .stage .native-preview {
   position: absolute;
   inset: 0;
@@ -106,4 +106,5 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 }
 .stage .native-preview.ready { visibility: visible; }
 
-#cards .stage .preview-still[src$="--copy-button.webp"] { transform: none; }
+#cards .stage .preview-still[src$="--copy-button.webp"],
+#cards .stage .preview-still[src$="--download-trigger.webp"] { transform: none; }

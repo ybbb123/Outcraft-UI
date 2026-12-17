@@ -1,0 +1,29 @@
+@theme {
+  --color-sidebar-accent-foreground: #171717;
+  --color-sidebar-primary: #171717;
+  --color-sidebar-primary-foreground: #fafafa;
+  --color-sidebar-border: #e5e5e5;
+  --color-sidebar-ring: #929292;
+  --color-chart-1: #2563eb;
+  --color-chart-2: #8b5cf6;
+  --color-chart-3: #0d9488;
+  --color-chart-4: #ec4899;
+  --color-chart-5: #b45309;
+}
+#root { position: relative; display: block; min-width: 0; min-height: 100dvh; padding: 0; }
+html, body { margin: 0; min-width: 0; }
+.nova-page-status { position: fixed; inset: auto auto 8px 8px; z-index: 100; max-inline-size: calc(100vw - 16px); pointer-events: none; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--color-border); background: var(--color-background); color: var(--color-muted-foreground); font: 11px/1.4 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
+.nova-page-status:empty { display: none; }
+.nova-block-chart { inline-size: min(100% - 24px, 720px); margin: 12px auto; }
+.style-nova {
+  --chart-1: var(--color-chart-1);
+  --chart-2: var(--color-chart-2);
+  --chart-3: var(--color-chart-3);
+  --chart-4: var(--color-chart-4);
+  --chart-5: var(--color-chart-5);
+}
+
+@media (max-width: 390px) {
+  [data-slot="sidebar"][data-mobile="true"] { max-inline-size: calc(100vw - 18px); }
+  [data-slot="dialog-content"] { max-inline-size: calc(100vw - 24px); max-block-size: calc(100dvh - 24px); overflow: auto; }
+}

@@ -101,6 +101,7 @@ await import("./pinned-demos.mjs");
 await import("./core-package-demos.mjs");
 await import("./material-demos.mjs");
 await import("./nova-demos.mjs");
+await import("./nova-page-demos.mjs");
 await import("./radix-demos.mjs");
 await import("./base-ui-demos.mjs");
 await import("./motion-primitive-demos.mjs");
