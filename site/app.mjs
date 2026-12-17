@@ -956,7 +956,7 @@ function compareTip(compare) {
 
   const describedBy = compare.getAttribute("aria-describedby");
   const viewport = window.visualViewport;
-  let timer, frame, end, displayed = false;
+  let timer, cleanup, frame, end, displayed = false, leaving = false;
   const resize = new ResizeObserver(schedule);
   for (const node of [panel, panelContent, compare, tip]) resize.observe(node);
   panel.addEventListener("scroll", schedule, { passive: true });
@@ -969,6 +969,7 @@ function compareTip(compare) {
 
   function dispose() {
     clearTimeout(timer);
+    clearTimeout(cleanup);
     cancelAnimationFrame(frame);
     resize.disconnect();
     panel.removeEventListener("scroll", schedule);
@@ -986,8 +987,17 @@ function compareTip(compare) {
 
   function dismiss(restoreFocus) {
     const restore = restoreFocus && tip.contains(document.activeElement);
-    dispose();
     if (restore && compare.isConnected) compare.focus({ preventScroll: true });
+    if (!restoreFocus || !displayed || !panel.open ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return dispose();
+    displayed = false;
+    leaving = true;
+    clearTimeout(timer);
+    panel.dataset.compareWalkthrough = "leaving";
+    close.disabled = true;
+    tip.inert = true;
+    // Release the cutout and tip after the longer of their two exits.
+    cleanup = setTimeout(dispose, 175);
   }
 
   function escape(event) {
@@ -1016,6 +1026,7 @@ function compareTip(compare) {
   function position() {
     frame = 0;
     if (!panel.open || !compare.isConnected) return dispose();
+    if (leaving) return;
     const target = compare.getBoundingClientRect();
     const bounds = panel.getBoundingClientRect();
     const viewLeft = viewport?.offsetLeft ?? 0;
@@ -1068,7 +1079,7 @@ function compareTip(compare) {
 
     if (!displayed) {
       displayed = true;
-      panel.dataset.compareWalkthrough = "";
+      panel.dataset.compareWalkthrough = "shown";
       compare.setAttribute("aria-describedby", [describedBy, description.id].filter(Boolean).join(" "));
       compareTipSeen = true;
       try { localStorage.setItem(compareTipKey, "seen"); } catch {}
