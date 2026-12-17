@@ -26,3 +26,12 @@ Keep `controls.mjs` and `controls.css` alongside the other files to run these
 three. They are independent answers to broad comparison, carousel, and
 magnification ideas. No reference source, screenshots, motions, colors,
 coordinates, or assets were used to author these fixtures.
+
+## Independent studio controls
+
+- **Order Board:** drag to reorder the fictional queue, or use the row's move buttons. Reordering announces the new position without moving focus outside the row.
+- **Milestone Meter:** step through three original editorial checks, with the new status announced and reduced motion respected.
+- **Tool Harbor:** switch reading panels with a compact tab dock. Arrow keys, Home, and End work from the focused tab.
+- **Survey Lines:** toggle water routes over an original mathematical SVG contour illustration, without canvas or media dependencies.
+
+Keep `studio.mjs` and `studio.css` alongside the existing original demo files. All UI, text, and SVG are locally authored. The catalogue’s alternatives describe shared use cases only.

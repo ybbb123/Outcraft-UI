@@ -11,4 +11,8 @@ export const originals = Object.freeze({
   "revision-wipe": ["Revision Wipe", "A native range control reveals an independently illustrated earlier and refined view.", "compare", "Data display"],
   "waypoint-story": ["Waypoint Story", "A compact step-by-step carousel with arrows, named tabs, and keyboard navigation.", "carousel", "Navigation"],
   "field-lens": ["Field Lens", "Drag a 2× magnifier across a geometric trail map or move it with the arrow keys.", "lens", "Data display"],
+  "order-board": ["Order Board", "Reprioritize project cards by dragging or with keyboard-operable move controls.", "reorder", "Forms"],
+  "milestone-meter": ["Milestone Meter", "A readable release journey with three stages and a live status announcement.", "stepper", "Data display"],
+  "tool-harbor": ["Tool Harbor", "A compact accessible tool dock for switching between project views.", "dock", "Navigation"],
+  "survey-lines": ["Survey Lines", "A canvas-free topographic grid with a toggleable water route.", "background", "Motion"],
 });

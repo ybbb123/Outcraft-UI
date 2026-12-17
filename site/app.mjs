@@ -1,5 +1,5 @@
 import { posterFor } from "./poster-frame.mjs";
-import { createSearch } from "./lib/search.mjs";
+import { createSearch, unpackGalleryEntry } from "./lib/search.mjs";
 
 const byId = (id) => document.getElementById(id);
 const searchInput = byId("query");
@@ -150,7 +150,7 @@ function scheduleVisiblePreviews() {
   scheduledPreviews = true;
   queueMicrotask(() => {
     scheduledPreviews = false;
-    if (cards.classList.contains("list") || document.hidden) return;
+    if (cards.classList.contains("list") || document.hidden || panel.open) return;
     const compact = compactPreviewBudget.matches;
     const capacity = compact ? 4 : 8;
     const visible = [...visibleStages].sort((a, b) => b[1] - a[1]);
@@ -205,7 +205,7 @@ const observer = new IntersectionObserver(
       clearTimeout(target.release);
       if (isIntersecting && intersectionRatio > 0) {
         visibleStages.set(target, intersectionRatio);
-        if (target.dataset.started) target.mount();
+        if (target.dataset.started && !panel.open) target.mount();
       } else {
         visibleStages.delete(target);
         if (target.classList.contains("ready-preview") || target.classList.contains("loading-preview"))
@@ -387,7 +387,9 @@ function stage(row, detail = false) {
     area.append(view);
     if (nativeCopy) view.prepare().then(ready, fail);
     else if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
-    timer = setTimeout(fail, 7000);
+    // A user-selected preview can safely wait behind its decoded artwork on
+    // a slow connection. Keep the shorter timeout for automatic gallery work.
+    timer = setTimeout(fail, detail ? 15000 : 7000);
   };
 
   if (detail && area.auto()) queueMicrotask(() => area.mount());
@@ -397,9 +399,11 @@ function stage(row, detail = false) {
   }
   return area;
 }
-function card({ row, variants }) {
+const alternativeText = ({publisher, title}) => `Original alternative to ${publisher} · ${title}`;
+
+function card({ row, variants, originalAlternative }) {
   const item = element("article");
-  const title = button(row.title, () => showComponent(row.id));
+  const title = button(row.title, () => showComponent(row.id, "preview", originalAlternative));
   title.className = "title";
   title.title = row.title;
   const info = element("div", "info");
@@ -417,6 +421,7 @@ function card({ row, variants }) {
     subtitle.append(compare);
   }
   text.append(title, subtitle);
+  if (originalAlternative) text.append(element("p", "original-alternative", alternativeText(originalAlternative)));
   const save = button(
     "",
     () => {
@@ -434,7 +439,7 @@ function card({ row, variants }) {
   save.className = "icon-control";
   save.setAttribute("aria-label", "Save " + row.title);
   save.setAttribute("aria-pressed", saved.has(row.id));
-  const expand = button("", () => showComponent(row.id), "expand");
+  const expand = button("", () => showComponent(row.id, "preview", originalAlternative), "expand");
   expand.className = "icon-control";
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
@@ -659,7 +664,14 @@ function sourceBox(source, label = "Copy upstream reference") {
 }
 
 function openPanel() {
-  if (!panel.open) panel.showModal();
+  if (!panel.open) {
+    panel.showModal();
+    // A focused preview should not compete with speculative gallery bundles.
+    // Keep decoded artwork and already-working frames behind the inspector.
+    for (const preview of automaticStages) {
+      if (preview.warming || preview.classList.contains("loading-preview")) preview.unmount();
+    }
+  }
   panel.scrollTop = 0;
 }
 
@@ -718,7 +730,7 @@ function comparison(primary, alternatives) {
   return view;
 }
 
-function showComponent(id, initialView = "preview") {
+function showComponent(id, initialView = "preview", originalAlternative) {
   const row = indexed.get(id) ??
     [...indexed.values()].find((item) => item.aliases?.some((alias) => alias.id === id));
   if (!row) return;
@@ -737,6 +749,9 @@ function showComponent(id, initialView = "preview") {
     if (text) tags.append(element("span", "pill", text));
   }
   panelContent.append(tags, title);
+  if (originalAlternative && row.authorship === "first-party-original") {
+    panelContent.append(element("p", "note", alternativeText(originalAlternative)));
+  }
   if (row.description) panelContent.append(element("p", "", row.description));
   if (!live) {
     panelContent.append(element("p", "note",
@@ -1016,7 +1031,7 @@ async function getJson(file) {
 }
 
 async function start() {
-  const data = await getJson("gallery-entry.json");
+  const data = unpackGalleryEntry(await getJson("gallery-entry.json"));
   indexedCount = data.indexedCount;
   if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile))
     throw new Error("Invalid semantic index");
@@ -1286,6 +1301,7 @@ panel.addEventListener("close", () => {
   pushState();
   panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
   panelContent.replaceChildren();
+  scheduleVisiblePreviews();
 });
 panel.addEventListener("click", (event) => {
   if (event.target === panel) panel.close();

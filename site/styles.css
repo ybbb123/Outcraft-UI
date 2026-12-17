@@ -440,6 +440,12 @@ article .stage {
   text-overflow: ellipsis;
   overflow: hidden;
 }
+#cards .original-alternative {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
 .extra {
   flex-shrink: 0;
   white-space: nowrap;

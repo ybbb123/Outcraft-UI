@@ -12,7 +12,11 @@ test("first-view payload includes only hosted examples; full catalogue is preser
   const entrySource = await read("data/gallery-entry.json");
   const gallery = JSON.parse(await read("data/gallery.json"));
   const full = JSON.parse(fullSource);
-  const entry = JSON.parse(entrySource);
+  const transport = JSON.parse(entrySource);
+  const { unpackGalleryEntry } = await import("../dist/lib/search.mjs");
+  const entry = unpackGalleryEntry(transport);
+  assert.ok(transport.dependencySets.length < entry.components.length / 3);
+  assert.equal(unpackGalleryEntry(entry),entry,"already-expanded data remains compatible");
   assert.equal(entry.indexedCount, full.components.length);
   assert.equal(entry.wordfile, full.wordfile);
   assert.deepEqual(gallery.components, full.components.filter(hasLocalPreview));
@@ -23,6 +27,8 @@ test("first-view payload includes only hosted examples; full catalogue is preser
     assert.equal(row.source.url,fullRow.source.url);
     assert.equal(row.install.command,fullRow.install.command);
     assert.equal(row.preview.variant,fullRow.preview.variant);
+    for (const field of ["dependencies","devDependencies","registryDependencies"])
+      assert.deepEqual(row[field] ?? [],fullRow[field] ?? [],row.id+" "+field);
     assert.equal(hasLocalPreview(row),true,row.id);
   }
   assert.ok(gzipSync(entrySource).length < gzipSync(fullSource).length / 3);

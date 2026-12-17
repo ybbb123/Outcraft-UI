@@ -74,3 +74,11 @@ if (Object.hasOwn(demos,id)) {
     if (ready && root.firstElementChild) parent.postMessage("ybc-preview-ready","*");
   }).catch(() => { /* The catalogue's preview loader handles a failed asset. */ });
 }
+if(root && ["order-board","milestone-meter","tool-harbor","survey-lines"].includes(id)){
+  const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href=new URL("./studio.css",import.meta.url);
+  const loaded=new Promise(resolve=>{sheet.addEventListener("load",()=>resolve(true),{once:true});sheet.addEventListener("error",()=>resolve(false),{once:true})});
+  document.head.append(sheet);
+  Promise.all([loaded,import("./studio.mjs")]).then(([ok,{renderStudio}])=>{
+    if(ok&&renderStudio(root,id))parent.postMessage("ybc-preview-ready","*");
+  }).catch(()=>{});
+}

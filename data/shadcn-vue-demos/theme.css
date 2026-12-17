@@ -44,3 +44,23 @@ body{margin:0;color:var(--color-foreground);background:var(--color-background);f
 .vue-chart [data-slot=card-header] button{padding:3px 6px}
 .vue-chart [data-slot=card-header] [role=combobox]{display:flex;min-height:25px;height:auto;max-width:132px;font-size:11px}
 .vue-chart:has([data-active],[role=combobox]) [data-slot=chart]{min-height:min(35dvh,110px);height:min(35dvh,110px)}
+/* Real full page layout within a bounded, scrollable iframe, not a scaled image. */
+#root.vue-block{display:block;place-items:normal;height:100dvh;overflow:auto;overscroll-behavior:contain;min-height:0;padding:0}
+.vue-block [data-slot=sidebar-wrapper]{min-height:100dvh}
+.vue-block [data-slot=sidebar-gap]{max-width:min(240px,30vw)}
+.vue-block-status{position:fixed;inset:auto 8px 8px;max-width:max-content;margin:auto;padding:5px 8px;color:var(--color-foreground);background:var(--color-background);border:1px solid var(--color-border);border-radius:6px;font-size:12px;z-index:60;pointer-events:none}
+.vue-block-status:empty{display:none}
+.vue-block[data-block="products-01"]>div>div>div:first-child,
+.vue-block[data-block="products-01"]>div>div>div:first-child>div{flex-wrap:wrap;justify-content:flex-start}
+.vue-block[data-block="products-01"] [data-slot=tabs-list]{flex-wrap:wrap;height:auto}
+.vue-block[data-block="products-01"] [data-slot=table-container]{overflow:auto;max-width:100%}
+.vue-block[data-block="dashboard-01"]{--chart-1:#6553d0;--chart-2:#369bb0;--chart-3:#e08c40;--chart-4:#35a486;--chart-5:#ce657e}
+.vue-block[data-block="dashboard-01"] [data-slot=sidebar-inset]{min-width:0}
+.vue-block[data-block="dashboard-01"] [data-slot=table-container]{overflow:auto;max-width:100%}
+.vue-block[data-block="otp-05"] [data-slot=input-otp-group]{gap:clamp(4px,1.6vw,10px)}
+.vue-block[data-block="otp-05"] [data-slot=input-otp-group]>[data-slot=input-otp-slot]{width:clamp(24px,9vw,48px);height:clamp(38px,11vw,64px)}
+.vue-block[data-block="products-01"]>div,.vue-block[data-block="products-01"]>div>div{width:100%;max-width:100%;min-width:0}
+/* The nested settings dialog may linger in Reka's closed animation state.
+   A closed preview must not remain visible or intercept the opener. */
+body:has(.vue-block[data-block="sidebar-13"]) [data-state="closed"][data-slot="dialog-content"],
+body:has(.vue-block[data-block="sidebar-13"]) [data-state="closed"][data-slot="dialog-overlay"]{visibility:hidden;pointer-events:none}
