@@ -536,9 +536,6 @@ dialog p {
     background: #35353d;
   }
 }
-.keyboard * {
-  transition: none !important;
-}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -691,11 +688,7 @@ dialog p {
   .bar p {
     padding-top: 7px;
   }
-  .info button:not(.title) {
-    min-width: 38px;
-    min-height: 38px;
-    justify-content: center;
-  }
+
 }
 .logo {
   background: transparent;
@@ -742,21 +735,24 @@ dialog p {
 .stage iframe.ready {
   opacity: 1;
 }
-.stage.docs iframe {
-  width: 150%;
-  height: 150%;
-  transform: scale(0.66667);
-  transform-origin: 0 0;
-}
 .surface .stage {
   height: clamp(300px, 48vh, 520px);
 }
-.info a.publisher {
+.info .icon-control {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 34px;
-  color: #656577;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  padding: 0;
+  color: #676875;
+}
+@media (max-width: 635px) {
+  .info .icon-control {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+  }
 }
 .divider {
   grid-column: 1/-1;
@@ -849,36 +845,23 @@ article .stage iframe.magic {
   transform-origin: 0 0;
   transform: scale(0.893);
 }
-#panel .stage.docs iframe {
-  width: 125%;
-  height: 125%;
-  transform: scale(0.8);
+.preview-status {
+  font-size: 12px;
+  color: var(--muted);
 }
-.stage:has(iframe:not(.ready)) .cover button {
-  visibility: hidden;
-}
-.stage:has(iframe:not(.ready)) .cover .logo {
+.preview-status:empty { display: none; }
+.stage iframe:not(.ready) { pointer-events: none; visibility: hidden; }
+.stage.ready-preview .cover { visibility: hidden; }
+.stage > .preview-link {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  animation: waiting 1.25s ease-in-out infinite alternate;
+  z-index: 1;
+  right: 8px;
+  bottom: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid #dddde5;
+  font-size: 12px;
 }
-.stage:has(iframe:not(.ready)) .cover p {
-  visibility: hidden;
-}
-@keyframes waiting {
-  from {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stage:has(iframe:not(.ready)) .cover .logo {
-    animation: none;
-  }
-}
-.stage:has(iframe.ready) .cover {
-  visibility: hidden;
-}
+
+.stage:not(.failed-preview) > .preview-fallback-link { display: none; }

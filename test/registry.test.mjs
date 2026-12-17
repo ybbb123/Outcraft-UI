@@ -64,6 +64,18 @@ test("related implementations and dependency resolution retain original referenc
   assert.equal(installationPlan(registry, "invalid/value"), null);
 });
 
+test("npm plans include documented styling setup without claiming a verified install", () => {
+  for (const [id, command] of [
+    ["material-ui/button", "npm install @mui/material @emotion/react @emotion/styled"],
+    ["chakra/button", "npm install @chakra-ui/react @emotion/react"],
+  ]) {
+    const plan = installationPlan(registry, id);
+    assert.equal(plan.install.command, command);
+    assert.equal(plan.complete, true);
+    assert.equal(plan.installationVerified, false);
+  }
+});
+
 test("installation plans can read missing requirements from the exact upstream item", async t => {
   const id = "animate-ui/backgrounds-bubble";
   const expected = registry.items.get(id).source.manifest;

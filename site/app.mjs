@@ -17,6 +17,7 @@ const filterLabels = {
 let registry;
 let category = "";
 let pageOffset = 0;
+let useSemanticForResults = false;
 let activeId = "";
 let timer;
 
@@ -38,13 +39,14 @@ function safeUrl(value) {
   }
 }
 
-function outbound(value, label, style = "text") {
+function outbound(value, label, style = "text", iconName) {
   const url = safeUrl(value);
   if (!url) return null;
   const link = element("a", style, label);
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
+  if (iconName) link.append(icon(iconName));
   return link;
 }
 
@@ -95,81 +97,115 @@ function logo(lib) {
   img.onerror = () => (img.hidden = true);
   return img;
 }
-function frame(row) {
+function frame(row, sample = example(row)) {
   const view = element("iframe");
   view.title = row.title + " · " + registry.libraries.get(row.library).name;
   view.referrerPolicy = "no-referrer";
-  const sample = example(row);
   view.setAttribute("sandbox", "allow-scripts");
   if (sample) {
     view.srcdoc = sample;
     if (row.library === "magic-ui") view.className = "magic";
   } else {
-    const url = safeUrl(row.preview.embed || row.preview.url);
+    const url = safeUrl(row.preview.embed);
     if (!url || new URL(url).origin === location.origin) return null;
     view.setAttribute("sandbox", "allow-scripts allow-same-origin");
     view.src = url;
   }
   return view;
 }
+
+const localPreviews = new WeakMap();
+window.addEventListener("message", (event) => {
+  if (event.data === "ybc-preview-ready")
+    localPreviews.get(event.source)?.();
+});
+
 const observer = new IntersectionObserver(
   (entries) => {
     for (const { target, isIntersecting } of entries) {
       clearTimeout(target.release);
       if (isIntersecting) {
-        if (target.auto) target.mount();
+        if (target.auto || target.dataset.started) target.mount();
       } else
         target.release = setTimeout(() => {
-          if (!target.contains(document.activeElement))
-            target.querySelector("iframe")?.remove();
+          if (!target.contains(document.activeElement)) target.unmount();
         }, 900);
     }
   },
   { rootMargin: "100px 0px" },
 );
+
 function stage(row, detail = false) {
   const area = element("div", "stage");
-  const inline = example(row) || row.preview.embed;
-  const url = safeUrl(row.preview.embed || row.preview.url);
+  const sample = example(row);
+  const embed = safeUrl(row.preview.embed);
+  const publisher = embed || row.preview.url || row.docs;
   const lib = registry.libraries.get(row.library);
   const fallback = element("div", "cover");
-  const auto =
-    inline && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const launch = button(
-    inline ? "Play demo" : "Load publisher page",
-    () => {
-      area.mount();
-      area.dataset.started = "true";
-      if (!detail) observer.observe(area);
-    },
-    "panels-top-left",
-  );
-  fallback.append(logo(lib));
-  if (!inline)
-    fallback.append(
-      element("p", "", row.description || row.framework + " · " + row.category),
-    );
-  if (inline || url) fallback.append(launch);
-  else append(fallback, outbound(row.source.url, "View source ↗"));
+  const state = element("span", "preview-status");
+  state.setAttribute("role", "status");
+  const description = element("p", "", row.description || row.framework + " · " + row.category);
+  let current, timer;
+  let failed = false;
+  const launch = button(sample ? "Play demo" : "Load publisher preview", () => {
+    failed = false;
+    area.dataset.started = "true";
+    area.mount();
+  }, "panels-top-left");
+  const external = outbound(publisher, "Open publisher demo", "preview-link", "arrow-up-right");
+  fallback.append(logo(lib), description);
+  if (sample || embed) fallback.append(launch, state);
+  else if (external) fallback.append(external);
+  else append(fallback, outbound(row.source.url, "View source", "text", "arrow-up-right"));
   area.append(fallback);
-  if (!inline && url) area.classList.add("docs");
-  area.mount = () => {
-    if (
-      !area.isConnected ||
-      area.querySelector("iframe") ||
-      (!detail && cards.classList.contains("list"))
-    )
-      return;
-    const view = frame(row);
-    if (!view) return;
-    view.onload = () => view.classList.add("ready");
-    area.append(view);
-  };
-  if (detail) queueMicrotask(area.mount);
-  else if (auto) {
-    area.auto = true;
-    observer.observe(area);
+  if ((sample || embed) && external) {
+    if (sample) external.classList.add("preview-fallback-link");
+    area.append(external);
   }
+  area.auto = !!sample && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  area.unmount = () => {
+    clearTimeout(timer);
+    if (current?.contentWindow) localPreviews.delete(current.contentWindow);
+    current?.remove();
+    current = undefined;
+    area.classList.remove("loading-preview", "ready-preview");
+    area.classList.toggle("failed-preview", failed);
+    launch.disabled = false;
+    if (!failed) state.textContent = "";
+  };
+
+  area.mount = () => {
+    if (!area.isConnected || current || failed ||
+        (!detail && cards.classList.contains("list"))) return;
+    const view = frame(row, sample);
+    if (!view) return;
+    current = view;
+    launch.disabled = true;
+    state.textContent = "Loading preview…";
+    area.classList.remove("failed-preview");
+    area.classList.add("loading-preview");
+    const ready = () => {
+      if (current !== view || !view.isConnected) return;
+      clearTimeout(timer);
+      view.classList.add("ready");
+      area.classList.remove("loading-preview");
+      area.classList.add("ready-preview");
+      state.textContent = "";
+    };
+    if (!sample) view.addEventListener("load", ready, { once: true });
+    area.append(view);
+    if (sample && view.contentWindow) localPreviews.set(view.contentWindow, ready);
+    timer = setTimeout(() => {
+      failed = true;
+      area.unmount();
+      launch.textContent = "Retry preview";
+      state.textContent = "Preview unavailable.";
+    }, 7000);
+  };
+
+  if (detail && area.auto) queueMicrotask(area.mount);
+  else if (!detail && (sample || embed)) observer.observe(area);
   return area;
 }
 function card({ row, variants }) {
@@ -198,18 +234,19 @@ function card({ row, variants }) {
     },
     "bookmark",
   );
+  save.className = "icon-control";
   save.setAttribute("aria-label", "Save " + row.title);
   save.setAttribute("aria-pressed", saved.has(row.id));
   const expand = button("", () => showComponent(row.id), "expand");
+  expand.className = "icon-control";
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
   item.append(stage(row));
-  if (row.preview.embed) subtitle.prepend("New York · ");
+  if (row.preview.variant?.startsWith("new-york")) subtitle.prepend("New York · ");
   if (row.preview.url) {
-    const link = outbound(row.preview.url, "", "publisher");
+    const link = outbound(row.preview.url, "", "publisher icon-control", "arrow-up-right");
     if (link) {
       link.setAttribute("aria-label", "Open publisher demo for " + row.title);
-      link.append(icon("arrow-up-right"));
       info.insertBefore(link, save);
     }
   }
@@ -243,6 +280,8 @@ function render(reset = true) {
   if (!registry) return;
   if (reset) {
     pageOffset = 0;
+    // Page offsets are only valid for the ranking used to render page one.
+    useSemanticForResults = Boolean(registry.model);
     if (window.scrollY > 180 && !panel.open) window.scrollTo(0, 0);
   }
   const selected = getFilters();
@@ -253,6 +292,7 @@ function render(reset = true) {
     ...selected,
     limit: 24,
     offset: pageOffset,
+    semantic: useSemanticForResults,
     saved:
       category === "Featured" ? new Set(featured) : savedOnly ? saved : null,
     group: !savedOnly,
@@ -268,6 +308,10 @@ function render(reset = true) {
   document.querySelector("kbd").hidden = !!query;
   if (reset) {
     observer.disconnect();
+    for (const stage of cards.querySelectorAll(".stage")) {
+      clearTimeout(stage.release);
+      stage.unmount();
+    }
     cards.replaceChildren();
   }
   byId("featured").classList.toggle("active", category === "Featured");
@@ -352,8 +396,8 @@ function codeBox(code, label = "Copy command") {
 }
 
 // Keep the original string for the clipboard. Only text nodes enter the code view.
-function sourceBox(source) {
-  const box = codeBox(source, "Copy source");
+function sourceBox(source, label = "Copy upstream reference") {
+  const box = codeBox(source, label);
   if (source.length > 120000) return box;
   const tokens =
     /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<keyword>\b(?:export|import|from|as|function|async|await|const|let|return|default|if|else|type|interface|class|new|extends|true|false|null|undefined)\b)|(?<symbol>\b[A-Z][\w$]*\b)/g;
@@ -395,6 +439,7 @@ function showComponent(id) {
     );
   if (!row) return;
   activeId = row.id;
+  panelContent.querySelector(".stage")?.unmount();
   panelContent.replaceChildren();
   const title = element("h2", "", row.title);
   title.id = "panel-title";
@@ -416,11 +461,17 @@ function showComponent(id) {
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
     active = control;
+    const previous = surface.firstElementChild;
+    if (previous && previous !== view) previous.unmount?.();
     surface.replaceChildren(view);
   }
   const show = button(
     "Preview",
-    () => switchTo(show, preview),
+    () => {
+      if (active === show) return;
+      switchTo(show, preview);
+      if (preview.auto || preview.dataset.started) preview.mount();
+    },
     "panels-top-left",
   );
   const code = button(
@@ -480,7 +531,7 @@ function showComponent(id) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,
-        codeBox(example(row) || frame(row).outerHTML, "Copy demo HTML"),
+        codeBox(example(row) || frame(row)?.outerHTML || "", "Copy demo HTML"),
       ),
     );
     tabs.append(demo);
@@ -488,7 +539,7 @@ function showComponent(id) {
   panelContent.append(tabs, surface);
   if (example(row) || row.preview.url || row.preview.embed) show.click();
   else code.click();
-  if (row.preview.embed)
+  if (row.preview.variant?.startsWith("new-york"))
     panelContent.append(
       element(
         "p",
@@ -499,9 +550,9 @@ function showComponent(id) {
   const actions = element("div", "panel-actions");
   append(
     actions,
-    outbound(row.preview.url, "Publisher demo ↗"),
-    row.docs !== row.preview.url && outbound(row.docs, "Documentation ↗"),
-    outbound(row.source.url, "Original source ↗"),
+    outbound(row.preview.url, "Publisher demo", "text", "arrow-up-right"),
+    row.docs !== row.preview.url && outbound(row.docs, "Documentation", "text", "arrow-up-right"),
+    outbound(row.source.url, "Original source", "text", "arrow-up-right"),
   );
   panelContent.append(
     actions,
@@ -524,7 +575,9 @@ function showComponent(id) {
       panelContent,
       outbound(
         row.install.setup,
-        "Follow the recipe after installing the primitives ↗",
+        "Follow the recipe after installing the primitives",
+        "text",
+        "arrow-up-right",
       ),
     );
   const licence = element("p");
@@ -532,7 +585,7 @@ function showComponent(id) {
     row.license.id === "NOASSERTION" ? "License unverified" : row.license.id;
   append(
     licence,
-    outbound(row.license.url, `${licenseText} ↗`) ??
+    outbound(row.license.url, licenseText, "text", "arrow-up-right") ??
       element("span", "", licenseText),
   );
   panelContent.append(licence);
@@ -837,22 +890,23 @@ byId("saved").onclick = () => {
 for (const view of ["grid", "list"])
   byId(view).onclick = () => {
     cards.classList.toggle("list", view === "list");
-    if (view === "list")
-      for (const view of cards.querySelectorAll("iframe")) view.remove();
+    for (const stage of cards.querySelectorAll(".stage")) {
+      if (view === "list") stage.unmount();
+      else if (stage.auto || stage.dataset.started) {
+        // Re-observing requests a fresh intersection after the layout switch.
+        observer.unobserve(stage);
+        observer.observe(stage);
+      }
+    }
     for (const id of ["grid", "list"])
       byId(id).setAttribute("aria-pressed", id === view);
   };
-document.addEventListener("keydown", () =>
-  document.body.classList.add("keyboard"),
-);
-document.addEventListener("pointerdown", () =>
-  document.body.classList.remove("keyboard"),
-);
 byId("mcp-button").addEventListener("click", showMcp);
 panel.querySelector(".close").addEventListener("click", () => panel.close());
 panel.addEventListener("close", () => {
   activeId = "";
   pushState();
+  panelContent.querySelector(".stage")?.unmount();
   panelContent.replaceChildren();
 });
 panel.addEventListener("click", (event) => {

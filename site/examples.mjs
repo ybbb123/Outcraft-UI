@@ -22,6 +22,16 @@ export const featured = [
   "aceternity/3d-card",
   "motion-primitives/animated-group",
 ];
+const reportHtmlReady = `<script>
+window.addEventListener("load", async () => {
+  const styles = [...document.querySelectorAll('link[rel="stylesheet"]')];
+  if (styles.some(link => !link.sheet)) return;
+  const elements = [...document.querySelectorAll("*")].filter(node => node.localName.startsWith("sl-"));
+  await Promise.all([...new Set(elements.map(node => node.localName))].map(name => customElements.whenDefined(name)));
+  await Promise.all(elements.map(node => node.updateComplete));
+  if (document.body.children.length) parent.postMessage("ybc-preview-ready", "*");
+}, {once:true});
+</script>`;
 const base = new URL("demos/", import.meta.url).href;
 export function example(row) {
   if (html[row.id]) {
@@ -43,7 +53,7 @@ export function example(row) {
       '<!doctype html><meta charset="utf-8">' +
       assets +
       "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
-      html[row.id]
+      html[row.id] + reportHtmlReady
     );
   }
   if (row.library !== "magic-ui" || !demos.has(row.name)) return null;

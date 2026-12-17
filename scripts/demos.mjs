@@ -72,9 +72,9 @@ try {
     entryPoints[name] = temp + "/" + name + "-entry.tsx";
     await writeFile(
       entryPoints[name],
-      'import {createRoot} from "react-dom/client";import Demo from "./' +
+      'import {createRoot} from "react-dom/client";import {useEffect} from "react";import Demo from "./' +
         name +
-        '"; createRoot(document.getElementById("root")).render(<Demo/>)',
+        '";function Example(){useEffect(()=>{const el=document.getElementById("root");const notify=()=>{if(el.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)',
     );
   }
   await build({
