@@ -8,4 +8,7 @@ export const originals = Object.freeze({
   "mosaic-sweep": ["Mosaic Sweep", "A minimal tile field lights outward from the selected position.", "grid"],
   "elastic-rail": ["Elastic Rail", "A three-option picker moves a pill beneath the selected label.", "segmented-control"],
   "orbit-signals": ["Orbit Signals", "Three data points orbit a hub, with a switch to change direction.", "orbiting-circles"],
+  "revision-wipe": ["Revision Wipe", "A native range control reveals an independently illustrated earlier and refined view.", "compare", "Data display"],
+  "waypoint-story": ["Waypoint Story", "A compact step-by-step carousel with arrows, named tabs, and keyboard navigation.", "carousel", "Navigation"],
+  "field-lens": ["Field Lens", "Drag a 2× magnifier across a geometric trail map or move it with the arrow keys.", "lens", "Data display"],
 });

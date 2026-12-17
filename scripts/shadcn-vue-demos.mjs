@@ -13,6 +13,30 @@ const input = {}, manifest = {};
 try {
  await cp(source,work,{recursive:true});
  await mkdir(out,{recursive:true});
+ // These publisher examples run in an opaque frame: don't read or write
+ // preferences that would throw SecurityError. Work only in the temporary copy.
+ const adapt = async (path, replacements) => {
+   const file=work+"/"+path;
+   let code=await readFile(file,"utf8");
+   for(const [before,after] of replacements){
+     if(!code.includes(before))throw Error("Pinned preview adaptation marker changed: "+path);
+     code=code.replaceAll(before,after);
+   }
+   await writeFile(file,code);
+ };
+ await adapt("ui/sidebar/SidebarProvider.vue",[
+   ['defaultOpen: !defaultDocument?.cookie.includes(`${SIDEBAR_COOKIE_NAME}=false`)', 'defaultOpen: true'],
+   ['document.cookie = `${SIDEBAR_COOKIE_NAME}=${open.value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`','// Preview preferences stay in Vue state.'],
+ ]);
+ await adapt("ui/sonner/Sonner.vue",[['useColorMode()', 'useColorMode({ storageKey: null })']]);
+ for(const c of ["ChartAreaInteractive","ChartBarInteractive","ChartLineInteractive"]){
+   await adapt("charts/"+c+".vue",[['<script setup lang="ts">','<script setup lang="ts">\nimport {ref,computed} from "vue";']]);
+ }
+ await adapt("charts/ChartDemo.vue",[[':x="(d: Data) => d.month"', ':x="(d: Data) => chartData.indexOf(d)"'],
+   [':tick-format="(value: string) => value.slice(0, 3)"', ':tick-format="(value: number) => chartData[value]?.month.slice(0, 3) ?? \'\'" :tick-values="[0,1,2,3,4,5]"'],
+ ]);
+
+ const packageRoots = new Set();
  const exports = new Map();
  const tokens = new Set();
  const addTokens = text => {
@@ -23,6 +47,7 @@ try {
    for(const file of files.filter(name=>/\.(?:vue|ts)$/.test(name))){
      const text=await readFile(work+"/ui/"+dir+"/"+file,"utf8");
      addTokens(text);
+     if(file==="index.ts" && dir==="form")exports.set("FormField",dir);
      if(file==="index.ts") for(const hit of text.matchAll(/^export \{ default as (\w+) \} from/gm))exports.set(hit[1],dir);
    }
  }
@@ -35,9 +60,17 @@ try {
      return `import {${n}} from "./ui/${exports.get(n)}";`;
    }).join("\n");
    const file = work+"/"+name;
+   const setup = {
+     calendar:'import {CalendarDate} from "@internationalized/date";',
+     "range-calendar":'import {CalendarDate} from "@internationalized/date";',
+     form:'import {useForm} from "vee-validate";const {validate}=useForm();',
+     questionnaire:'const question=ref("priority");const questions=[{name:"priority",required:true,choices:[{value:"search"},{value:"docs"}]},{name:"timing",choices:[{value:"now"}]}];',
+     sonner:'import {toast} from "vue-sonner";',
+   }[name] ?? "";
    await writeFile(file+".vue",`<script setup lang="ts">
 import {ref} from "vue";
 ${imports}
+${setup}
 const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider=ref([40]);
 </script>
 <template><main class="vue-frame" data-align="${centered.has(name)?"center":"stretch"}">${html}</main></template>`);
@@ -45,17 +78,56 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
    input[name]=file+".js";
    manifest["shadcn-vue/"+name]=name;
  }
+ for(const chart of (await readdir(work+"/charts")).filter(name=>/^Chart[A-Za-z]+\.vue$/.test(name))){
+   const name=chart==="ChartDemo.vue"?"chart":chart.replace(/\.vue$/,"").replace(/([a-z])([A-Z])/g,"$1-$2").toLowerCase();
+   addTokens(await readFile(work+"/charts/"+chart,"utf8"));
+   const file=work+"/"+name+".js";
+   await writeFile(file,`import {createApp,nextTick} from "vue";import Demo from "./charts/${chart}";
+     const root=document.querySelector("#root");root.classList.add("vue-chart");createApp(Demo).mount(root);
+     await nextTick();
+     let ticks=0;const ready=()=>{if(document.querySelector('svg[data-vis-xy-container] path,svg[data-vis-single-container] path,[data-vis-xy-container] svg path,[data-vis-single-container] svg path,[data-vis-xy-container] svg rect')&&document.querySelector('link[rel=stylesheet]')?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
+     if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
+   input[name]=file;manifest["shadcn-vue/"+name]=name;
+ }
  const css=await compile((await readFile("node_modules/tailwindcss/index.css","utf8"))+"\n"+(await readFile("data/nova/tw-animate.css","utf8"))+"\n"+(await readFile(source+"/theme.css","utf8")));
  await writeFile(out+"/frame.css",css.build([...tokens]));
  await build({root:work,configFile:false,publicDir:false,base:"./",logLevel:"warn",
-   plugins:[vue()],resolve:{alias:{"@/registry/new-york-v4/ui":work+"/ui",cn:work+"/utils.ts"}},
+   plugins:[vue(),{name:"ybc-vue-bundle-notices",generateBundle(_options,bundle){
+     for(const chunk of Object.values(bundle)) if(chunk.type==="chunk"){
+       for(const id of Object.keys(chunk.modules)){
+         if(!id.startsWith("/"))continue;
+         const marker="/node_modules/";
+         const pos=id.lastIndexOf(marker);
+         if(pos===-1)continue;
+         const segments=id.slice(pos+marker.length).split("/");
+         const count=segments[0].startsWith("@")?2:1;
+         packageRoots.add(id.slice(0,pos+marker.length)+segments.slice(0,count).join("/"));
+       }
+     }
+   }}],resolve:{alias:{"@/registry/new-york-v4/ui":work+"/ui",cn:work+"/utils.ts"}},
    build:{target:"esnext",outDir:out,emptyOutDir:false,rollupOptions:{input,output:{entryFileNames:"[name].mjs",chunkFileNames:"chunk-[hash].mjs",assetFileNames:"[name]-[hash][extname]"}}}
  });
  await Promise.all([
    copyFile(source+"/LICENSE.txt",out+"/LICENSE.txt"),
    copyFile("node_modules/reka-ui/LICENSE",out+"/LICENSE-reka.txt"),
    copyFile("node_modules/@lucide/vue/LICENSE",out+"/LICENSE-lucide.txt"),
-   copyFile("data/nova/TW-ANIMATE-LICENSE.txt",out+"/LICENSE-tw-animate.txt")
+   copyFile("data/nova/TW-ANIMATE-LICENSE.txt",out+"/LICENSE-tw-animate.txt"),
+   copyFile("data/local-demos/shadcn/EMBLA-LICENSE.md",out+"/LICENSE-embla.txt"),
+   ...["@unovis/vue","@unovis/ts","vee-validate","vue-input-otp","vue-sonner","@internationalized/date"].map(name=>copyFile("node_modules/"+name+"/LICENSE",out+"/LICENSE-"+name.replace(/[\/@]+/g,"-").replace(/^-/,"")+".txt"))
  ]);
+ // Archive notices for package code actually emitted, including chart dependencies.
+ const notices = [];
+ for(const root of [...packageRoots].sort()){
+   const metadata=JSON.parse(await readFile(root+"/package.json","utf8"));
+   if(metadata.private && !metadata.license)continue;
+   const names=(await readdir(root)).filter(name=>/^(?:licen[cs]e|notice|copying|copyright)(?:[. _-].*)?$/i.test(name)).sort();
+   const texts=[];
+   for(const name of names){
+     const value=await readFile(root+"/"+name,"utf8").catch(error=>{if(error.code==="EISDIR")return "";throw error});
+     if(value)texts.push(name+"\n"+value.trim());
+   }
+   notices.push(metadata.name+" "+metadata.version+" ("+(metadata.license??"see notice")+")\n"+texts.join("\n\n"));
+ }
+ if(notices.length)await writeFile(out+"/THIRD-PARTY-NOTICES.txt",notices.join("\n\n---\n\n")+"\n");
  await writeFile("dist/shadcn-vue-demos.mjs","export default "+JSON.stringify(manifest)+";\n");
 } finally {await rm(work,{recursive:true,force:true});}

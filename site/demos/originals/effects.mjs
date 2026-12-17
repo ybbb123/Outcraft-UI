@@ -69,4 +69,8 @@ if (Object.hasOwn(demos,id)) {
   });
   const ready=()=>{if(document.querySelector("link")?.sheet && root.firstElementChild) parent.postMessage("ybc-preview-ready","*");};
   if(document.readyState==="complete")ready();else addEventListener("load",ready,{once:true});
+} else if (root && ["revision-wipe","waypoint-story","field-lens"].includes(id)) {
+  import("./controls.mjs").then(({renderControl}) => renderControl(root,id)).then((ready) => {
+    if (ready && root.firstElementChild) parent.postMessage("ybc-preview-ready","*");
+  }).catch(() => { /* The catalogue's preview loader handles a failed asset. */ });
 }

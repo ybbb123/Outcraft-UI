@@ -15,6 +15,9 @@ const alternativesFor = {
   "mosaic-sweep": ["aceternity/background-boxes"],
   "elastic-rail": ["aceternity/tabs"],
   "orbit-signals": ["react-bits/orbit-images"],
+  "revision-wipe": ["aceternity/compare","aceternity/compare-slider"],
+  "waypoint-story": ["aceternity/carousel","aceternity/apple-cards-carousel"],
+  "field-lens": ["aceternity/lens"],
 };
 export function extendOriginals(components,libraries){
   const library="ybc-originals",framework="HTML / CSS / JS";
@@ -22,14 +25,15 @@ export function extendOriginals(components,libraries){
   const upstreamIds=new Set(components.map(r=>r.id));
   libraries.push({id:library,name:"YBC Originals",homepage:live,feed:folder,repository:repo,framework,license,
     syncedAt:"2026-12-17T10:15:00.000Z",order:libraries.length,count:models.length});
-  for(const [name,[title,description,family]] of models){
+  for(const [name,[title,description,family,category="Motion"]] of models){
     const id=library+"/"+name;
     if(components.some(r=>r.id===id))throw new Error("Duplicate YBC original "+id);
-    components.push({id,library,name,title,description:description+" Independent YBC implementation, not a publisher port.",family,category:"Motion",
+    const utility = ["revision-wipe","waypoint-story","field-lens"].includes(name);
+    components.push({id,library,name,title,description:description+" Independent YBC implementation, not a publisher port.",family,category,
       terms:family.replaceAll("-"," "),framework,kind:"component",authorship:"first-party-original",alternativesFor:alternativesFor[name].filter(i=>upstreamIds.has(i)),
-      dependencies:[],devDependencies:[],registryDependencies:[],dependencyScope:"none",files:["effects.mjs","effects.css","catalogue.mjs"],
+      dependencies:[],devDependencies:[],registryDependencies:[],dependencyScope:"none",files:utility?["effects.mjs","effects.css","controls.mjs","controls.css","catalogue.mjs"]:["effects.mjs","effects.css","catalogue.mjs"],
       docs:readme,preview:{url:live+"?component="+encodeURIComponent(id),embed:null,image:null},
-      source:{url:folder,raw:"https://raw.githubusercontent.com/ybbb123/ybc-ui-components/main/site/demos/originals/effects.mjs",access:"YBC-authored original"},
+      source:{url:folder,raw:"https://raw.githubusercontent.com/ybbb123/ybc-ui-components/main/site/demos/originals/"+(utility?"controls.mjs":"effects.mjs"),access:"YBC-authored original"},
       license,install:{method:"git",command:"git clone https://github.com/ybbb123/ybc-ui-components.git && cd ybc-ui-components/site/demos/originals",setup:readme}});
   }
 }
