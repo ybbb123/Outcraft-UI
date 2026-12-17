@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { categories, slug } from "../lib/taxonomy.mjs";
 import { SCHEMA_VERSION } from "../lib/search.mjs";
 import { sources } from "../data/sources.mjs";
+import { extendCatalogue } from "../data/preview-expansion.mjs";
+import { previewCoverage } from "./preview-coverage.mjs";
 
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
@@ -70,6 +72,7 @@ const words = JSON.parse(gunzipSync(Buffer.from(await readFile(new URL("data/wor
 const modelJson = JSON.stringify(words);
 const wordfile = `words-${createHash("sha256").update(modelJson).digest("hex").slice(0, 12)}.json`;
 const libraries = snapshots.map(({ library, rows }) => ({ ...library, order: order.get(library.id), count: rows.length }));
+extendCatalogue(components, libraries);
 const syncedAt = libraries.map(library => library.syncedAt).sort().at(-1);
 const catalogue = { schemaVersion: SCHEMA_VERSION, syncedAt, wordfile, libraries, components };
 for (const row of components) {
@@ -85,5 +88,47 @@ await Promise.all([
   writeFile(new URL(".nojekyll", dist), ""),
 ]);
 await import("./demos.mjs");
+await import("./pinned-demos.mjs");
+const { example } = await import(new URL("examples.mjs", dist));
+const { browseIds } = await import(new URL("browse-order.mjs", dist));
+const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));
+const { responsiveArt } = await import(new URL("preview-art.mjs", dist));
+const live = components.filter(row => example(row));
+await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(previewCoverage(catalogue, live)));
+const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
+const liveLibraries = new Set(live.map(row => row.library));
+await writeFile(new URL("data/gallery.json", dist), JSON.stringify({
+  ...catalogue,
+  libraries: libraries.filter(lib => liveLibraries.has(lib.id)),
+  components: live,
+  indexedCount: components.length,
+}));
+
+// Real stills from the same built demos. Inline HTML reserves the real grid
+// and paints useful content before the JS or full gallery finishes loading.
+const escape = (value) => String(value).replace(/[&<>"']/g, ch => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[ch]);
+const liveById = new Map(live.map(row => [row.id, row]));
+const initial = browseIds.slice(0, 4);
+const opening = initial.map((id, index) => {
+  const row = liveById.get(id);
+  if (!row || !/^[a-z0-9-]+\.webp$/.test(stills[id] ?? "")) throw Error("First-view still missing: " + id);
+  const image = `<img class="preview-still" alt="" decoding="async" width="760" height="450" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} src="thumbnails/${stills[id]}" ${responsiveArt[id] ? `data-fit="${row.name}"` : ""} />`;
+  const art = responsiveArt[id]
+    ? `<picture>${responsiveArt[id].map(([media, file]) => `<source media="${media}" srcset="thumbnails/${file}" />`).join("")}${image}</picture>`
+    : image;
+  return `<article class="first-look" aria-hidden="true" data-entry="${id}">
+    <div class="stage has-preview-still">
+      ${art}
+    </div>
+    <div class="info"><div class="label"><span class="title">${escape(row.title)}</span><span class="sub">${escape(libNames.get(row.library))}</span></div></div>
+  </article>`;
+}).join("");
+const indexPath = new URL("index.html", dist);
+const entryPage = await readFile(indexPath, "utf8");
+await writeFile(indexPath, entryPage
+  .replace("<!-- entry-gallery -->", opening)
+  .replace("<!-- entry-count -->Loading gallery…", `${live.length.toLocaleString("en")} live implementations · loading gallery…`));
 const groups = new Set(components.map(row => `${row.kind}/${row.family}`));
 console.log(`Built ${components.length} implementations in ${groups.size} groups from ${libraries.length} libraries.`);

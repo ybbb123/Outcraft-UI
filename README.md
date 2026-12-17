@@ -2,7 +2,8 @@
 
 A searchable catalogue of UI component implementations from upstream registries and package libraries. Browse by component family, compare alternatives, preview the originals, and retrieve source, dependency and license information from an editor.
 
-- [Browse the GitHub Pages catalogue](https://ybbb123.github.io/ybc-ui-components/)
+- [Browse the live catalogue](https://ybc-ui-components.vercel.app/)
+- [GitHub Pages static mirror](https://ybbb123.github.io/ybc-ui-components/)
 - [Connect an MCP client](#connect-an-agent)
 - [Research and architecture decisions](docs/RESEARCH.md)
 
@@ -51,11 +52,14 @@ Try `search_components` with `{"query":"keyboard shortcuts quick launcher","fram
 
 ## Catalogue and sync
 
+Vercel is the primary site and hosts the live HTTP MCP endpoint. GitHub Pages serves a static mirror and the JSON data published by the scheduled GitHub workflow; it does not serve `/mcp`. The two catalogues can briefly reflect different snapshots because their deployments are independent. Use Vercel for shared links.
+
 The [versioned JSON catalogue](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) is public. GitHub Actions rebuilds Pages on pushes to `main`. The Monday and Thursday refresh at 04:27 UTC reads official feeds, npm manifests, docs indexes, and pinned repository license evidence. Manual refreshes are available from the Catalogue workflow. A failing or unexpectedly shrinking upstream keeps its last successful snapshot. A failed build leaves the existing Pages publication in place. GitHub can [disable scheduled runs after 60 days of inactivity on public repositories](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
 Grouped search uses a UI vocabulary to link equivalent implementations. Each independently installable variant keeps its own ID, provenance and license. Verified byte-identical manifests within a library can share an entry with aliases. Search combines weighted BM25, exact-name boosts, UI concept terms and cosine similarity over quantized Stanford GloVe vectors. The browser and MCP run the same ranking code. No API key, vector store or hosted inference is required.
 
 The live gallery only shows implementations with a bundled, on-site demo. These demos start automatically as cards enter view (except motion-heavy examples when reduced motion is enabled) and release offscreen frames. Preview artwork, where available, comes from the real demo and remains visible while it starts. No publisher pages are embedded. The complete source and installation index remains available through Catalogue JSON and MCP; a direct link to an indexed item without a local demo opens its information without a Preview tab.
+The [preview coverage report](https://ybc-ui-components.vercel.app/data/preview-coverage.json) gives exact hosted and missing implementation counts and IDs per library, independent of badges or family counts. A hosted demo is not a guarantee of exhaustive browser or interaction testing.
 
 The Featured collection is curated in `site/examples.mjs`. New shadcn previews use pinned MIT-licensed New York v4 Radix components in local fixtures; Nova code and installation metadata remain distinct and are labeled. The inspector compares locally hosted variants only, can narrow both stages to phone width, and identifies upstream source separately from demo HTML.
 

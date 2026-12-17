@@ -6,17 +6,8 @@ const cards = byId("cards");
 const panel = byId("panel");
 const panelContent = byId("panel-content");
 const filters = ["library", "framework", "license", "kind"];
-// Alternate illustration, controls and layouts from local examples. Keep the
-// Featured collection's own order, including for links into that collection.
-const browseOrder = new Map([
-  "magic-ui/animated-beam", "daisy-ui/timeline",
-  "shoelace/color-picker", "magic-ui/retro-grid",
-  "shadcn/accordion", "magic-ui/orbiting-circles",
-  "shoelace/split-panel", "magic-ui/sparkles-text",
-  "magic-ui/animated-circular-progress-bar", "shadcn/slider",
-  "daisy-ui/rating", "daisy-ui/swap",
-  "magic-ui/hyper-text", "magic-ui/interactive-grid-pattern",
-].map((id, index) => [id, index]));
+import { browseOrder } from "./browse-order.mjs";
+import { responsiveArt } from "./preview-art.mjs";
 const mcpUrl = "https://ybc-ui-components.vercel.app/mcp";
 const filterLabels = {
   library: "All libraries",
@@ -27,6 +18,7 @@ const filterLabels = {
 
 let registry;
 let indexed;
+let indexedCount;
 let indexedLibraries;
 let category = "";
 let pageOffset = 0;
@@ -179,14 +171,14 @@ const observer = new IntersectionObserver(
 );
 
 motionPreference.addEventListener("change", () => {
-  for (const stage of automaticStages) if (!stage.auto()) stage.unmount();
+  for (const stage of automaticStages) if (!stage.auto()) stage.unmount?.();
   for (const stage of document.querySelectorAll(".bundled-preview")) stage.syncFallback?.();
   scheduleVisiblePreviews();
 });
 compactPreviewBudget.addEventListener("change", () => {
   if (compactPreviewBudget.matches) {
     for (const stage of [...automaticStages].slice(4)) {
-      if (!stage.contains(document.activeElement)) stage.unmount();
+      if (!stage.contains(document.activeElement)) stage.unmount?.();
     }
   }
   scheduleVisiblePreviews();
@@ -217,7 +209,19 @@ function stage(row, detail = false) {
     still.loading = detail ? "eager" : "lazy";
     still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
     still.addEventListener("error", () => still.remove(), { once: true });
-    area.prepend(still);
+    const sources = responsiveArt[row.id];
+    if (sources && !detail) {
+      const picture = element("picture");
+      for (const [media, filename] of sources) {
+        const source = element("source");
+        source.media = media;
+        source.srcset = new URL("thumbnails/" + filename, import.meta.url);
+        picture.append(source);
+      }
+      picture.append(still);
+      still.dataset.fit = row.name;
+      area.prepend(picture);
+    } else area.prepend(still);
   }
   const staticControl = row.library !== "magic-ui" &&
     !/animat|marquee|spin|progress|skeleton|carousel|transition/i.test(row.name);
@@ -418,7 +422,7 @@ function render(reset = true) {
     visibleStages.clear();
     for (const stage of cards.querySelectorAll(".stage")) {
       clearTimeout(stage.release);
-      stage.unmount();
+      stage.unmount?.();
     }
     cards.replaceChildren();
   }
@@ -458,7 +462,7 @@ function render(reset = true) {
     `${countLabel(found.total, "component family")} · ${countLabel(found.implementations, "implementation")}`;
   if (browsingAll)
     byId("result-count").textContent =
-      `${countLabel(found.implementations, "live implementation")} across ${countLabel(registry.libraries.size, "library")} · ${indexed.size.toLocaleString("en")} indexed`;
+      `${countLabel(found.implementations, "live implementation")} across ${countLabel(registry.libraries.size, "library")} · ${indexedCount.toLocaleString("en")} indexed`;
   if (query)
     byId("result-count").textContent =
       found.strong +
@@ -880,7 +884,8 @@ async function getJson(file) {
 }
 
 async function start() {
-  const data = await getJson("catalogue.json");
+  const data = await getJson("gallery.json");
+  indexedCount = data.indexedCount;
   if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile))
     throw new Error("Invalid semantic index");
   const order = new Map(
@@ -983,16 +988,35 @@ async function start() {
     timeZone: "UTC",
   }).format(new Date(data.syncedAt));
   byId("source-status").append(
-    element("strong", "", countLabel(data.components.length, "indexed implementation")),
+    element("strong", "", countLabel(indexedCount, "indexed implementation")),
     element("br"),
     element("strong", "", "Latest upstream sync"),
     element("br"),
     document.createTextNode(updated),
   );
   render();
-  if (activeId) showComponent(activeId);
+  if (activeId) openDeepLink(activeId);
   wordfile = data.wordfile;
   loadSearchModel();
+}
+
+// Legacy and explicitly shared catalogue links still resolve to Code and
+// installation. Only that path needs to download the full publisher index.
+async function openDeepLink(id) {
+  if (indexed.has(id) || [...indexed.values()].some(row => row.aliases?.some(alias => alias.id === id))) {
+    showComponent(id);
+    return;
+  }
+  try {
+    const full = await getJson("catalogue.json");
+    if (activeId !== id) return;
+    indexed = new Map(full.components.map(row => [row.id, row]));
+    indexedLibraries = new Map(full.libraries.map(row => [row.id, row]));
+    showComponent(id);
+  } catch {
+    const status = element("p", "link-status", "This catalogue record couldn’t load. Reload to try again.");
+    byId("result-count").after(status);
+  }
 }
 
 function loadSearchModel() {
@@ -1103,8 +1127,8 @@ for (const view of ["grid", "list"])
       if (view === "list") {
         visibleStages.delete(stage);
         clearTimeout(stage.release);
-        stage.unmount();
-      } else if (stage.auto() || stage.dataset.started) {
+        stage.unmount?.();
+      } else if (stage.auto?.() || stage.dataset.started) {
         // Re-observing requests a fresh intersection after the layout switch.
         observer.unobserve(stage);
         observer.observe(stage);
@@ -1141,5 +1165,12 @@ start().catch(() => {
   const retry = element("button", "secondary", "Reload catalogue");
   retry.addEventListener("click", () => location.reload());
   box.append(retry);
-  cards.replaceChildren(box);
+  if (cards.querySelector(".first-look")) {
+    // Keep useful preview artwork and first-paint motion visible on slow or
+    // failed catalogue requests, instead of leaving an empty gallery.
+    byId("result-count").replaceChildren("The live catalogue didn’t finish loading. ", retry);
+    retry.className = "text";
+  } else {
+    cards.replaceChildren(box);
+  }
 });
