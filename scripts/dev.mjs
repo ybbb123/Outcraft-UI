@@ -10,7 +10,7 @@ const load = createLoader(async name => JSON.parse(await readFile(resolve(root, 
 const port = Number(process.env.PORT ?? 4173);
 const host = "127.0.0.1";
 const mcp = mcpHandler(load, { origins: [`http://${host}:${port}`, `http://localhost:${port}`] });
-const types = { ".js":"text/javascript", ".svg":"image/svg+xml", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
+const types = { ".js":"text/javascript", ".svg":"image/svg+xml", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".gif": "image/gif" };
 
 createServer(async (req, res) => {
   try {

@@ -11,9 +11,10 @@ const filters = ["library", "framework", "license", "kind"];
 const browseOrder = new Map([
   "magic-ui/animated-beam", "daisy-ui/timeline",
   "shoelace/color-picker", "magic-ui/retro-grid",
-  "daisy-ui/rating", "magic-ui/orbiting-circles",
+  "shadcn/accordion", "magic-ui/orbiting-circles",
   "shoelace/split-panel", "magic-ui/sparkles-text",
-  "magic-ui/animated-circular-progress-bar", "daisy-ui/swap",
+  "magic-ui/animated-circular-progress-bar", "shadcn/slider",
+  "daisy-ui/rating", "daisy-ui/swap",
   "magic-ui/hyper-text", "magic-ui/interactive-grid-pattern",
 ].map((id, index) => [id, index]));
 const mcpUrl = "https://ybc-ui-components.vercel.app/mcp";
@@ -25,6 +26,8 @@ const filterLabels = {
 };
 
 let registry;
+let indexed;
+let indexedLibraries;
 let category = "";
 let pageOffset = 0;
 let useSemanticForResults = false;
@@ -116,20 +119,13 @@ function logo(lib) {
   img.src = logoUrl(lib);
   return img;
 }
-function frame(row, sample = example(row)) {
+function frame(row, sample) {
   const view = element("iframe");
   view.title = row.title + " · " + registry.libraries.get(row.library).name;
   view.referrerPolicy = "no-referrer";
   view.setAttribute("sandbox", "allow-scripts");
-  if (sample) {
-    view.srcdoc = sample;
-    if (row.library === "magic-ui") view.className = "magic";
-  } else {
-    const url = safeUrl(row.preview.embed);
-    if (!url || new URL(url).origin === location.origin) return null;
-    view.setAttribute("sandbox", "allow-scripts allow-same-origin");
-    view.src = url;
-  }
+  view.srcdoc = sample;
+  if (row.library === "magic-ui") view.className = "magic";
   return view;
 }
 
@@ -184,6 +180,7 @@ const observer = new IntersectionObserver(
 
 motionPreference.addEventListener("change", () => {
   for (const stage of automaticStages) if (!stage.auto()) stage.unmount();
+  for (const stage of document.querySelectorAll(".bundled-preview")) stage.syncFallback?.();
   scheduleVisiblePreviews();
 });
 compactPreviewBudget.addEventListener("change", () => {
@@ -198,23 +195,20 @@ compactPreviewBudget.addEventListener("change", () => {
 function stage(row, detail = false) {
   const area = element("div", "stage");
   const sample = example(row);
-  const embed = safeUrl(row.preview.embed);
-  const publisher = embed || row.preview.url || row.docs;
   const lib = registry.libraries.get(row.library);
   const thumbnail = thumbnailManifest[row.id];
-  if (sample) area.classList.add("bundled-preview");
+  area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
   const state = element("span", "preview-status");
   state.setAttribute("role", "status");
   const description = element("p", "", row.description || row.framework + " · " + row.category);
   let current, timer;
   let failed = false;
-  const launch = button(sample ? "Play demo" : "Load publisher preview", () => {
+  const launch = button("Play demo", () => {
     failed = false;
     area.dataset.started = "true";
     area.mount();
   }, "panels-top-left");
-  const external = outbound(publisher, "Open publisher demo", "preview-link", "arrow-up-right");
   if (thumbnail) {
     const still = element("img", "preview-still");
     still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
@@ -225,18 +219,18 @@ function stage(row, detail = false) {
     still.addEventListener("error", () => still.remove(), { once: true });
     area.prepend(still);
   }
-  fallback.append(logo(lib), description);
-  if (sample || embed) fallback.append(launch, state);
-  else if (external) fallback.append(external);
-  else append(fallback, outbound(row.source.url, "View source", "text", "arrow-up-right"));
-  area.append(fallback);
-  if ((sample || embed) && external) {
-    if (sample) external.classList.add("preview-fallback-link");
-    area.append(external);
-  }
   const staticControl = row.library !== "magic-ui" &&
     !/animat|marquee|spin|progress|skeleton|carousel|transition/i.test(row.name);
-  area.auto = () => !!sample && (staticControl || !motionPreference.matches);
+  area.auto = () => staticControl || !motionPreference.matches;
+  const syncFallback = () => {
+    launch.hidden = !failed && area.auto();
+    state.textContent = failed ? "The local preview couldn't start."
+      : area.auto() ? "Preparing live preview…" : "";
+  };
+  area.syncFallback = syncFallback;
+  syncFallback();
+  fallback.append(logo(lib), description, launch, state);
+  area.append(fallback);
 
   area.unmount = () => {
     if (automaticStages.delete(area)) scheduleVisiblePreviews();
@@ -247,7 +241,7 @@ function stage(row, detail = false) {
     area.classList.remove("loading-preview", "ready-preview");
     area.classList.toggle("failed-preview", failed);
     launch.disabled = false;
-    if (!failed) state.textContent = "";
+    syncFallback();
   };
 
   area.mount = (automatic = false) => {
@@ -269,19 +263,18 @@ function stage(row, detail = false) {
       area.classList.add("ready-preview");
       state.textContent = "";
     };
-    if (!sample) view.addEventListener("load", ready, { once: true });
     area.append(view);
-    if (sample && view.contentWindow) localPreviews.set(view.contentWindow, ready);
+    if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
     timer = setTimeout(() => {
       failed = true;
       area.unmount();
       launch.textContent = "Retry preview";
-      state.textContent = "Preview unavailable.";
+      launch.hidden = false;
     }, 7000);
   };
 
   if (detail && area.auto()) queueMicrotask(() => area.mount());
-  else if (!detail && (sample || embed)) observer.observe(area);
+  else if (!detail) observer.observe(area);
   return area;
 }
 function card({ row, variants }) {
@@ -313,7 +306,7 @@ function card({ row, variants }) {
         localStorage.setItem("saved", JSON.stringify([...saved]));
       } catch {}
       save.setAttribute("aria-pressed", saved.has(row.id));
-      byId("savedCount").textContent = saved.size;
+      byId("savedCount").textContent = localSavedCount();
       if (savedOnly) render();
     },
     "bookmark",
@@ -326,15 +319,11 @@ function card({ row, variants }) {
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
   item.append(stage(row));
-  if (row.preview.url) {
-    const link = outbound(row.preview.url, "", "publisher icon-control", "arrow-up-right");
-    if (link) {
-      link.setAttribute("aria-label", "Open publisher demo for " + row.title);
-      info.insertBefore(link, save);
-    }
-  }
   item.append(info);
   return item;
+}
+function localSavedCount() {
+  return [...saved].filter(id => registry.items.has(id)).length;
 }
 function countLabel(count, label) {
   const plural = label.endsWith("y") ? label.slice(0, -1) + "ies" : label + "s";
@@ -414,7 +403,7 @@ function render(reset = true) {
     group: !savedOnly,
     browseOrder: browsingAll ? browseOrder : undefined,
   });
-  byId("savedCount").textContent = saved.size;
+  byId("savedCount").textContent = localSavedCount();
   byId("saved").classList.toggle("active", savedOnly);
   document
     .querySelector(".all")
@@ -445,13 +434,15 @@ function render(reset = true) {
   } else if (reset) {
     const empty = element("div", "empty");
     empty.append(
-      element("h3", "", "No matching components"),
+      element("h3", "", "No matching live previews"),
       element(
         "p",
         "",
         savedOnly && !saved.size
           ? "Use the bookmark on a component to save it here."
-          : "Try a shorter query or clear a filter.",
+          : savedOnly
+            ? "Bookmarks without a hosted demo are kept, but not shown in the live gallery."
+            : "Try a shorter query or clear a filter. Items without a hosted demo are not shown.",
       ),
     );
     cards.append(empty);
@@ -462,12 +453,12 @@ function render(reset = true) {
       ? "Search results"
       : category ||
         registry.libraries.get(selected.library)?.name ||
-        "All components";
+        "Live components";
   byId("result-count").textContent =
     `${countLabel(found.total, "component family")} · ${countLabel(found.implementations, "implementation")}`;
   if (browsingAll)
     byId("result-count").textContent =
-      `Preview and compare ${countLabel(found.total, "family")} in ${countLabel(registry.libraries.size, "library")}.`;
+      `${countLabel(found.implementations, "live implementation")} across ${countLabel(registry.libraries.size, "library")} · ${indexed.size.toLocaleString("en")} indexed`;
   if (query)
     byId("result-count").textContent =
       found.strong +
@@ -601,12 +592,10 @@ function comparison(primary, alternatives) {
 }
 
 function showComponent(id, initialView = "preview") {
-  const row =
-    registry?.items.get(id) ??
-    [...(registry?.items.values() ?? [])].find((item) =>
-      item.aliases?.some((alias) => alias.id === id),
-    );
+  const row = indexed.get(id) ??
+    [...indexed.values()].find((item) => item.aliases?.some((alias) => alias.id === id));
   if (!row) return;
+  const live = registry.items.has(row.id);
   activeId = row.id;
   panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
   panelContent.replaceChildren();
@@ -614,7 +603,7 @@ function showComponent(id, initialView = "preview") {
   title.id = "panel-title";
   const tags = element("div", "panel-tags");
   for (const text of [
-    registry.libraries.get(row.library)?.name,
+    indexedLibraries.get(row.library)?.name,
     row.framework,
     row.category,
   ]) {
@@ -622,16 +611,18 @@ function showComponent(id, initialView = "preview") {
   }
   panelContent.append(tags, title);
   if (row.description) panelContent.append(element("p", "", row.description));
+  if (!live) panelContent.append(element("p", "note",
+    "Indexed for source and installation. This implementation isn't hosted in the live gallery."));
   const variants = [...registry.items.values()].filter(
     (item) =>
-      item.id !== row.id &&
+      live && item.id !== row.id &&
       item.kind === row.kind &&
       item.family === row.family,
   );
   const tabs = element("div", "tabs");
   const surface = element("div", "surface");
   let active;
-  const preview = stage(row, true);
+  const preview = live ? stage(row, true) : null;
   function switchTo(control, view) {
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
@@ -643,7 +634,7 @@ function showComponent(id, initialView = "preview") {
   const show = button(
     "Preview",
     () => {
-      if (active === show) return;
+      if (!preview || active === show) return;
       switchTo(show, preview);
       if (preview.auto() || preview.dataset.started) preview.mount();
     },
@@ -701,31 +692,29 @@ function showComponent(id, initialView = "preview") {
     },
     "code-xml",
   );
-  tabs.append(show, code);
-  if (example(row) || row.preview.embed) {
+  if (live) tabs.append(show);
+  tabs.append(code);
+  if (live) {
     const demo = button("Demo HTML", () =>
       switchTo(
         demo,
-        codeBox(example(row) || frame(row)?.outerHTML || "", "Copy demo HTML"),
+        codeBox(example(row), "Copy demo HTML"),
       ),
     );
     tabs.append(demo);
   }
   let compare;
   if (variants.length) {
-    const ordered = [...variants].sort(
-      (a, b) => Number(!!(example(b) || b.preview.embed)) - Number(!!(example(a) || a.preview.embed)),
-    );
     compare = button("Compare", () => {
-      if (active !== compare) switchTo(compare, comparison(row, ordered));
+      if (active !== compare) switchTo(compare, comparison(row, variants));
     }, "panels-top-left");
     tabs.append(compare);
   }
   panelContent.append(tabs, surface);
   if (initialView === "compare" && compare) compare.click();
-  else if (example(row) || row.preview.url || row.preview.embed) show.click();
+  else if (live) show.click();
   else code.click();
-  if (row.preview.variant?.startsWith("new-york"))
+  if (live && row.preview.variant?.startsWith("new-york"))
     panelContent.append(
       element(
         "p",
@@ -737,8 +726,7 @@ function showComponent(id, initialView = "preview") {
   const actions = element("div", "panel-actions");
   append(
     actions,
-    outbound(row.preview.url, "Publisher demo", "text", "arrow-up-right"),
-    row.docs !== row.preview.url && outbound(row.docs, "Documentation", "text", "arrow-up-right"),
+    outbound(row.docs, "Documentation", "text", "arrow-up-right"),
     outbound(row.source.url, "Original source", "text", "arrow-up-right"),
   );
   detailContent.append(
@@ -900,7 +888,7 @@ async function start() {
       ...new Set([
         ...featured,
         ...data.components
-          .filter((row) => row.preview.embed || example(row))
+          .filter((row) => example(row))
           .map((row) => row.id),
       ]),
     ].map((id, index) => [id, index]),
@@ -908,10 +896,15 @@ async function start() {
   data.components.sort(
     (a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999),
   );
-  registry = createSearch(data);
+  indexed = new Map(data.components.map(row => [row.id, row]));
+  indexedLibraries = new Map(data.libraries.map(row => [row.id, row]));
+  const components = data.components.filter(row => example(row));
+  const usedLibraries = new Set(components.map(row => row.library));
+  const libraries = data.libraries.filter(row => usedLibraries.has(row.id));
+  registry = createSearch({ ...data, components, libraries });
   const query = new URLSearchParams(location.search);
   savedOnly = query.get("saved") === "1";
-  for (const lib of data.libraries) {
+  for (const lib of libraries) {
     const option = button(lib.name, () => {
       category = "";
       savedOnly = false;
@@ -930,17 +923,17 @@ async function start() {
   }
   fillSelect(
     "library",
-    data.libraries.map((row) => [row.id, row.name]),
+    libraries.map((row) => [row.id, row.name]),
   );
   fillSelect(
     "framework",
-    [...new Set(data.components.map((row) => row.framework))]
+    [...new Set(components.map((row) => row.framework))]
       .sort()
       .map((value) => [value, value]),
   );
   fillSelect(
     "license",
-    [...new Set(data.components.map((row) => row.license.id))]
+    [...new Set(components.map((row) => row.license.id))]
       .sort()
       .map((value) => [value, value === "NOASSERTION" ? "Unverified" : value]),
   );
@@ -959,12 +952,13 @@ async function start() {
     searchInput.value = query.get("q")?.slice(0, 240) ?? "";
   activeId = query.get("component") ?? "";
   const countByCategory = new Map();
-  for (const row of data.components) {
+  for (const row of components) {
     if (!countByCategory.has(row.category))
       countByCategory.set(row.category, new Set());
     countByCategory.get(row.category).add(`${row.kind}/${row.family}`);
   }
   for (const name of registry.categories) {
+    if (!countByCategory.has(name)) continue;
     const button = element("button", "category");
     button.type = "button";
     button.dataset.category = name;
@@ -974,7 +968,7 @@ async function start() {
       element(
         "span",
         "",
-        String(name ? (countByCategory.get(name)?.size ?? 0) : stats[0]),
+        String(countByCategory.get(name).size),
       ),
     );
     button.addEventListener("click", () => {
@@ -989,7 +983,7 @@ async function start() {
     timeZone: "UTC",
   }).format(new Date(data.syncedAt));
   byId("source-status").append(
-    element("strong", "", countLabel(data.components.length, "implementation")),
+    element("strong", "", countLabel(data.components.length, "indexed implementation")),
     element("br"),
     element("strong", "", "Latest upstream sync"),
     element("br"),

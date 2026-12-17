@@ -4,6 +4,7 @@ import {
   readFile,
   writeFile,
   mkdtemp,
+  mkdir,
   rm,
   copyFile,
 } from "node:fs/promises";
@@ -27,6 +28,11 @@ const html = JSON.parse(
     ),
   ),
 );
+// Explicitly reviewed, version-pinned shadcn source checked in with MIT notice.
+const shadcn = [
+  "accordion", "badge", "button", "checkbox", "dialog", "input",
+  "separator", "slider", "switch", "tabs", "textarea",
+];
 const temp = await mkdtemp(".demos-");
 function rules(obj) {
   return Object.entries(obj ?? {})
@@ -62,7 +68,11 @@ try {
       rules(component.css) + ":root{" + vars(component.cssVars?.light) + "}";
     await writeFile(
       temp + "/" + name + "-component.tsx",
-      component.files[0].content.replaceAll("@/lib/utils", "./utils"),
+      (name === "animated-list"
+        // Show the existing first item immediately rather than animating an
+        // initially invisible card; later additions keep the original motion.
+        ? component.files[0].content.replace("<AnimatePresence>", "<AnimatePresence initial={false}>")
+        : component.files[0].content).replaceAll("@/lib/utils", "./utils"),
     );
     await writeFile(
       file,
@@ -78,6 +88,39 @@ try {
         '";function Example(){useEffect(()=>{const el=document.getElementById("root");const notify=()=>{if(el.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)',
     );
   }
+  const shadcnDir = "data/local-demos/shadcn/";
+  await mkdir(temp + "/shadcn");
+  await mkdir("dist/demos", { recursive: true });
+  const fixture = await readFile("data/local-demos/shadcn-fixtures.tsx", "utf8");
+  const shadcnTokens = new Set(fixture.split(/[\s"`<>]+/));
+  await writeFile(temp + "/shadcn-fixtures.tsx", fixture);
+  await Promise.all(shadcn.map(async (name) => {
+    const source = await readFile(shadcnDir + name + ".tsx", "utf8");
+    for (const token of source.split(/[\s"`<>]+/)) shadcnTokens.add(token);
+    await writeFile(temp + "/shadcn/" + name + ".tsx",
+      source.replaceAll('from "cn"', 'from "../utils"')
+        .replaceAll('from "@/registry/new-york-v4/ui/button"', 'from "./button"'));
+    const exportName = name[0].toUpperCase() + name.slice(1) + "Demo";
+    entryPoints["shadcn-" + name] = temp + "/shadcn-" + name + "-entry.tsx";
+    await writeFile(entryPoints["shadcn-" + name],
+      'import {createRoot} from "react-dom/client";import {useEffect} from "react";import {' +
+      exportName + ' as Demo} from "./shadcn-fixtures";function Example(){useEffect(()=>{const root=document.getElementById("root");const notify=()=>{if(root.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)');
+  }));
+  const shadcnCss = await compile(
+    (await readFile("node_modules/tailwindcss/index.css", "utf8")) +
+    `@theme {
+      --color-background:#fff;--color-foreground:#18181b; --color-primary:#18181b;
+      --color-primary-foreground:#fafafa;--color-muted:#f4f4f5;--color-muted-foreground:#6b6b72;
+      --color-secondary:#f4f4f5;--color-secondary-foreground:#18181b;
+      --color-accent:#f4f4f5;--color-accent-foreground:#18181b;
+      --color-ring:#71717a;--color-border:#e4e4e7;--color-input:#e4e4e7;
+      --color-destructive:#b91c1c;
+    } @layer base { * { border-color: var(--color-border); } }`,
+  );
+  await writeFile("dist/demos/shadcn.css", shadcnCss.build([...shadcnTokens].filter(token => token.length < 800)) +
+    "body{margin:0;color:#18181b;background:white}#root{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:12px 18px}");
+  await copyFile(shadcnDir + "LICENSE.md", "dist/demos/shadcn-license.txt");
+  await copyFile("node_modules/radix-ui/LICENSE", "dist/demos/radix-license.txt");
   await build({
     entryPoints,
     outdir: "dist/demos",
@@ -113,7 +156,7 @@ try {
     "export default new Set(" +
       JSON.stringify(Object.keys(items)) +
       ");export const html=" +
-      JSON.stringify(html),
+      JSON.stringify(html) + ";export const radix=" + JSON.stringify(shadcn) + ";",
   );
   // The first gallery row only needs Timeline. Compile its own publisher's
   // styles so that one preview doesn't download every daisyUI component.

@@ -159,5 +159,6 @@ test("publisher previews only attach to their own implementations", async()=>{
  for(const id of featured)assert.ok(registry.items.has(id),id)
  assert.match(example(registry.items.get("shoelace/switch")),/<sl-switch/)
  assert.match(example(registry.items.get("magic-ui/animated-beam")),/animated-beam.mjs/)
- assert.equal(example(registry.items.get("shadcn/switch")),null)
+ assert.match(example(registry.items.get("shadcn/switch")),/shadcn-switch\.mjs/)
+ assert.equal(example(registry.items.get("shadcn-base/switch")),null)
 })

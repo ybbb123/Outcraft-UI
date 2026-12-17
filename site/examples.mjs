@@ -1,4 +1,5 @@
-import demos, { html } from "./demos.mjs";
+import demos, { html, radix } from "./demos.mjs";
+import { localizePreview } from "./preview-fixtures.mjs";
 export const featured = [
   "magic-ui/animated-beam",
   "magic-ui/retro-grid",
@@ -13,6 +14,8 @@ export const featured = [
   "magic-ui/ripple-button",
   "magic-ui/morphing-text",
   "daisy-ui/swap",
+  "shadcn/accordion", "shadcn/dialog", "shadcn/slider", "shadcn/tabs",
+  "shadcn/switch", "shadcn/checkbox",
   "shoelace/split-panel",
   "shadcn/carousel",
   "shadcn/resizable",
@@ -48,6 +51,11 @@ narrow.addEventListener("change", orient);
 </script>`;
 const base = new URL("demos/", import.meta.url).href;
 export function example(row) {
+  if (row.library === "shadcn" && radix.includes(row.name)) {
+    return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
+      base + 'shadcn.css"><div id="root"></div><script type="module" src="' +
+      base + 'shadcn-' + row.name + '.mjs"></script>';
+  }
   if (html[row.id]) {
     const assets =
       row.id === "shoelace/color-picker"
@@ -74,7 +82,7 @@ export function example(row) {
       "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body>sl-color-picker{--grid-width:min(77vw,260px);--grid-height:clamp(64px,calc(100dvh - 152px),160px)}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
       (row.id === "shoelace/color-picker"
         ? '<sl-color-picker inline label="Choose a color" value="#5941CE"></sl-color-picker>'
-        : html[row.id]) +
+        : localizePreview(row.id, html[row.id])) +
       (row.id === "daisy-ui/timeline" ? responsiveTimeline : "") +
       reportHtmlReady
     );
@@ -86,7 +94,9 @@ export function example(row) {
     'style.css">' +
     (row.id === "magic-ui/animated-beam"
       ? '<style>#root > div{height:100dvh;padding:clamp(18px,8vw,40px)}#root > div > div{gap:8px;max-height:min(76dvh,202px)}</style>'
-      : "") +
+      : row.id === "magic-ui/animated-list"
+        ? '<style>#root > div{height:min(100dvh,500px);max-width:440px;padding:20px 12px}</style>'
+        : "") +
     '<div id="root"></div><script type="module" src="' +
     base +
     row.name +
