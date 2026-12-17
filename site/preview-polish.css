@@ -13,7 +13,13 @@
 .has-preview-still .preview-status:not(:empty) {
   background: white; padding: 2px 6px; border-radius: 6px;
 }
-.stage.ready-preview .preview-still { visibility: hidden; }
+.stage.ready-preview .preview-still {
+  visibility: hidden;
+  transition: visibility 0s linear 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.ready-preview .preview-still { transition: none; }
+}
 .stage.failed-preview.has-preview-still > .preview-fallback-link {
   right: auto; left: 12px; bottom: 12px;
 }
@@ -44,3 +50,6 @@
   #panel .tabs button { min-height: 34px; padding-inline: 5px; }
   #panel .tabs .icon { display: none; }
 }
+
+/* During an automatic load the artwork is the preview; no disabled action over it. */
+.has-preview-still.loading-preview .cover button:disabled { display: none; }

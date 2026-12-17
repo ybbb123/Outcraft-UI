@@ -136,20 +136,61 @@ window.addEventListener("message", (event) => {
     localPreviews.get(event.source)?.();
 });
 
+// Bound automatic sandboxing to the visible gallery. Explicit previews and
+// inspector views are user-initiated and not subject to this budget.
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const compactPreviewBudget = matchMedia("(max-width: 635px)");
+const visibleStages = new Map();
+const automaticStages = new Set();
+let scheduledPreviews = false;
+
+function scheduleVisiblePreviews() {
+  if (scheduledPreviews) return;
+  scheduledPreviews = true;
+  queueMicrotask(() => {
+    scheduledPreviews = false;
+    if (cards.classList.contains("list")) return;
+    const capacity = compactPreviewBudget.matches ? 4 : 8;
+    // Fully visible cards take priority over a sliver of the next row.
+    const next = [...visibleStages].sort((a, b) => b[1] - a[1]);
+    for (const [preview] of next) {
+      if (automaticStages.size >= capacity) break;
+      if (preview.auto()) preview.mount(true);
+    }
+  });
+}
+
 const observer = new IntersectionObserver(
   (entries) => {
-    for (const { target, isIntersecting } of entries) {
+    for (const { target, isIntersecting, intersectionRatio } of entries) {
       clearTimeout(target.release);
-      if (isIntersecting) {
-        if (target.auto || target.dataset.started) target.mount();
-      } else
+      if (isIntersecting && intersectionRatio > 0) {
+        visibleStages.set(target, intersectionRatio);
+        if (target.dataset.started) target.mount();
+      } else {
+        visibleStages.delete(target);
         target.release = setTimeout(() => {
           if (!target.contains(document.activeElement)) target.unmount();
-        }, 900);
+        }, 240);
+      }
     }
+    scheduleVisiblePreviews();
   },
-  { rootMargin: "100px 0px" },
+  { threshold: [0, .01, .5, 1] },
 );
+
+motionPreference.addEventListener("change", () => {
+  for (const stage of automaticStages) if (!stage.auto()) stage.unmount();
+  scheduleVisiblePreviews();
+});
+compactPreviewBudget.addEventListener("change", () => {
+  if (compactPreviewBudget.matches) {
+    for (const stage of [...automaticStages].slice(4)) {
+      if (!stage.contains(document.activeElement)) stage.unmount();
+    }
+  }
+  scheduleVisiblePreviews();
+});
 
 function stage(row, detail = false) {
   const area = element("div", "stage");
@@ -157,7 +198,8 @@ function stage(row, detail = false) {
   const embed = safeUrl(row.preview.embed);
   const publisher = embed || row.preview.url || row.docs;
   const lib = registry.libraries.get(row.library);
-  const thumbnail = !detail && thumbnailManifest[row.id];
+  const thumbnail = thumbnailManifest[row.id];
+  if (sample) area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
   const state = element("span", "preview-status");
   state.setAttribute("role", "status");
@@ -175,7 +217,7 @@ function stage(row, detail = false) {
     still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
     still.alt = "";
     still.decoding = "async";
-    still.loading = "lazy";
+    still.loading = detail ? "eager" : "lazy";
     still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
     still.addEventListener("error", () => still.remove(), { once: true });
     area.prepend(still);
@@ -189,9 +231,12 @@ function stage(row, detail = false) {
     if (sample) external.classList.add("preview-fallback-link");
     area.append(external);
   }
-  area.auto = !!sample && !thumbnail && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const staticControl = row.library !== "magic-ui" &&
+    !/animat|marquee|spin|progress|skeleton|carousel|transition/i.test(row.name);
+  area.auto = () => !!sample && (staticControl || !motionPreference.matches);
 
   area.unmount = () => {
+    if (automaticStages.delete(area)) scheduleVisiblePreviews();
     clearTimeout(timer);
     if (current?.contentWindow) localPreviews.delete(current.contentWindow);
     current?.remove();
@@ -202,12 +247,13 @@ function stage(row, detail = false) {
     if (!failed) state.textContent = "";
   };
 
-  area.mount = () => {
+  area.mount = (automatic = false) => {
     if (!area.isConnected || current || failed ||
         (!detail && cards.classList.contains("list"))) return;
     const view = frame(row, sample);
     if (!view) return;
     current = view;
+    if (automatic && !detail) automaticStages.add(area);
     launch.disabled = true;
     state.textContent = "Loading preview…";
     area.classList.remove("failed-preview");
@@ -231,7 +277,7 @@ function stage(row, detail = false) {
     }, 7000);
   };
 
-  if (detail && area.auto) queueMicrotask(area.mount);
+  if (detail && area.auto()) queueMicrotask(() => area.mount());
   else if (!detail && (sample || embed)) observer.observe(area);
   return area;
 }
@@ -376,6 +422,7 @@ function render(reset = true) {
   document.querySelector("kbd").hidden = !!query;
   if (reset) {
     observer.disconnect();
+    visibleStages.clear();
     for (const stage of cards.querySelectorAll(".stage")) {
       clearTimeout(stage.release);
       stage.unmount();
@@ -594,7 +641,7 @@ function showComponent(id, initialView = "preview") {
     () => {
       if (active === show) return;
       switchTo(show, preview);
-      if (preview.auto || preview.dataset.started) preview.mount();
+      if (preview.auto() || preview.dataset.started) preview.mount();
     },
     "panels-top-left",
   );
@@ -1043,8 +1090,11 @@ for (const view of ["grid", "list"])
   byId(view).onclick = () => {
     cards.classList.toggle("list", view === "list");
     for (const stage of cards.querySelectorAll(".stage")) {
-      if (view === "list") stage.unmount();
-      else if (stage.auto || stage.dataset.started) {
+      if (view === "list") {
+        visibleStages.delete(stage);
+        clearTimeout(stage.release);
+        stage.unmount();
+      } else if (stage.auto() || stage.dataset.started) {
         // Re-observing requests a fresh intersection after the layout switch.
         observer.unobserve(stage);
         observer.observe(stage);
