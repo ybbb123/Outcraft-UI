@@ -23,6 +23,12 @@ let indexedCount;
 let indexedLibraries;
 let detailFiles;
 const detailRequests = new Map();
+const compareTipKey = "outcraft.compare-tip.v1";
+let compareTipSeen = false;
+let disposeCompareTip;
+let alternativeDetailsObserver;
+try { compareTipSeen = localStorage.getItem(compareTipKey) === "seen"; } catch {}
+
 let category = "";
 let pageOffset = 0;
 let useSemanticForResults = false;
@@ -877,6 +883,72 @@ function renderWhenDetailed(slot, row, render) {
   });
 }
 
+// Teach Compare in place, not in a modal over the inspector. Only the tip's
+// dismiss control waits. Compare, the inspector close button, and Escape work.
+function compareTip(compare) {
+  const tip = element("section", "compare-tip");
+  tip.setAttribute("aria-label", "Quick tip: Compare");
+  const mark = icon("panels-top-left");
+  mark.setAttribute("aria-hidden", "true");
+  const copy = element("div", "compare-tip-copy");
+  const description = element("p", "", "Try the same component from two libraries, then pick the one you prefer.");
+  description.id = "compare-tip-description";
+  copy.append(element("strong", "", "Compare before you copy"), description);
+  const action = button("Try Compare", () => {
+    compare.click();
+    compare.focus({ preventScroll: true });
+  });
+  action.className = "compare-tip-action";
+  const close = button("3s", () => {
+    if (performance.now() < end) return;
+    remember();
+    const restore = tip.contains(document.activeElement);
+    disposeCompareTip?.();
+    tip.remove();
+    compare.removeAttribute("aria-describedby");
+    if (restore) compare.focus({ preventScroll: true });
+  });
+  close.className = "compare-tip-close";
+  close.disabled = true;
+  close.setAttribute("aria-label", "Dismiss comparison tip, available after three seconds");
+  const end = performance.now() + 3000;
+  let timeout;
+  function remember() {
+    if (compareTipSeen) return;
+    compareTipSeen = true;
+    try { localStorage.setItem(compareTipKey, "seen"); } catch {}
+  }
+  function tick() {
+    if (!tip.isConnected) return;
+    const remaining = end - performance.now();
+    if (remaining > 0) {
+      const seconds = Math.ceil(remaining / 1000);
+      close.textContent = seconds + "s";
+      timeout = setTimeout(tick, Math.max(1, remaining - (seconds - 1) * 1000));
+      return;
+    }
+    remember();
+    close.replaceChildren(icon("x"));
+    close.setAttribute("aria-label", "Dismiss comparison tip");
+    close.disabled = false;
+  }
+  disposeCompareTip = () => {
+    clearTimeout(timeout);
+    disposeCompareTip = undefined;
+  };
+  timeout = setTimeout(tick, 1000);
+  tip.id = "compare-tip";
+  compare.setAttribute("aria-describedby", description.id);
+  tip.append(mark, copy, action, close);
+  return tip;
+}
+
+function clearInspectorObservers() {
+  disposeCompareTip?.();
+  alternativeDetailsObserver?.disconnect();
+  alternativeDetailsObserver = undefined;
+}
+
 function comparison(primary, alternatives) {
   const view = element("section", "comparison-view");
   view.setAttribute("aria-label", "Side-by-side comparison");
@@ -893,7 +965,7 @@ function comparison(primary, alternatives) {
     phone.setAttribute("aria-pressed", String(pressed));
     view.classList.toggle("is-phone", pressed);
   }, "panels-top-left");
-  phone.className = "secondary";
+  phone.className = "secondary compare-phone";
   phone.setAttribute("aria-pressed", "false");
   toolbar.append(field, phone);
   const board = element("div", "comparison-board");
@@ -908,6 +980,7 @@ function comparison(primary, alternatives) {
     const preview = stage(candidate, true);
     const license = candidate.license.id === "NOASSERTION" ? "License unverified" : candidate.license.id;
     const heading = element("h3", "comparison-name", lib);
+    heading.prepend(element("span", "comparison-side", column === left ? "A" : "B"));
     const label = element("p", "comparison-meta", [candidate.title, candidate.framework, license].filter(Boolean).join(" · "));
     const install = element("div");
     column.replaceChildren(heading, label, preview, install);
@@ -934,6 +1007,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
   if (!row) return;
   const live = registry.items.has(row.id);
   activeId = row.id;
+  clearInspectorObservers();
   panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
   panelContent.replaceChildren();
   const title = element("h2", "", row.title);
@@ -1062,7 +1136,10 @@ function showComponent(id, initialView = "preview", originalAlternative) {
     }, "panels-top-left");
     tabs.append(compare);
   }
-  panelContent.append(tabs, surface);
+  panelContent.append(tabs);
+  if (compare && initialView === "preview" && !compareTipSeen)
+    panelContent.append(compareTip(compare));
+  panelContent.append(surface);
   if (initialView === "compare" && compare) compare.click();
   else if (live) show.click();
   else code.click();
@@ -1161,6 +1238,23 @@ function renderComponentDetails(detailContent, row, variants) {
           (key === "license" ? item.license.id : item[key]) === value,
       ).length;
     variants.sort((a, b) => rank(b) - rank(a));
+    // Source/install shards for alternatives must not contend with the first
+    // live preview. Request only options the user is about to see.
+    const commands = new Map();
+    const watch = new IntersectionObserver(records => {
+      for (const entry of records) {
+        if (!entry.isIntersecting) continue;
+        const [option, command] = commands.get(entry.target) ?? [];
+        watch.unobserve(entry.target);
+        commands.delete(entry.target);
+        if (!option || !command.isConnected) continue;
+        componentDetails(option).then(details => {
+          if (command.isConnected) command.textContent = details.install.command;
+        }).catch(() => {});
+      }
+      if (!commands.size) watch.disconnect();
+    }, { root: panel, rootMargin: "96px 0px" });
+    alternativeDetailsObserver = watch;
     for (const option of variants) {
       const button = element(
         "button",
@@ -1168,10 +1262,8 @@ function renderComponentDetails(detailContent, row, variants) {
         registry.libraries.get(option.library)?.name ?? option.library,
       );
       const command = element("code");
-      // Alternative install commands don't hold up the selected component.
-      componentDetails(option).then(details => {
-        if (command.isConnected) command.textContent = details.install.command;
-      }).catch(() => {});
+      commands.set(button, [option, command]);
+      watch.observe(button);
       button.append(
         element(
           "span",
@@ -1202,6 +1294,7 @@ function renderComponentDetails(detailContent, row, variants) {
 }
 
 function showMcp() {
+  clearInspectorObservers();
   activeId = "";
   pushState();
   const title = element("h2", "", "Connect a coding agent");
@@ -1509,6 +1602,7 @@ for (const view of ["grid", "list"])
 byId("mcp-button").addEventListener("click", showMcp);
 panel.querySelector(".close").addEventListener("click", () => panel.close());
 panel.addEventListener("close", () => {
+  clearInspectorObservers();
   activeId = "";
   pushState();
   panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
