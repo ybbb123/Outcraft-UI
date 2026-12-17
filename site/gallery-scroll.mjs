@@ -4,7 +4,7 @@ const EASE = t => 1 - (1 - t) ** 3;
 const DURATION = 0.15;
 const FAST_STEP = 115;
 const MAX_PENDING = 135;
-const CONTROL = "iframe, dialog, aside, input, textarea, select, canvas, [role=slider], [contenteditable], [data-native-scroll]";
+const CONTROL = "iframe, dialog[open], aside, input, textarea, select, canvas, [role=slider], [contenteditable], [data-native-scroll]";
 const SCROLL_KEYS = new Set(["Tab", "Escape", " ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 function localScroll(event) {

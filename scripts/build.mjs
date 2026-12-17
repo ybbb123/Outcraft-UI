@@ -164,9 +164,11 @@ const opening = initial.map((id, index) => {
   const runtime = index < 2 && eagerlyBoot.has(id) ?
     ' data-entry-doc="' + escape(example(row).replaceAll(fileAssetRoot, "demos/")) + '"' : "";
   return `<article class="first-look" aria-hidden="true" data-entry="${id}"${runtime}>
+    <div class="preview-slot"><dialog class="preview-dock"><div class="preview-dock-content"><div class="surface preview-dock-surface">
     <div class="stage has-preview-still"${timeline ? ' data-preview-timeline' : ""}>
       ${art}
     </div>
+    </div></div></dialog></div>
     <div class="info"><div class="label"><span class="title">${escape(row.title)}</span><span class="sub">${escape(libNames.get(row.library))}</span></div></div>
   </article>`;
 }).join("");

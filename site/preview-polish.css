@@ -111,7 +111,7 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 
 /* Same intrinsic viewport as the captured atlas cell. The stage geometry,
    footer, native inspector, and sandbox permissions do not change. */
-#cards .stage iframe.poster-canvas {
+:is(#cards, #panel) .stage iframe.poster-canvas {
   inset: 50% auto auto 50%;
   width: 512px;
   height: 288px;
@@ -311,3 +311,43 @@ html:not([data-first-look]) #cards .first-look { display: none; }
    drawing two differently framed versions of the same component. */
 #panel .stage iframe,
 #panel .stage.ready-preview .preview-still { transition: none; }
+
+/* The same sandbox stays a descendant of this native dialog in both modes. */
+.preview-dock:not([data-inspecting]) {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+#cards .preview-dock:not([data-inspecting]) .preview-dock-surface .stage { height: auto; }
+#panel.preview-dock[data-inspecting] { background: var(--surface); }
+#panel.preview-dock .stage { max-height: none; aspect-ratio: auto; }
+#cards:not(.list) article:hover #panel.preview-dock .stage { transform: none; }
+#panel.preview-dock .stage { content-visibility: visible; transition: none; }
+#panel.preview-dock .stage[hidden] { display: none; }
+#cards #panel.preview-dock .stage[data-docked] > :is(iframe, .native-preview) {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--dock-width);
+  height: var(--dock-height);
+  margin: 0;
+  transform-origin: center;
+  transform: translate(-50%, -50%) scale(var(--dock-scale, 1));
+  transition: none;
+}
+.surface .stage[hidden],
+#panel.preview-dock .surface:has(.comparison-view) ~ .dock-inspector-footer { display: none; }
+.bundled-preview > iframe,
+.bundled-preview.ready-preview :is(.preview-still, .poster-still) { transition: none !important; }
