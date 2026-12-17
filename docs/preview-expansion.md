@@ -14,7 +14,7 @@ The web gallery is for runnable demos. The catalogue JSON and MCP are the fuller
 | 6 | [shadcn-svelte](https://github.com/huntabyte/shadcn-svelte) | MIT | [Calendar](https://shadcn-svelte.com/docs/components/calendar) and [Command](https://shadcn-svelte.com/docs/components/command) | Svelte renderer and CLI distinct from React; start only after an isolated Svelte build lane has browser checks. |
 | 7 | [Animata](https://github.com/codse/animata/blob/main/README.md) | MIT | Border Trail and other small motion demos | Use reviewed React/Tailwind examples; verify utility and keyframe configuration. |
 
-The shortlist is source/licence research, not a claim that those examples have been built into YBC. Package licences don't automatically cover sample photos, logos, fonts or remote data. Record licence and pinned source for both the component and the demo before publishing.
+The shortlist is source/licence research, not a claim that those examples have been built into Outcraft. Package licences don't automatically cover sample photos, logos, fonts or remote data. Record licence and pinned source for both the component and the demo before publishing.
 
 ## What earns a gallery card
 
