@@ -34,7 +34,7 @@ test("first-view payload includes only hosted examples; full catalogue is preser
   assert.ok(gzipSync(entrySource).length < gzipSync(fullSource).length / 3);
   const html = await read("index.html");
   assert.match(html, /rel="canonical" href="https:\/\/ybc-ui-components\.vercel\.app\//);
-  assert.match(html, /href="data\/gallery-entry\.json" as="fetch"/);
+  assert.match(html, /href="data\/gallery-browse\.json" as="fetch"/);
   assert.doesNotMatch(html, /href="data\/catalogue\.json" as="fetch"/);
   const { browseIds } = await import("../dist/browse-order.mjs");
   assert.deepEqual([...html.matchAll(/data-entry="([^"]+)"/g)].map(match => match[1]), browseIds.slice(0, 4));

@@ -1,5 +1,5 @@
 import { posterFor } from "./poster-frame.mjs";
-import { createSearch, unpackGalleryEntry } from "./lib/search.mjs";
+import { createSearch, unpackGalleryBrowse } from "./lib/search.mjs";
 
 const byId = (id) => document.getElementById(id);
 const searchInput = byId("query");
@@ -21,6 +21,8 @@ let registry;
 let indexed;
 let indexedCount;
 let indexedLibraries;
+let detailFiles;
+const detailRequests = new Map();
 let category = "";
 let pageOffset = 0;
 let useSemanticForResults = false;
@@ -63,7 +65,7 @@ function append(parent, ...nodes) {
 }
 
 import { icons } from "./icons.mjs";
-import { example, featured, hasLocalPreview, previewVariant } from "./examples.mjs";
+import { example, featured, previewVariant } from "./examples.mjs";
 import { createNativePreview, isNativePreview } from "./native-preview.mjs";
 import thumbnailManifest from "./thumbnail-manifest.mjs";
 const icon = (name) => {
@@ -787,6 +789,49 @@ function addDependencies(parent, label, values) {
   parent.append(element("h3", "", label), details);
 }
 
+// Deduplicate opens/comparisons for the same publisher. A failed download
+// doesn't poison the cache or prevent the actual preview from running.
+async function componentDetails(row) {
+  if (row.source) return row; // Full index-only deep link, already hydrated.
+  const filename = detailFiles?.[row.library];
+  if (!/^[a-z0-9-]+-[a-f0-9]{12}\.json$/.test(filename ?? ""))
+    throw new Error("Missing component detail file");
+  if (!detailRequests.has(filename)) {
+    detailRequests.set(filename, getJson("gallery-details/" + filename, { signal: AbortSignal.timeout(8000) })
+      .catch(error => {
+        detailRequests.delete(filename);
+        throw error;
+      }));
+  }
+  const shard = await detailRequests.get(filename);
+  const details = shard[row.id];
+  if (!details?.source?.url || !details.install?.command || details.license?.id !== row.license.id)
+    throw new Error("Missing component details");
+  return { ...row, ...details };
+}
+
+function renderWhenDetailed(slot, row, render) {
+  if (row.source) {
+    render(row);
+    return;
+  }
+  slot.setAttribute("aria-busy", "true");
+  const status = element("p", "note", "Loading install and source details…");
+  status.setAttribute("role", "status");
+  slot.replaceChildren(status);
+  componentDetails(row).then(details => {
+    if (!slot.isConnected) return;
+    slot.replaceChildren();
+    render(details);
+    slot.setAttribute("aria-busy", "false");
+  }).catch(() => {
+    if (!slot.isConnected) return;
+    slot.setAttribute("aria-busy", "false");
+    status.textContent = "Install and source details couldn’t load.";
+    slot.replaceChildren(status, button("Retry details", () => renderWhenDetailed(slot, row, render)));
+  });
+}
+
 function comparison(primary, alternatives) {
   const view = element("section", "comparison-view");
   view.setAttribute("aria-label", "Side-by-side comparison");
@@ -819,7 +864,11 @@ function comparison(primary, alternatives) {
     const license = candidate.license.id === "NOASSERTION" ? "License unverified" : candidate.license.id;
     const heading = element("h3", "comparison-name", lib);
     const label = element("p", "comparison-meta", [candidate.title, candidate.framework, license].filter(Boolean).join(" · "));
-    column.replaceChildren(heading, label, preview, codeBox(candidate.install.command, "Copy install command"));
+    const install = element("div");
+    column.replaceChildren(heading, label, preview, install);
+    renderWhenDetailed(install, candidate, details => {
+      install.append(codeBox(details.install.command, "Copy install command"));
+    });
   }
   const changeVariant = () => {
     const candidate = alternatives.find((row) => row.id === select.value);
@@ -915,14 +964,16 @@ function showComponent(id, initialView = "preview", originalAlternative) {
       pick.onchange = () =>
         display.replaceChildren(sourceBox(files[pick.selectedIndex]));
       try {
-        const url = row.source.manifest || row.source.raw;
+        const { source } = await componentDetails(row);
+        if (!holder.isConnected) return;
+        const url = source.manifest || source.raw;
         if (url && safeUrl(url)) {
           const response = await fetch(url, {
             credentials: "omit",
             signal: AbortSignal.timeout(7000),
           });
           if (!response.ok) throw Error();
-          if (row.source.manifest) {
+          if (source.manifest) {
             const manifest = await response.json();
             for (const file of manifest.files || [])
               if (typeof file.content === "string")
@@ -940,6 +991,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
               addFile(file.path + " · bundled version", file.content);
         } catch {}
       }
+      if (!holder.isConnected) return;
       pick.hidden = !files.length;
       status.textContent = files.length
         ? ""
@@ -978,6 +1030,14 @@ function showComponent(id, initialView = "preview", originalAlternative) {
       ),
     );
   const detailContent = element("div", "component-details");
+  panelContent.append(detailContent);
+  renderWhenDetailed(detailContent, row, details => renderComponentDetails(detailContent, details, variants));
+  title.tabIndex = -1;
+  pushState();
+  openPanel();
+}
+
+function renderComponentDetails(detailContent, row, variants) {
   const actions = element("div", "panel-actions");
   append(
     actions,
@@ -1062,6 +1122,11 @@ function showComponent(id, initialView = "preview", originalAlternative) {
         "variant",
         registry.libraries.get(option.library)?.name ?? option.library,
       );
+      const command = element("code");
+      // Alternative install commands don't hold up the selected component.
+      componentDetails(option).then(details => {
+        if (command.isConnected) command.textContent = details.install.command;
+      }).catch(() => {});
       button.append(
         element(
           "span",
@@ -1075,7 +1140,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
               ? " · Matches filters"
               : ""),
         ),
-        element("code", "", option.install.command),
+        command,
       );
       button.type = "button";
       button.addEventListener("click", () => {
@@ -1089,10 +1154,6 @@ function showComponent(id, initialView = "preview", originalAlternative) {
       alternatives,
     );
   }
-  panelContent.append(detailContent);
-  title.tabIndex = -1;
-  pushState();
-  openPanel();
 }
 
 function showMcp() {
@@ -1128,14 +1189,15 @@ function fillSelect(name, pairs) {
   for (const [value, label] of pairs) select.add(new Option(label, value));
 }
 
-async function getJson(file) {
-  const response = await fetch(new URL(`data/${file}`, import.meta.url));
+async function getJson(file, options) {
+  const response = await fetch(new URL(`data/${file}`, import.meta.url), options);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
 async function start() {
-  const data = unpackGalleryEntry(await getJson("gallery-entry.json"));
+  const data = unpackGalleryBrowse(await getJson("gallery-browse.json"));
+  detailFiles = data.detailFiles;
   indexedCount = data.indexedCount;
   if (!/^words-[a-f0-9]{12}\.json$/.test(data.wordfile))
     throw new Error("Invalid semantic index");
@@ -1143,9 +1205,7 @@ async function start() {
     [
       ...new Set([
         ...featured,
-        ...data.components
-          .filter(hasLocalPreview)
-          .map((row) => row.id),
+        ...data.components.map((row) => row.id),
       ]),
     ].map((id, index) => [id, index]),
   );
@@ -1154,7 +1214,7 @@ async function start() {
   );
   indexed = new Map(data.components.map(row => [row.id, row]));
   indexedLibraries = new Map(data.libraries.map(row => [row.id, row]));
-  const components = data.components.filter(hasLocalPreview);
+  const components = data.components;
   const usedLibraries = new Set(components.map(row => row.library));
   const libraries = data.libraries.filter(row => usedLibraries.has(row.id));
   registry = createSearch({ ...data, components, libraries });
