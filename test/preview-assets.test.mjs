@@ -20,3 +20,22 @@ test("gallery stills resolve to built WebP files for real bundled examples", asy
   }
   assert.ok(bytes < 160_000, "keep the checked-in thumbnail batch light");
 });
+
+test("first-view demos and font use the compact built assets", async () => {
+  const { example } = await import("../dist/examples.mjs");
+  const dist = new URL("../dist/", import.meta.url);
+  const timeline = example({ id: "daisy-ui/timeline", library: "daisy-ui" });
+  assert.match(timeline, /\/demos\/timeline\.css/);
+  assert.doesNotMatch(timeline, /\/demos\/daisy\.css/);
+  const css = await readFile(new URL("demos/timeline.css", dist), "utf8");
+  assert.match(css, /\.timeline-vertical/);
+  assert.ok(css.length < 25_000);
+  const picker = example({ id: "shoelace/color-picker", library: "shoelace" });
+  assert.match(picker, /\/demos\/color-picker\.mjs/);
+  assert.doesNotMatch(picker, /shoelace-autoloader/);
+  assert.ok((await readFile(new URL("demos/color-picker.mjs", dist))).length > 1000);
+  const face = await readFile(new URL("font.css", dist), "utf8");
+  assert.match(face, /src:url\(geist\.woff2\)/);
+  assert.ok(face.length < 1024);
+  assert.equal((await readFile(new URL("geist.woff2", dist))).toString("ascii", 0, 4), "wOF2");
+});
