@@ -7,20 +7,34 @@
   </a>
   <h1>Outcraft UI</h1>
   <p><strong>Discover the right component. Build without starting over.</strong></p>
-  <p>Search, preview and compare UI components across libraries. Bring the same catalogue into your coding agent with MCP.</p>
-  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+  <p>18 original components built by Outcraft, a cross-library catalogue of genuine live demos, and MCP for coding agents.</p>
+  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#outcraft-originals">Originals</a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
     <a href="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-101010?style=flat"></a>
   </p>
 </div>
 
+## Outcraft Originals
+
+**18 independently built, MIT-licensed components.** Original artwork, interactions and implementation, using native HTML, CSS and JavaScript without third-party packages or assets.
+
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
-  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
+  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe"><img src="site/thumbnails/ybc-originals--revision-wipe.webp" alt="Revision Wipe — interactive before and after comparison" width="31%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Fwaypoint-story"><img src="site/thumbnails/ybc-originals--waypoint-story.webp" alt="Waypoint Story — navigable story carousel" width="31%"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Ffield-lens"><img src="site/thumbnails/ybc-originals--field-lens.webp" alt="Field Lens — interactive map magnifier" width="31%"></a><br>
+  <sub><a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe">Revision Wipe</a> · <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Fwaypoint-story">Waypoint Story</a> · <a href="https://ybc-ui-components.vercel.app/?component=ybc-originals%2Ffield-lens">Field Lens</a></sub>
 </p>
 
-> One catalogue for discovering UI. Real component previews, cross-library comparisons and an MCP for your coding agent. No API key required.
+| Collection | Components |
+| :--- | :--- |
+| Motion & effects | Gradient Tide, Cursor Lantern, Depth Deck, Kinetic Heading, Circuit Trace, Mosaic Sweep, Orbit Signals, Survey Lines |
+| Interaction & navigation | Elastic Rail, Revision Wipe, Waypoint Story, Field Lens, Order Board, Milestone Meter, Tool Harbor |
+| Interface compositions | Terrain Board, Catalog Scout, Garden Dispatch |
+
+[Explore original source and usage →](site/demos/originals/README.md) · [Browse the catalogue →](https://ybc-ui-components.vercel.app/)
+
+Originals are first-party implementations, not publisher ports. Shared interaction concepts are labeled as alternatives; third-party demos remain separately attributed to their respective libraries.
 
 ## Quick start
 
@@ -86,9 +100,9 @@ Or explore a visual direction:
 
 ---
 
-## ✨ Explore the components
+## Explore upstream components
 
-A little inspiration for your next build.
+Discover genuine demos from other UI libraries, with publisher attribution and upstream source links.
 
 <p align="center">
   <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles" width="46%"></a>
@@ -111,7 +125,7 @@ A little inspiration for your next build.
 - **Check before you install** — inspect upstream source references, dependencies and installation instructions.
 - **Take it into your editor** — the MCP exposes the same searchable index to your coding agent.
 
-*The goal isn't another UI library. It's making the libraries that already exist easier to use.*
+*Build with Outcraft Originals or discover the right existing component across the wider UI ecosystem.*
 
 ## Built for coding agents
 
@@ -146,6 +160,7 @@ Pass a returned implementation ID (e.g. `shadcn/command`) to `get_component`. An
 ```mermaid
 flowchart LR
   A[Upstream libraries] --> B[Unified index]
+  O[Outcraft Originals] --> B
   B --> C[Web catalogue]
   B --> D[MCP server]
 ```
@@ -180,7 +195,7 @@ The build uses the committed snapshot. Run `npm run sync` to refresh upstream me
 
 ## Make it better.
 
-Outcraft UI is open source. New library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
+Outcraft UI is open source. Original components, library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
 
 | Start here | |
 | :--- | :--- |
