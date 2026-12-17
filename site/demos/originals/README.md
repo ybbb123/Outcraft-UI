@@ -35,3 +35,11 @@ coordinates, or assets were used to author these fixtures.
 - **Survey Lines:** toggle water routes over an original mathematical SVG contour illustration, without canvas or media dependencies.
 
 Keep `studio.mjs` and `studio.css` alongside the existing original demo files. All UI, text, and SVG are locally authored. The catalogue’s alternatives describe shared use cases only.
+
+## Offline atelier components
+
+- **Terrain Board:** interact with an original fictional survey; no data or art is fetched.
+- **Catalog Scout:** use the launcher or press `/` after focusing the preview. Search, then use Down and Enter to open a project; Escape closes the overlay.
+- **Garden Dispatch:** switch between two fictional, visibly labeled offline updates. Save selection lasts for the lifetime of the preview. It never loads or imitates a live social service.
+
+Keep `atelier.mjs` and `atelier.css` alongside the original demo files. All artwork, writing and code are local and independently authored.

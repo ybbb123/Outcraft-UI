@@ -15,4 +15,7 @@ export const originals = Object.freeze({
   "milestone-meter": ["Milestone Meter", "A readable release journey with three stages and a live status announcement.", "stepper", "Data display"],
   "tool-harbor": ["Tool Harbor", "A compact accessible tool dock for switching between project views.", "dock", "Navigation"],
   "survey-lines": ["Survey Lines", "A canvas-free topographic grid with a toggleable water route.", "background", "Motion"],
+  "terrain-board": ["Terrain Board", "Interactive responsive bento tiles explain an original field survey.", "bento-grid", "Data display"],
+  "catalog-scout": ["Catalog Scout", "Open a keyboard-operable command overlay and locate fictional project records offline.", "command", "Navigation"],
+  "dispatch-card": ["Garden Dispatch", "An offline fictional social note card with independently authored updates and a working save toggle.", "post", "Data display"],
 });

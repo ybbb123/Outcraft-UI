@@ -23,7 +23,12 @@ const items = JSON.parse(
 // Pin a separate reviewed expansion set; metadata sync has no access to this input.
 const expansion = JSON.parse(gunzipSync(Buffer.from(await readFile("data/magic-preview-expansion.json.gz.b64","utf8"),"base64")));
 if (!/^[a-f0-9]{40}$/.test(expansion.revision) || expansion.license !== "LICENSE.md") throw new Error("Invalid Magic UI expansion provenance");
-for (const [name, pair] of Object.entries(expansion.entries)) {
+// Keep the source exact for Copy Source; the usage fixture verifies actual
+// WebGL pixels and has a separate honest static mode when WebGL is absent.
+const globe = JSON.parse(await readFile("data/local-demos/magic-globe-registry.json", "utf8"));
+const globeFixture = await readFile("data/local-demos/magic-globe-fixture.tsx", "utf8");
+const globePair = [globe, { files: [{ content: globeFixture }] }];
+for (const [name, pair] of Object.entries({ ...expansion.entries, globe: globePair })) {
   const [component, demo] = pair;
   if (items[name] || !/^[a-z0-9-]+$/.test(name) || component?.name !== name || component.files?.length !== 1 ||
       component.files[0].path !== "registry/magicui/" + name + ".tsx" || demo?.files?.length !== 1) throw new Error("Invalid Magic UI preview: " + name);
@@ -117,6 +122,7 @@ try {
     entryPoints[name] = temp + "/" + name + "-entry.tsx";
     await writeFile(
       entryPoints[name],
+      name === "globe" ? 'import {createRoot} from "react-dom/client";import Demo from "./globe";createRoot(document.getElementById("root")).render(<Demo/>);' :
       'import {createRoot} from "react-dom/client";import {useEffect} from "react";import Demo from "./' +
         name +
         '";function Example(){useEffect(()=>{const el=document.getElementById("root");const notify=()=>{if(el.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)',
@@ -247,7 +253,7 @@ try {
     ),
   );
   await copyFile("data/magic-ui-license.txt", "dist/demos/LICENSE.txt");
-  const notices = [ "rough-notation", "canvas-confetti", "svg-dotted-map", "@radix-ui/react-icons",
+  const notices = [ "cobe", "phenomenon", "rough-notation", "canvas-confetti", "svg-dotted-map", "@radix-ui/react-icons",
     "shiki", "@shikijs/transformers", "@shikijs/langs", "@shikijs/themes", "@shikijs/engine-javascript", "@shikijs/core"];
   await mkdir("dist/demos/magic-license-notices", { recursive: true });
   await Promise.all(notices.map(name => copyFile("node_modules/" + name + "/LICENSE",

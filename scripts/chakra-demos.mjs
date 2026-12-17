@@ -1,8 +1,9 @@
 // Build authored examples against the official Chakra UI npm release. Do not
 // ingest registry code or try to synthesize a demo for an unlisted ID.
-import { cp, mkdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "esbuild";
+import { writePreviewNotices } from "./preview-notices.mjs";
 
 const groups = {
   "exact-source": ["navigation-menu","tour"],
@@ -65,4 +66,16 @@ export async function buildChakraDemos(working, target, assets) {
     outExtension:{".js":".mjs"}, bundle:true, minify:true, splitting:true, format:"esm", jsx:"automatic",
     define:{"process.env.NODE_ENV":'"production"'},
   });
+
+  // Do not put this trusted top-level fixture in the iframe demo manifest.
+  for (const [pkg,version] of [["@chakra-ui/react","3.38.0"],["@ark-ui/react","5.40.0"]]) {
+    const meta = JSON.parse(await readFile(resolve("node_modules",pkg,"package.json"),"utf8"));
+    if (meta.version !== version || meta.license !== "MIT") throw new Error("Unexpected native download package: "+pkg);
+  }
+  const {metafile} = await build({entryPoints:[resolve(source,"native-download.tsx")],outdir:output,
+    outExtension:{".js":".mjs"},bundle:true,minify:true,format:"esm",jsx:"automatic",target:"es2022",
+    legalComments:"eof",metafile:true,define:{"process.env.NODE_ENV":'"production"'}});
+  const inputs = Object.fromEntries(Object.values(metafile.outputs)
+    .flatMap(file=>Object.entries(file.inputs).filter(([,info])=>info.bytesInOutput>0)));
+  await writePreviewNotices(output,"native-download",inputs);
 }

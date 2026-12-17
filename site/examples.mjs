@@ -1,10 +1,10 @@
 import shadcnVueDemos from "./shadcn-vue-demos.mjs";
 import motionPrimitiveDemos from "./motion-primitive-demos.mjs";
-import {isCopyButtonPreview} from "./native-preview.mjs";
+import {isNativePreview} from "./native-preview.mjs";
 import { originals } from "./demos/originals/catalogue.mjs";
 import baseUiDemos from "./base-ui-demos.mjs";
 import radixDemos from "./radix-demos.mjs";
-import novaDemos from "./nova-demos.mjs";
+import novaDemos, { novaPages } from "./nova-demos.mjs";
 import materialDemos from "./material-demos.mjs";
 import coreDemos from "./core-package-demos.mjs";
 import { shoelaceExtras } from "./shoelace-extras.mjs";
@@ -75,9 +75,9 @@ narrow.addEventListener("change", orient);
 </script>`;
 const base = new URL("demos/", import.meta.url).href;
 export function previewVariant(row) {
-  return novaDemos[row.id] ? (row.library === "shadcn-base" ? "base-nova" : "radix-nova") : row.preview.variant;
+  return (novaDemos[row.id] || novaPages[row.id]) ? (row.library === "shadcn-base" ? "base-nova" : "radix-nova") : row.preview.variant;
 }
-export function hasLocalPreview(row) { return isCopyButtonPreview(row) || Boolean(example(row)); }
+export function hasLocalPreview(row) { return isNativePreview(row) || Boolean(example(row)); }
 export function example(row) {
   const shadcnVue = shadcnVueDemos[row.id];
   if (shadcnVue) {
@@ -98,6 +98,12 @@ export function example(row) {
     return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
       assets + 'frame.css"><div id="root"></div><script type="module" src="' +
       assets + baseUi + '.mjs"></script>';
+  }
+  const page = novaPages[row.id];
+  if (page) {
+    return '<!doctype html><html class="style-nova"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="' +
+      base + 'nova-pages/frame.css"><div id="root"></div><script type="module" src="' +
+      base + 'nova-pages/' + page + '.mjs"></script>';
   }
   const nova = novaDemos[row.id];
   if (nova) {

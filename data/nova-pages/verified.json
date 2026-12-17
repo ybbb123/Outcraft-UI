@@ -1,0 +1,26 @@
+{
+  "base": [
+    "login-01",
+    "login-02",
+    "login-03",
+    "login-04",
+    "login-05",
+    "signup-01",
+    "signup-02",
+    "signup-03",
+    "signup-04",
+    "signup-05"
+  ],
+  "radix": [
+    "login-01",
+    "login-02",
+    "login-03",
+    "login-04",
+    "login-05",
+    "signup-01",
+    "signup-02",
+    "signup-03",
+    "signup-04",
+    "signup-05"
+  ]
+}

@@ -69,3 +69,74 @@ export function createCopyButtonPreview() {
   };
   return host;
 }
+
+// Exact, pinned first-party exceptions only. Unlike a generic parent bridge,
+// these functions accept no authored action payload, event message, or URL.
+export function isMantineCapabilityPreview(row) {
+  return row?.library === "mantine" &&
+    row.license?.id === "MIT" && row.install?.method === "npm" &&
+    row.install?.package === "@mantine/core" && row.install?.version === "9.9.1" &&
+    ((row.id === "mantine/copy-button" && row.name === "copy-button") ||
+      (row.id === "mantine/download-trigger" && row.name === "download-trigger"));
+}
+
+export function isChakraDownloadPreview(row) {
+  return row?.id === "chakra/download-trigger" && row.library === "chakra" && row.name === "download-trigger" &&
+    row.license?.id === "MIT" && row.install?.method === "npm" &&
+    row.install?.package === "@chakra-ui/react" && row.install?.version === "3.38.0";
+}
+
+export function isNativePreview(row) {
+  return isCopyButtonPreview(row) || isMantineCapabilityPreview(row) || isChakraDownloadPreview(row);
+}
+
+function createCapabilityPreview(row) {
+  const isChakra = isChakraDownloadPreview(row);
+  if (!isChakra && !isMantineCapabilityPreview(row)) return null;
+  const isCopy = row.id === "mantine/copy-button";
+  const host = document.createElement("div");
+  host.className = "native-preview";
+  const shadow = host.attachShadow({mode: "open"});
+  const style = document.createElement("style");
+  style.textContent = `
+    :host { color: #201b31; display: grid; place-items: center; padding: 12px; }
+    [data-fixture] { max-width: min(100%, 330px); width: 100%; }
+    .capability-preview-line { border: 1px solid #e5e0ef; border-radius: 12px; box-sizing: border-box;
+      background: #f9f7ff; padding: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    }
+    code { display: block; font: 12px/1.55 ui-monospace, monospace; overflow-wrap: anywhere; min-width: 0; user-select: text; }
+    button { background: #fff; border: 1px solid #ded7ed; color: #3d2a72; border-radius: 7px;
+      font: 600 12px/1.25 system-ui,sans-serif; cursor: pointer; min-height: 40px; padding: 6px 9px; }
+    button:hover { background: #ede8fa; }
+    button:focus-visible { outline: 2px solid #6348cf; outline-offset: 2px; }
+    .capability-status { margin: 7px 0 0; font: 12px/1.45 system-ui,sans-serif;
+      min-height: 1.45em; color: #504763; text-align: center; }
+  `;
+  const target = document.createElement("div");
+  target.dataset.fixture = isChakra ? "chakra-download" : isCopy ? "mantine-copy" : "mantine-download";
+  shadow.append(style,target);
+  let disposed = false;
+  let disposeRoot;
+  host.prepare = async () => {
+    if (isChakra) {
+      const {mountChakraDownloadTrigger} = await import("./demos/pinned/chakra/native-download.mjs");
+      if (!disposed && host.isConnected) disposeRoot = mountChakraDownloadTrigger(target, shadow);
+    } else {
+      const {mountMantineCopyButton, mountMantineDownloadTrigger} = await import("./demos/pinned/mantine/native-capabilities.mjs");
+      if (!disposed && host.isConnected) {
+        disposeRoot = isCopy ? mountMantineCopyButton(target) : mountMantineDownloadTrigger(target);
+      }
+    }
+  };
+  host.dispose = () => {
+    disposed = true;
+    disposeRoot?.();
+    disposeRoot = undefined;
+  };
+  return host;
+}
+
+export function createNativePreview(row) {
+  if (isCopyButtonPreview(row)) return createCopyButtonPreview();
+  return createCapabilityPreview(row);
+}
