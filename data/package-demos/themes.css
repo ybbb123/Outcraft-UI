@@ -1,9 +1,0 @@
-body{margin:0}
-.radix-themes.pkg-theme{min-height:100dvh;display:grid;place-items:center;padding:14px;box-sizing:border-box}
-.frame{display:grid;position:relative;justify-items:center;width:max-content;max-width:100%;gap:6px}
-.frame>div,.frame>input,.frame>textarea{max-width:100%}
-.frame .line{display:flex;align-items:center;gap:8px;font-size:13px}
-.frame .tile{border:1px solid var(--gray-5);background:var(--gray-2);border-radius:8px;padding:8px}
-.frame .reading{width:min(190px,80vw)}
-.frame .aspect{background:linear-gradient(145deg,var(--iris-4),var(--iris-7));color:var(--iris-12);width:100%;height:100%;display:grid;place-items:center;font-weight:600}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

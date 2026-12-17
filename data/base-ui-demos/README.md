@@ -1,2 +1,0 @@
-# Official Base UI previews
-These examples use the actual indexed primitives from the locked `@base-ui/react` package, version 1.9.0 at introduction. The fixtures and visual styles are local usage examples, not upstream pages or shadcn components. A light frame, labelled inputs, local options and short content keep the examples usable at narrow widths. The compiler only builds these explicitly checked-in fixtures, does not compile anything from catalogue sync, and ships the upstream MIT notice from the installed package.

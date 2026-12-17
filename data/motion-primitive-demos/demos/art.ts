@@ -1,2 +1,0 @@
-// Original gallery artwork; does not use publisher or third-party assets.
-export const art = (color: string) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="${color}"/><circle cx="210" cy="53" r="22" fill="#ffe391"/><path fill="#e0fffa" opacity=".53" d="M0 160l95-76 54 40 55-28 96 64v20H0z"/><path fill="#051f2b" opacity=".55" d="M0 160l75-26 90 12 52-22 83 31v25H0z"/></svg>`);

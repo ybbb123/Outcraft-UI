@@ -1,2 +1,0 @@
-import {InfiniteSlider} from "@/components/core/infinite-slider";
-export default function Demo(){return <InfiniteSlider className="w-full overflow-hidden" speed={62} speedOnHover={28} gap={8}>{["Studio","Orbit","Draft","Grid","Rewind","Focus"].map((x,i)=><div key={x} style={{background:["#e9e0ff","#fbecd3","#e5f1f4"][i%3]}} className="w-22 rounded-lg p-3 text-center text-sm">{x}</div>)}</InfiniteSlider>}

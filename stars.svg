@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" role="img" aria-label="Star history: 1 star on December 17, 2026">
+<style>text{font-family:system-ui,sans-serif;fill:#24292f}.sub{fill:#656d76}.grid{stroke:#d8dee4}.line{stroke:#7655d9;fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.dot{fill:#7655d9}@media(prefers-color-scheme:dark){text{fill:#e6edf3}.sub{fill:#8b949e}.grid{stroke:#30363d}.line{stroke:#a891fa}.dot{fill:#a891fa}}</style>
+<text x="44" y="40" font-size="18" font-weight="600">Star History</text><text x="716" y="40" text-anchor="end" font-size="19" font-weight="600">1 star</text>
+<g class="grid" stroke-width="1"><path d="M62 80H716 M62 180H716 M62 280H716"/></g>
+<g class="sub" font-size="12" text-anchor="end"><text x="50" y="84">2</text><text x="50" y="184">1</text><text x="50" y="284">0</text></g>
+<circle cx="389" cy="180" r="5" class="dot"/><text class="sub" x="389" y="304" text-anchor="middle" font-size="12">Dec 17, 2026</text>
+<text class="sub" x="44" y="327" font-size="11">Daily snapshots · Tracking started Dec 17, 2026</text></svg>
