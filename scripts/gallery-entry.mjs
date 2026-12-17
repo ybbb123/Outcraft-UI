@@ -32,3 +32,31 @@ function toGalleryEntry(r, store) {
     registryVariants:r.registryVariants,
   };
 }
+
+// Keep the previous entry file for cached clients. The current gallery fetches
+// only what search, filters, labels and exact local preview dispatch need.
+const browseKeys = [
+  "id","library","name","title","description","category","family","terms","framework","kind",
+  "authorship","alternativesFor","preview","aliases","license","install",
+];
+
+export function splitGalleryEntries(entry) {
+  const details = new Map();
+  const components = entry.components.map(row => {
+    const { source, docs, license, install, registryVariants, dependencies, devDependencies, registryDependencies } = row;
+    const chunk = details.get(row.library) ?? {};
+    chunk[row.id] = { source, docs, license, install, registryVariants, dependencies, devDependencies, registryDependencies };
+    details.set(row.library, chunk);
+    const summary = {
+      ...row,
+      license: { id: license.id },
+      install: install.package && install.version
+        ? { method: install.method, package: install.package, version: install.version }
+        : undefined,
+    };
+    const tuple = browseKeys.map(key => summary[key] === undefined ? 0 : summary[key]);
+    while (tuple.at(-1) === 0) tuple.pop();
+    return tuple;
+  });
+  return { browse: { ...entry, browseKeys, components }, details };
+}

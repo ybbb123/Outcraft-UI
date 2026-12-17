@@ -2,13 +2,13 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { categories, slug } from "../lib/taxonomy.mjs";
-import { SCHEMA_VERSION } from "../lib/search.mjs";
+import { SCHEMA_VERSION, unpackGalleryEntry } from "../lib/search.mjs";
 import { sources } from "../data/sources.mjs";
 import { extendCatalogue } from "../data/preview-expansion.mjs";
 import { labelSecondaryPublisherSource } from "../data/secondary-publisher-sources.mjs";
 import { extendOriginals } from "../data/first-party-originals.mjs";
 import { previewCoverage } from "./preview-coverage.mjs";
-import { galleryEntries } from "./gallery-entry.mjs";
+import { galleryEntries, splitGalleryEntries } from "./gallery-entry.mjs";
 import { entryPreviewBootstrap } from "./entry-preview-bootstrap.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -125,9 +125,18 @@ const originalAlternativeTitles = Object.fromEntries(coverage.originalAlternativ
   const target = allById.get(indexedId);
   return [indexedId, [target.title, libNames.get(target.library)]];
 }));
-await writeFile(new URL("data/gallery-entry.json", dist), JSON.stringify({
-  ...gallery, ...galleryEntries(live), originalAlternativeTitles,
-}));
+const entry = { ...gallery, ...galleryEntries(live), originalAlternativeTitles };
+await writeFile(new URL("data/gallery-entry.json", dist), JSON.stringify(entry));
+const { browse, details } = splitGalleryEntries(unpackGalleryEntry(entry));
+await mkdir(new URL("data/gallery-details/", dist), { recursive: true });
+const detailFiles = Object.fromEntries(await Promise.all([...details].map(async ([library, rows]) => {
+  const json = JSON.stringify(rows);
+  const hash = createHash("sha256").update(json).digest("hex").slice(0, 12);
+  const name = `${library}-${hash}.json`;
+  await writeFile(new URL("data/gallery-details/" + name, dist), json);
+  return [library, name];
+})));
+await writeFile(new URL("data/gallery-browse.json", dist), JSON.stringify({ ...browse, detailFiles }));
 
 // Real stills from the same built demos. Inline HTML reserves the real grid
 // and paints useful content before the JS or full gallery finishes loading.
