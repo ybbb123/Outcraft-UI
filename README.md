@@ -6,7 +6,7 @@
     </picture>
   </a>
   <h1>Outcraft UI</h1>
-  <p><strong>Discover the right component. Build without starting over.</strong></p>
+  <p><strong>Discover, compose, create.</strong></p>
   <p>Search, preview and compare UI components across libraries, including our own Outcraft Originals. Bring the same catalogue into your coding agent with MCP.</p>
   <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
