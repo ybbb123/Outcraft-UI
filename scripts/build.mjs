@@ -89,6 +89,11 @@ await Promise.all([
 ]);
 await import("./demos.mjs");
 await import("./pinned-demos.mjs");
+await import("./core-package-demos.mjs");
+await import("./material-demos.mjs");
+await import("./nova-demos.mjs");
+await import("./radix-demos.mjs");
+await import("./base-ui-demos.mjs");
 const { example } = await import(new URL("examples.mjs", dist));
 const { browseIds } = await import(new URL("browse-order.mjs", dist));
 const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));

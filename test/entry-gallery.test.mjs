@@ -33,6 +33,7 @@ test("preview coverage assigns every exact ID once without counting index-only v
   assert.equal(report.indexed, catalogue.components.length);
   assert.equal(report.hosted, hosted.size);
   assert.equal(report.unhosted, missing.length);
+  assert.deepEqual(new Set(Object.values(report.missingByReason).flat()), new Set(missing));
   assert.deepEqual(new Set(missing), new Set(catalogue.components.filter(({id}) => !hosted.has(id)).map(({id}) => id)));
   for (const lib of report.libraries) assert.equal(lib.indexed, lib.hosted + lib.missing.length, lib.id);
 });

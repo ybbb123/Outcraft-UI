@@ -1,3 +1,8 @@
+import baseUiDemos from "./base-ui-demos.mjs";
+import radixDemos from "./radix-demos.mjs";
+import novaDemos from "./nova-demos.mjs";
+import materialDemos from "./material-demos.mjs";
+import coreDemos from "./core-package-demos.mjs";
 import { shoelaceExtras } from "./shoelace-extras.mjs";
 import pinnedDemos from "./pinned-demos.mjs";
 import { daisyExtras } from "./daisy-extras.mjs";
@@ -65,8 +70,31 @@ orient();
 narrow.addEventListener("change", orient);
 </script>`;
 const base = new URL("demos/", import.meta.url).href;
+export function previewVariant(row) {
+  return novaDemos[row.id] ? (row.library === "shadcn-base" ? "base-nova" : "radix-nova") : row.preview.variant;
+}
 export function example(row) {
-  const pinned = pinnedDemos[row.id];
+  const baseUi = baseUiDemos[row.id];
+  if (baseUi) {
+    const assets = base + "base-ui/";
+    return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
+      assets + 'frame.css"><div id="root"></div><script type="module" src="' +
+      assets + baseUi + '.mjs"></script>';
+  }
+  const nova = novaDemos[row.id];
+  if (nova) {
+    return '<!doctype html><html class="style-nova"><meta charset="utf-8"><link rel="stylesheet" href="' +
+      base + 'nova/frame.css"><div id="root"></div><script type="module" src="' +
+      base + 'nova/' + nova + '.mjs"></script>';
+  }
+  const core = coreDemos[row.id];
+  if (core) {
+    const root = base + "core/";
+    return '<!doctype html><meta charset="utf-8">' +
+      core.style.map(css => '<link rel="stylesheet" href="' + root + css + '">').join('') +
+      '<div id="root"></div><script type="module" src="' + root + core.js + '"></script>';
+  }
+  const pinned = pinnedDemos[row.id] ?? materialDemos[row.id] ?? radixDemos[row.id];
   if (pinned) {
     const root = base + "pinned/";
     return '<!doctype html><meta charset="utf-8">' +

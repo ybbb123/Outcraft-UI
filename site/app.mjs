@@ -1,3 +1,4 @@
+import { posterFor } from "./poster-frame.mjs";
 import { createSearch } from "./lib/search.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -62,7 +63,7 @@ function append(parent, ...nodes) {
 }
 
 import { icons } from "./icons.mjs";
-import { example, featured, logoUrl } from "./examples.mjs";
+import { example, featured, logoUrl, previewVariant } from "./examples.mjs";
 import thumbnailManifest from "./thumbnail-manifest.mjs";
 const icon = (name) => {
   const span = element("span", "icon");
@@ -127,26 +128,71 @@ window.addEventListener("message", (event) => {
     localPreviews.get(event.source)?.();
 });
 
-// Bound automatic sandboxing to the visible gallery. Explicit previews and
-// inspector views are user-initiated and not subject to this budget.
+// Visible previews win. After the visitor actually scrolls, keep a small
+// runway in the current direction and retain recent frames across reversals.
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const compactPreviewBudget = matchMedia("(max-width: 635px)");
 const visibleStages = new Map();
+const nearbyStages = new Set();
 const automaticStages = new Set();
 let scheduledPreviews = false;
+let scrollFrame = 0;
+let lastScrollY = scrollY;
+let travel = 0;
+let scrollDirection = 0;
+let pauseTimer;
+let pauseReady = false;
+let flingUntil = 0;
 
 function scheduleVisiblePreviews() {
   if (scheduledPreviews) return;
   scheduledPreviews = true;
   queueMicrotask(() => {
     scheduledPreviews = false;
-    if (cards.classList.contains("list")) return;
-    const capacity = compactPreviewBudget.matches ? 4 : 8;
-    // Fully visible cards take priority over a sliver of the next row.
-    const next = [...visibleStages].sort((a, b) => b[1] - a[1]);
-    for (const [preview] of next) {
-      if (automaticStages.size >= capacity) break;
-      if (preview.auto()) preview.mount(true);
+    if (cards.classList.contains("list") || document.hidden) return;
+    const compact = compactPreviewBudget.matches;
+    const capacity = compact ? 4 : 8;
+    const visible = [...visibleStages].sort((a, b) => b[1] - a[1]);
+    // Load only visible artwork on arrival. Later, request the next few real
+    // stills before they come into view, without charging the initial load.
+    for (const [preview] of visible) preview.requestArt?.(true);
+    const ahead = [];
+    if (scrollDirection) {
+      for (const preview of nearbyStages) {
+        if (visibleStages.has(preview) || (!pauseReady && !preview.requestArt)) continue;
+        const rect = preview.getBoundingClientRect();
+        const distance = scrollDirection > 0 ? rect.top - innerHeight : -rect.bottom;
+        if (distance >= -16 && distance <= innerHeight * 1.3) ahead.push({ preview, distance });
+      }
+      ahead.sort((a, b) => a.distance - b.distance);
+      for (const { preview } of ahead.slice(0, compact ? 2 : 5)) preview.requestArt?.();
+    }
+
+    if (performance.now() < flingUntil) return;
+    for (const [preview] of visible) {
+      if (!preview.canAutoMount()) continue;
+      if (automaticStages.size >= capacity) {
+        // Retain nearby frames for quick reversals unless they would starve a
+        // visible card. Never steal focus from a sandbox the visitor is using.
+        const idle = [...automaticStages].find(stage =>
+          !visibleStages.has(stage) && !stage.contains(document.activeElement),
+        );
+        idle?.unmount();
+      }
+      if (automaticStages.size < capacity) preview.mount(true);
+    }
+
+    if (!scrollDirection || !pauseReady || motionPreference.matches ||
+        automaticStages.size >= capacity ||
+        [...automaticStages].some(stage => stage.classList.contains("loading-preview"))) return;
+    const warmed = ahead.filter(({ preview }) => automaticStages.has(preview)).length;
+    if (warmed >= 1) return;
+    // At most one speculative mount at a time. Its handshake re-runs the
+    // scheduler, with visible work taking priority again.
+    const next = ahead.find(({ preview }) => preview.canAutoMount());
+    if (next) {
+      pauseReady = false;
+      next.preview.mount(true);
     }
   });
 }
@@ -154,21 +200,67 @@ function scheduleVisiblePreviews() {
 const observer = new IntersectionObserver(
   (entries) => {
     for (const { target, isIntersecting, intersectionRatio } of entries) {
+      if (!target.isConnected) continue;
       clearTimeout(target.release);
       if (isIntersecting && intersectionRatio > 0) {
         visibleStages.set(target, intersectionRatio);
         if (target.dataset.started) target.mount();
       } else {
         visibleStages.delete(target);
-        target.release = setTimeout(() => {
-          if (!target.contains(document.activeElement)) target.unmount();
-        }, 240);
+        if (target.classList.contains("ready-preview") || target.classList.contains("loading-preview"))
+          target.release = setTimeout(() => {
+            if (!visibleStages.has(target) && !target.contains(document.activeElement)) {
+              // Warm frames are retained until their runway is out of range.
+              if (!nearbyStages.has(target) || !target.warming) target.unmount();
+            }
+          }, scrollDirection && target.classList.contains("ready-preview") ? 850 : 100);
       }
     }
     scheduleVisiblePreviews();
   },
   { threshold: [0, .01, .5, 1] },
 );
+
+const runway = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!target.isConnected) continue;
+    if (isIntersecting) nearbyStages.add(target);
+    else {
+      nearbyStages.delete(target);
+      if (target.warming && !visibleStages.has(target) && !target.contains(document.activeElement)) {
+        target.unmount();
+      }
+    }
+  }
+  scheduleVisiblePreviews();
+}, { rootMargin: "1150px 0px" });
+
+window.addEventListener("scroll", () => {
+  if (scrollFrame) return;
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0;
+    if (!registry || cards.classList.contains("list")) {
+      lastScrollY = scrollY;
+      return;
+    }
+    const dy = scrollY - lastScrollY;
+    lastScrollY = scrollY;
+    travel += Math.abs(dy);
+    if (Math.abs(dy) >= 2 && travel >= 60) scrollDirection = Math.sign(dy);
+    if (!scrollDirection) return;
+    pauseReady = false;
+    const rapid = Math.abs(dy) > 130;
+    if (rapid) flingUntil = performance.now() + 140;
+    clearTimeout(pauseTimer);
+    pauseTimer = setTimeout(() => {
+      flingUntil = 0;
+      pauseReady = true;
+      scheduleVisiblePreviews();
+    }, rapid ? 150 : 320);
+    scheduleVisiblePreviews();
+  });
+}, { passive: true });
+document.addEventListener("visibilitychange", scheduleVisiblePreviews);
 
 motionPreference.addEventListener("change", () => {
   for (const stage of automaticStages) if (!stage.auto()) stage.unmount?.();
@@ -207,6 +299,7 @@ function stage(row, detail = false) {
     still.alt = "";
     still.decoding = "async";
     still.loading = detail ? "eager" : "lazy";
+    if (!detail) still.fetchPriority = "low";
     still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
     still.addEventListener("error", () => still.remove(), { once: true });
     const sources = responsiveArt[row.id];
@@ -222,10 +315,20 @@ function stage(row, detail = false) {
       still.dataset.fit = row.name;
       area.prepend(picture);
     } else area.prepend(still);
+    } else {
+    const showPoster = posterFor(row.id, area);
+    if (showPoster) {
+      area.requestArt = (urgent) => {
+        delete area.requestArt;
+        showPoster(urgent);
+      };
+      if (detail) queueMicrotask(() => area.requestArt?.());
+    }
   }
   const staticControl = row.library !== "magic-ui" &&
     !/animat|marquee|spin|progress|skeleton|carousel|transition/i.test(row.name);
   area.auto = () => staticControl || !motionPreference.matches;
+  area.canAutoMount = () => area.auto() && !current && !failed && area.isConnected;
   const syncFallback = () => {
     launch.hidden = !failed && area.auto();
     state.textContent = failed ? "The local preview couldn't start."
@@ -238,6 +341,7 @@ function stage(row, detail = false) {
 
   area.unmount = () => {
     if (automaticStages.delete(area)) scheduleVisiblePreviews();
+    area.warming = false;
     clearTimeout(timer);
     if (current?.contentWindow) localPreviews.delete(current.contentWindow);
     current?.remove();
@@ -254,7 +358,10 @@ function stage(row, detail = false) {
     const view = frame(row, sample);
     if (!view) return;
     current = view;
-    if (automatic && !detail) automaticStages.add(area);
+    if (automatic && !detail) {
+      automaticStages.add(area);
+      area.warming = !visibleStages.has(area);
+    }
     launch.disabled = true;
     state.textContent = "Loading preview…";
     area.classList.remove("failed-preview");
@@ -266,6 +373,7 @@ function stage(row, detail = false) {
       area.classList.remove("loading-preview");
       area.classList.add("ready-preview");
       state.textContent = "";
+      if (automatic && scrollDirection) scheduleVisiblePreviews();
     };
     area.append(view);
     if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
@@ -278,7 +386,10 @@ function stage(row, detail = false) {
   };
 
   if (detail && area.auto()) queueMicrotask(() => area.mount());
-  else if (!detail) observer.observe(area);
+  else if (!detail) {
+    runway.observe(area);
+    observer.observe(area);
+  }
   return area;
 }
 function card({ row, variants }) {
@@ -291,7 +402,7 @@ function card({ row, variants }) {
   const library = registry.libraries.get(row.library).name;
   const subtitle = element("div", "sub");
   const publisher = element("span", "publisher-name", library);
-  if (row.preview.variant?.startsWith("new-york")) publisher.textContent += " · New York";
+  if (previewVariant(row)?.startsWith("new-york")) publisher.textContent += " · New York";
   publisher.title = publisher.textContent;
   subtitle.append(publisher);
   if (variants.length > 1) {
@@ -419,7 +530,14 @@ function render(reset = true) {
   document.querySelector("kbd").hidden = !!query;
   if (reset) {
     observer.disconnect();
+    runway.disconnect();
     visibleStages.clear();
+    nearbyStages.clear();
+    travel = 0;
+    scrollDirection = 0;
+    clearTimeout(pauseTimer);
+    pauseReady = false;
+    lastScrollY = scrollY;
     for (const stage of cards.querySelectorAll(".stage")) {
       clearTimeout(stage.release);
       stage.unmount?.();
@@ -718,7 +836,7 @@ function showComponent(id, initialView = "preview") {
   if (initialView === "compare" && compare) compare.click();
   else if (live) show.click();
   else code.click();
-  if (live && row.preview.variant?.startsWith("new-york"))
+  if (live && previewVariant(row)?.startsWith("new-york"))
     panelContent.append(
       element(
         "p",
@@ -1123,15 +1241,25 @@ byId("saved").onclick = () => {
 for (const view of ["grid", "list"])
   byId(view).onclick = () => {
     cards.classList.toggle("list", view === "list");
+    if (view === "list") {
+      clearTimeout(pauseTimer);
+      pauseReady = false;
+      scrollDirection = 0;
+      travel = 0;
+    }
     for (const stage of cards.querySelectorAll(".stage")) {
       if (view === "list") {
         visibleStages.delete(stage);
+        nearbyStages.delete(stage);
+        runway.unobserve(stage);
+        observer.unobserve(stage);
         clearTimeout(stage.release);
         stage.unmount?.();
-      } else if (stage.auto?.() || stage.dataset.started) {
-        // Re-observing requests a fresh intersection after the layout switch.
+      } else if (stage.canAutoMount) {
+        // Observe motion-safe stills too, even when their iframe won't auto-play.
         observer.unobserve(stage);
         observer.observe(stage);
+        runway.observe(stage);
       }
     }
     for (const id of ["grid", "list"])

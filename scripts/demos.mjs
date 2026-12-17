@@ -20,6 +20,15 @@ const items = JSON.parse(
     ),
   ),
 );
+// Pin a separate reviewed expansion set; metadata sync has no access to this input.
+const expansion = JSON.parse(gunzipSync(Buffer.from(await readFile("data/magic-preview-expansion.json.gz.b64","utf8"),"base64")));
+if (!/^[a-f0-9]{40}$/.test(expansion.revision) || expansion.license !== "LICENSE.md") throw new Error("Invalid Magic UI expansion provenance");
+for (const [name, pair] of Object.entries(expansion.entries)) {
+  const [component, demo] = pair;
+  if (items[name] || !/^[a-z0-9-]+$/.test(name) || component?.name !== name || component.files?.length !== 1 ||
+      component.files[0].path !== "registry/magicui/" + name + ".tsx" || demo?.files?.length !== 1) throw new Error("Invalid Magic UI preview: " + name);
+  items[name] = pair;
+}
 const html = JSON.parse(
   gunzipSync(
     Buffer.from(
