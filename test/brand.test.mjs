@@ -6,8 +6,9 @@ import { PAGES_URL, RAW_URL } from "../lib/registry.mjs";
 
 const read = name => readFile(new URL("../" + name,import.meta.url));
 const assets = {
-  "site/favicon.svg": "e2ad9547d143",
-  "site/favicon.png": "905cb19e9c91",
+  "site/favicon.svg": "c32fe7ab8cae",
+  "site/favicon.png": "3404354d61f7",
+  "site/favicon.ico": "55b03f1982da",
   "site/apple-touch-icon.png": "7cb2ac161c5b",
   "site/brand/lockup-dark.svg": "f0cd8cd509f1",
   "site/brand/lockup-light.svg": "a2c25a03092c",
@@ -22,6 +23,13 @@ test("Outcraft uses the approved brand exports and an uncropped social card", as
   const card = await read("site/brand/social-card.png");
   assert.equal(card.readUInt32BE(16),1200);
   assert.equal(card.readUInt32BE(20),630);
+  assert.doesNotMatch((await read("site/favicon.svg")).toString(), /<rect\b/, "browser icon retains a transparent background");
+  const png = await read("site/favicon.png");
+  assert.equal(png[25], 3, "the approved fallback PNG is indexed");
+  const transparency = png.indexOf("tRNS");
+  assert.ok(transparency > 29, "the fallback PNG includes palette transparency");
+  const alphaCount = png.readUInt32BE(transparency - 4);
+  assert.ok(png.subarray(transparency + 4, transparency + 4 + alphaCount).includes(0), "the fallback palette includes fully transparent pixels");
   const icon = await read("site/favicon.ico");
   assert.equal(icon.readUInt16LE(2),1);
   assert.equal(icon.readUInt16LE(4),3);

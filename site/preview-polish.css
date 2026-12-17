@@ -143,21 +143,38 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 }
 #cards .stage[data-preview-timeline] iframe { transition: none; }
 
-/* First-use coach mark. The shadow dims the inspector while leaving an
-   actual hole around the original, fully operable Compare button. */
-#panel[data-compare-walkthrough]::backdrop { background: #101010A6; }
+/* Animate opacity, not the cutout geometry: the real Compare button stays
+   sharp and clickable even while the two dimming layers are changing. */
+#panel { --tour-ease: cubic-bezier(0.24, 0.52, 0.3, 1); }
+#panel::backdrop {
+  transition: background-color 320ms cubic-bezier(0.24, 0.52, 0.3, 1);
+}
+#panel[data-compare-walkthrough="shown"]::backdrop { background-color: #1010109E; }
+@starting-style {
+  #panel[open]::backdrop { background-color: transparent; }
+}
 #panel:has(.compare-tip) { transform: none; transition-property: opacity; }
 #panel .compare-tip-spotlight {
-  display: none;
   position: absolute;
   z-index: 4;
   border-radius: 12px;
-  box-shadow: 0 0 0 200vmax #10101094;
+  opacity: 0;
+  box-shadow: 0 0 0 1px #536FF873, 0 0 0 200vmax #10101087;
+  transition: opacity 160ms ease-out;
   pointer-events: none;
 }
-#panel[data-compare-walkthrough] .compare-tip-spotlight { display: block; }
+#panel[data-compare-walkthrough="shown"] .compare-tip-spotlight {
+  opacity: 1;
+  transition-duration: 310ms;
+  transition-timing-function: var(--tour-ease);
+}
 #panel .compare-tip {
   visibility: hidden;
+  opacity: 0;
+  --tip-distance: 0 5px;
+  translate: var(--tip-distance);
+  pointer-events: none;
+  transition: opacity 145ms ease-out, translate 145ms var(--tour-ease);
   position: absolute;
   z-index: 5;
   display: grid;
@@ -167,9 +184,27 @@ html:not([data-first-look]) #cards .first-look { display: none; }
   border-radius: 14px;
   color: var(--surface);
   background: var(--outcraft-ink);
-  box-shadow: 0 12px 32px #10101045;
+  box-shadow: 0 2px 5px #0004, 0 14px 36px #0005;
 }
 #panel[data-compare-walkthrough] .compare-tip { visibility: visible; }
+#panel[data-compare-walkthrough="shown"] .compare-tip {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition: opacity 245ms ease 65ms, translate 295ms var(--tour-ease) 65ms;
+}
+@starting-style {
+  #panel[data-compare-walkthrough="shown"] .compare-tip-spotlight { opacity: 0; }
+  #panel[data-compare-walkthrough="shown"] .compare-tip {
+    opacity: 0;
+    translate: var(--tip-distance);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel::backdrop,
+  #panel[data-compare-walkthrough] .compare-tip-spotlight,
+  #panel[data-compare-walkthrough] .compare-tip { transition: none; }
+}
 .compare-tip::before {
   content: "";
   position: absolute;
