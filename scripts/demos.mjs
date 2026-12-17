@@ -119,7 +119,7 @@ try {
   // styles so that one preview doesn't download every daisyUI component.
   const timeline = await compile(
     (await readFile("node_modules/tailwindcss/index.css", "utf8")) +
-      '@plugin "daisyui" { include: timeline; logs: false; }',
+      '@plugin "daisyui" { themes: light --default; include: properties, rootcolor, svg, timeline; logs: false; }',
     { loadModule: async () => ({ module: daisyui, base: process.cwd() }) },
   );
   await writeFile("dist/demos/timeline.css", timeline.build([
