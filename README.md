@@ -11,7 +11,8 @@
 </div>
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/"><img src="docs/assets/discovery-flow.svg" alt="Discover components, compare implementations and inspect installation commands" width="840"></a>
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
+  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
 </p>
 
 > One catalogue for discovering UI. Real component previews, cross-library comparisons and an MCP for your coding agent. No API key required.
@@ -185,6 +186,20 @@ YBC UI is open source. New library integrations, authentic previews, reproducibl
 | [**Security**](SECURITY.md) | Report vulnerabilities responsibly. |
 
 Found something broken or missing? [Open an issue →](https://github.com/ybbb123/ybc-ui-components/issues/new/choose)
+
+## Star History
+
+<p align="center"><strong>Please star 🥺</strong></p>
+
+<p align="center">
+  <a href="https://www.star-history.com/?repos=ybbb123%2Fybc-ui-components&amp;type=date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;theme=dark&amp;legend=top-left">
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left">
+      <img alt="YBC UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
+    </picture>
+  </a>
+</p>
 
 ## License
 
