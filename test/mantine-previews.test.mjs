@@ -16,9 +16,10 @@ test("Mantine extensions render exact local package fixtures with matching notic
       assert.ok(html.includes("/pinned/mantine/"+kind+".css"),row.id);
       assert.ok(!html.includes("<iframe"),row.id);
       const entry = await readFile(new URL("demos/pinned/mantine/"+row.name+".mjs",dist),"utf8");
-      assert.ok(entry.includes('import {start} from "./'+kind+'.mjs"'),row.id);
+      assert.ok(entry.includes("(" + JSON.stringify(row.name) + ");"),row.id);
+      assert.match(html,/rel="modulepreload" href="[^"]*\/mantine\/runtime\/shared-[A-Z0-9]+\.mjs"/);
     }
-    const notice = await readFile(new URL("demos/pinned/mantine/"+kind+"-NOTICE.txt",dist),"utf8");
+    const notice = await readFile(new URL("demos/pinned/mantine/component-fixtures-NOTICE.txt",dist),"utf8");
     assert.ok(notice.includes("@mantine/"+kind+"@9.9.1"));
     assert.ok(notice.includes(peer+"@"));
     if (kind === "charts") {

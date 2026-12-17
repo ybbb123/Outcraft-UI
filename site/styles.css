@@ -11,9 +11,10 @@
   --line: #e7e7ec;
   --ink: var(--brand-split-indigo);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --side: 232px;
-  --gutter: max(3%, (100% - 1780px) / 2);
-  --rail: 16px;
+  --side: 218px;
+  /* Keep the rail anchored on ultrawide screens without going edge-to-edge. */
+  --gutter: clamp(20px, calc(2.2vw - 10px), 44px);
+  --rail: 12px;
   caret-color: var(--ink);
   scrollbar-color: #d3d2de transparent;
 }
@@ -191,7 +192,7 @@ kbd {
   padding: 0 var(--gutter);
 }
 aside {
-  padding: 30px 22px 0 0;
+  padding: 30px 9px 0 0;
   position: sticky;
   top: 70px;
   height: calc(100vh - 70px);
@@ -659,7 +660,7 @@ dialog p {
 }
 @media (max-width: 1190px) {
   :root {
-    --side: 204px;
+    --side: 190px;
   }
   #cards {
     column-gap: 18px;

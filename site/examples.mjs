@@ -125,6 +125,7 @@ export function example(row) {
     const root = base + "pinned/";
     return '<!doctype html><meta charset="utf-8">' +
       pinned.css.map(css => '<link rel="stylesheet" href="' + root + css + '">').join('') +
+      (pinned.preload ?? []).map(file => '<link rel="modulepreload" href="' + root + file + '">').join('') +
       '<div id="root"></div><script type="module" src="' + root + pinned.js + '"></script>';
   }
   if (row.library === "shadcn" && radix.includes(row.name)) {

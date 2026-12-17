@@ -9,6 +9,7 @@ import { labelSecondaryPublisherSource } from "../data/secondary-publisher-sourc
 import { extendOriginals } from "../data/first-party-originals.mjs";
 import { previewCoverage } from "./preview-coverage.mjs";
 import { galleryEntries } from "./gallery-entry.mjs";
+import { entryPreviewBootstrap } from "./entry-preview-bootstrap.mjs";
 
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
@@ -105,7 +106,7 @@ await import("./nova-page-demos.mjs");
 await import("./radix-demos.mjs");
 await import("./base-ui-demos.mjs");
 await import("./motion-primitive-demos.mjs");
-const { hasLocalPreview } = await import(new URL("examples.mjs", dist));
+const { example, hasLocalPreview } = await import(new URL("examples.mjs", dist));
 const { browseIds } = await import(new URL("browse-order.mjs", dist));
 const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));
 const { responsiveArt } = await import(new URL("preview-art.mjs", dist));
@@ -135,6 +136,8 @@ const escape = (value) => String(value).replace(/[&<>"']/g, ch => ({
 })[ch]);
 const liveById = new Map(live.map(row => [row.id, row]));
 const initial = browseIds.slice(0, 4);
+const eagerlyBoot = new Set(["magic-ui/animated-beam", "daisy-ui/timeline"]);
+const fileAssetRoot = new URL("demos/", dist).href;
 const opening = initial.map((id, index) => {
   const row = liveById.get(id);
   if (!row || !/^[a-z0-9-]+\.webp$/.test(stills[id] ?? "")) throw Error("First-view still missing: " + id);
@@ -142,7 +145,9 @@ const opening = initial.map((id, index) => {
   const art = responsiveArt[id]
     ? `<picture>${responsiveArt[id].map(([media, file]) => `<source media="${media}" srcset="thumbnails/${file}" />`).join("")}${image}</picture>`
     : image;
-  return `<article class="first-look" aria-hidden="true" data-entry="${id}">
+  const runtime = index < 2 && eagerlyBoot.has(id) ?
+    ' data-entry-doc="' + escape(example(row).replaceAll(fileAssetRoot, "demos/")) + '"' : "";
+  return `<article class="first-look" aria-hidden="true" data-entry="${id}"${runtime}>
     <div class="stage has-preview-still">
       ${art}
     </div>
@@ -152,7 +157,7 @@ const opening = initial.map((id, index) => {
 const indexPath = new URL("index.html", dist);
 const entryPage = await readFile(indexPath, "utf8");
 await writeFile(indexPath, entryPage
-  .replace("<!-- entry-gallery -->", opening)
+  .replace("<!-- entry-gallery -->", opening + "\n" + entryPreviewBootstrap)
   .replace("<!-- entry-count -->Loading gallery…", `${live.length.toLocaleString("en")} live implementations · loading gallery…`));
 const groups = new Set(components.map(row => `${row.kind}/${row.family}`));
 console.log(`Built ${components.length} implementations in ${groups.size} groups from ${libraries.length} libraries.`);
