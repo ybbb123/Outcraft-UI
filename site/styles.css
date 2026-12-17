@@ -1124,3 +1124,6 @@ dialog p {
 .brand-wordmark { display: block; width: 112px; height: auto; flex: 0 0 112px; }
 .brand .brand-name { color: var(--ink); font-size: 14px; font-weight: 640; letter-spacing: -.025em; }
 @media (max-width: 360px) { .brand-wordmark { width: 90px; flex-basis: 90px; } }
+/* Every stage reserves its responsive size. The browser can skip expensive
+   drawing inside it while it is well outside the scroll viewport. */
+#cards article .stage { content-visibility: auto; }

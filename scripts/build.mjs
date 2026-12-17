@@ -150,14 +150,21 @@ const fileAssetRoot = new URL("demos/", dist).href;
 const opening = initial.map((id, index) => {
   const row = liveById.get(id);
   if (!row || !/^[a-z0-9-]+\.webp$/.test(stills[id] ?? "")) throw Error("First-view still missing: " + id);
-  const image = `<img class="preview-still" alt="" decoding="async" width="760" height="450" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} src="thumbnails/${stills[id]}" ${responsiveArt[id] ? `data-fit="${row.name}"` : ""} />`;
-  const art = responsiveArt[id]
+  const canvasArt = {
+    "magic-ui/retro-grid": "retro-grid-canvas.webp",
+    "shoelace/color-picker": "color-picker-canvas.webp",
+  }[id];
+  const image = `<img class="preview-still${canvasArt ? " canvas-still" : ""}" alt="" decoding="async" width="${canvasArt ? 512 : 760}" height="${canvasArt ? 288 : 450}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} src="thumbnails/${canvasArt || stills[id]}" ${responsiveArt[id] ? `data-fit="${row.name}"` : ""} />`;
+  const timeline = id === "daisy-ui/timeline";
+  const art = timeline
+    ? ["wide", "narrow"].map(size => `<img class="preview-still timeline-${size}" alt="" decoding="async" loading="lazy" src="thumbnails/timeline-stable-${size}.webp" />`).join("")
+    : responsiveArt[id]
     ? `<picture>${responsiveArt[id].map(([media, file]) => `<source media="${media}" srcset="thumbnails/${file}" />`).join("")}${image}</picture>`
     : image;
   const runtime = index < 2 && eagerlyBoot.has(id) ?
     ' data-entry-doc="' + escape(example(row).replaceAll(fileAssetRoot, "demos/")) + '"' : "";
   return `<article class="first-look" aria-hidden="true" data-entry="${id}"${runtime}>
-    <div class="stage has-preview-still">
+    <div class="stage has-preview-still"${timeline ? ' data-preview-timeline' : ""}>
       ${art}
     </div>
     <div class="info"><div class="label"><span class="title">${escape(row.title)}</span><span class="sub">${escape(libNames.get(row.library))}</span></div></div>

@@ -108,3 +108,37 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 
 #cards .stage .preview-still[src$="--copy-button.webp"],
 #cards .stage .preview-still[src$="--download-trigger.webp"] { transform: none; }
+
+/* Same intrinsic viewport as the captured atlas cell. The stage geometry,
+   footer, native inspector, and sandbox permissions do not change. */
+#cards .stage iframe.poster-canvas {
+  inset: 50% auto auto 50%;
+  width: 512px;
+  height: 288px;
+  transform-origin: center;
+  transform: translate(-50%, -50%) scale(var(--poster-canvas-fit, 1));
+  transition: none;
+}
+#cards .stage.ready-preview:has(.poster-canvas) .poster-still { transition: none; }
+#cards .stage:has(.poster-canvas, .poster-still) { background: #fff; }
+
+#cards .stage img.canvas-still {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  clip-path: none; transform: none;
+}
+
+/* Timeline switches inside the actual iframe at 470px. Desktop can also
+   have narrow cards, so match the card, not the page viewport. */
+#cards .stage[data-preview-timeline] { container-type: inline-size; }
+#cards .stage .preview-still:is(.timeline-wide, .timeline-narrow) {
+  width: auto; height: auto;
+  max-width: 100%; max-height: 100%;
+  clip-path: none; transform: none; transition: none;
+}
+#cards .stage [class~="timeline-narrow"] { display: none; }
+@container (max-width: 470px) {
+  #cards .stage [class~="timeline-wide"] { display: none; }
+  #cards .stage .preview-still.timeline-narrow { display: block; }
+}
+#cards .stage[data-preview-timeline] iframe { transition: none; }

@@ -14,7 +14,13 @@ const { chromium } = process.env.PREVIEW_PLAYWRIGHT
 const { example } = await import(distUrl + "examples.mjs");
 const { default: authored } = await import(distUrl + "thumbnail-manifest.mjs");
 const { components } = JSON.parse(await readFile(dist + "/data/gallery.json","utf8"));
-const toDo = components.filter(r=>match.test(r.id)&&!authored[r.id]&&example(r));
+const { isNativePreview } = await import(distUrl + "native-preview.mjs");
+// Opt into recapturing existing authored gallery stills on the same canvas
+// as their frames. Keep special responsive art and reviewed native controls.
+const toDo = components.filter(r => match.test(r.id) && example(r) &&
+  (process.env.PREVIEW_AUTHORED_ONLY
+    ? authored[r.id] && !isNativePreview(r) && !["magic-ui/animated-beam", "daisy-ui/timeline"].includes(r.id)
+    : !authored[r.id]));
 await mkdir(dest,{recursive:true});
 const mime={".mjs":"text/javascript",".js":"text/javascript",".json":"application/json",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".webm":"video/webm",".png":"image/png",".gif":"image/gif"};
 const server=createServer(async(req,res)=>{
@@ -38,7 +44,7 @@ try {
     const batch=toDo.splice(0,10);
     const browser=await chromium.launch({executablePath:process.env.PREVIEW_CHROMIUM||undefined,args:["--no-sandbox","--disable-dev-shm-usage","--renderer-process-limit=2"]});
     try {
-      const ctx=await browser.newContext({viewport:{width:512,height:288}});
+      const ctx=await browser.newContext({viewport:{width:512,height:288},locale:"en-US"});
       await ctx.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
       const page=await ctx.newPage();
       const errors=[];

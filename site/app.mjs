@@ -194,10 +194,24 @@ function scheduleVisiblePreviews() {
     const compact = compactPreviewBudget.matches;
     const capacity = compact ? 4 : 8;
     const visible = [...visibleStages].sort((a, b) => b[1] - a[1]);
-    // Load only visible artwork on arrival. Later, request the next few real
-    // stills before they come into view, without charging the initial load.
+    // Still artwork is cheap enough to keep flowing during a flick. Heavy
+    // script-only frames wait for the landing; preload only the nearest
+    // small strip of exact artwork ahead of the current viewport.
     for (const [preview] of visible) preview.requestArt?.(true);
-    if (rapidScroll) return;
+    if (rapidScroll) {
+      if (!navigator.connection?.saveData) {
+        const art = [];
+        for (const preview of nearbyStages) {
+          if (!preview.requestArt || visibleStages.has(preview)) continue;
+          const rect = preview.getBoundingClientRect();
+          const distance = scrollDirection > 0 ? rect.top - innerHeight : -rect.bottom;
+          if (distance >= 0 && distance <= 700) art.push({preview, distance});
+        }
+        art.sort((a,b) => a.distance - b.distance);
+        for (const {preview} of art.slice(0, compact ? 2 : 4)) preview.requestArt();
+      }
+      return;
+    }
     const ahead = [];
     if (scrollDirection) {
       for (const preview of nearbyStages) {
@@ -207,18 +221,19 @@ function scheduleVisiblePreviews() {
         if (distance >= -16 && distance <= innerHeight * 1.3) ahead.push({ preview, distance });
       }
       ahead.sort((a, b) => a.distance - b.distance);
-      for (const { preview } of ahead.slice(0, compact ? 2 : 5)) preview.requestArt?.();
+      if (!navigator.connection?.saveData)
+        for (const { preview } of ahead.slice(0, compact ? 2 : 5)) preview.requestArt?.();
     }
 
     let pending = [...automaticStages].filter(stage => stage.classList.contains("loading-preview")).length;
     // Limit simultaneous sandbox boot work after a scroll to free the main
     // thread for input and artwork. Arrival keeps its existing budget.
-    const maxPending = scrollDirection ? 2 : capacity;
+    const maxPending = scrollDirection ? (compact ? 2 : 3) : capacity;
     for (const [preview] of visible) {
       if (!preview.canAutoMount()) continue;
       if (pending >= maxPending) {
         const trailing = [...automaticStages].find(stage => !visibleStages.has(stage) &&
-          !stage.warming && stage.classList.contains("loading-preview") && !stage.contains(document.activeElement));
+          stage.classList.contains("loading-preview") && !stage.contains(document.activeElement));
         if (!trailing) break;
         trailing.unmount();
         pending--;
@@ -317,11 +332,9 @@ window.addEventListener("scroll", () => {
       // A drag or fling can land anywhere. Resume on the first two quiet
       // frames instead of imposing a fixed 150 ms delay after landing.
       settleFrame = requestAnimationFrame(() => {
-        settleFrame = requestAnimationFrame(() => {
-          if (epoch !== scrollGeneration) return;
-          rapidScroll = false;
-          scheduleVisiblePreviews();
-        });
+        if (epoch !== scrollGeneration) return;
+        rapidScroll = false;
+        scheduleVisiblePreviews();
       });
     }
     clearTimeout(pauseTimer);
@@ -349,13 +362,24 @@ compactPreviewBudget.addEventListener("change", () => {
   scheduleVisiblePreviews();
 });
 
+// The poster sheets were captured in actual 512×288 iframes. Fit that same
+// canvas into each live gallery tile so type, layout and responsive breakpoints
+// don't change at the hand-off. Inspectors keep their true viewport.
+const posterCanvas = new ResizeObserver(entries => {
+  for (const { target, contentRect } of entries)
+    target.style.setProperty("--poster-canvas-fit", Math.min(contentRect.width / 512, contentRect.height / 288));
+});
+
 function stage(row, detail = false, initial = null) {
   const area = initial ?? element("div", "stage");
   const booted = initial?.querySelector("iframe[data-entry-live]");
-  const sample = example(row);
+  // Search results and paginated cards need artwork now; the opaque HTML
+  // document is only needed for the small set of frames we actually mount.
   const native = isNativePreview(row);
   const lib = registry.libraries.get(row.library);
   const thumbnail = thumbnailManifest[row.id];
+  const galleryPoster = !detail && !initial && posterFor(row.id, area, true);
+  const fitsPoster = Boolean(galleryPoster && !native);
   area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
   const state = element("span", "preview-status");
@@ -368,30 +392,43 @@ function stage(row, detail = false, initial = null) {
     area.dataset.started = "true";
     area.mount();
   }, "panels-top-left");
-  if (thumbnail && !initial) {
-    const still = element("img", "preview-still");
-    still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
-    still.alt = "";
-    still.decoding = "async";
-    still.loading = detail ? "eager" : "lazy";
-    if (!detail) still.fetchPriority = "low";
-    still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
-    still.addEventListener("error", () => still.remove(), { once: true });
-    const sources = responsiveArt[row.id];
-    if (sources && !detail) {
-      const picture = element("picture");
-      for (const [media, filename] of sources) {
-        const source = element("source");
-        source.media = media;
-        source.srcset = new URL("thumbnails/" + filename, import.meta.url);
-        picture.append(source);
+  if (thumbnail && !initial && !galleryPoster) {
+    if (!detail && row.id === "daisy-ui/timeline") {
+      area.dataset.previewTimeline = "";
+      for (const size of ["wide", "narrow"]) {
+        const art = element("img", "preview-still timeline-" + size);
+        art.alt = "";
+        art.decoding = "async";
+        art.loading = "lazy";
+        art.src = new URL("thumbnails/timeline-stable-" + size + ".webp", import.meta.url);
+        area.prepend(art);
       }
-      picture.append(still);
-      still.dataset.fit = row.name;
-      area.prepend(picture);
-    } else area.prepend(still);
+      area.classList.add("has-preview-still");
+    } else {
+      const still = element("img", "preview-still");
+      still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
+      still.alt = "";
+      still.decoding = "async";
+      still.loading = detail ? "eager" : "lazy";
+      if (!detail) still.fetchPriority = "low";
+      still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
+      still.addEventListener("error", () => still.remove(), { once: true });
+      const sources = responsiveArt[row.id];
+      if (sources && !detail) {
+        const picture = element("picture");
+        for (const [media, filename] of sources) {
+          const source = element("source");
+          source.media = media;
+          source.srcset = new URL("thumbnails/" + filename, import.meta.url);
+          picture.append(source);
+        }
+        picture.append(still);
+        still.dataset.fit = row.name;
+        area.prepend(picture);
+      } else area.prepend(still);
+    }
   } else if (!initial) {
-    const showPoster = posterFor(row.id, area);
+    const showPoster = galleryPoster || posterFor(row.id, area);
     if (showPoster) {
       area.requestArt = (urgent) => {
         if (urgent) delete area.requestArt;
@@ -421,6 +458,7 @@ function stage(row, detail = false, initial = null) {
     if (current?.contentWindow) localPreviews.delete(current.contentWindow);
     current?.dispose?.();
     current?.remove();
+    if (fitsPoster) posterCanvas.unobserve(area);
     current = undefined;
     area.classList.remove("loading-preview", "ready-preview");
     area.classList.toggle("failed-preview", failed);
@@ -465,8 +503,14 @@ function stage(row, detail = false, initial = null) {
   area.mount = (automatic = false) => {
     if (!area.isConnected || current || failed ||
         (!detail && cards.classList.contains("list"))) return;
-    const view = native ? createNativePreview(row) : frame(row, sample);
-    if (view) track(view, automatic);
+    const view = native ? createNativePreview(row) : frame(row, example(row));
+    if (view) {
+      if (fitsPoster) {
+        view.classList.add("poster-canvas");
+        posterCanvas.observe(area);
+      }
+      track(view, automatic);
+    }
   };
 
   if (booted) {
