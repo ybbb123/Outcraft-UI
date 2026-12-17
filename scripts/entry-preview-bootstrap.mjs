@@ -33,7 +33,7 @@ export const entryPreviewBootstrap = `<script>
       ? card.dataset.entryDoc.replace('<link rel="stylesheet" href="demos/timeline.css">', () => '<style>' + stylesheet + '</style>')
       : card.dataset.entryDoc;
     card.removeAttribute("data-entry-doc");
-    card.firstElementChild.append(frame);
+    card.querySelector(".stage").append(frame);
     pending.set(frame.contentWindow, frame);
   }
   setTimeout(finish, 12000);

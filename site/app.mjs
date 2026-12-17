@@ -1,11 +1,16 @@
-import { posterFor, warmCategoryPosters } from "./poster-frame.mjs";
+import { hasExactInspectorArt, posterFor, warmCategoryPosters } from "./poster-frame.mjs";
 import { createSearch, unpackGalleryBrowse } from "./lib/search.mjs";
+import { previewDock, pinPreview } from "./preview-dock.mjs";
 
 const byId = (id) => document.getElementById(id);
 const searchInput = byId("query");
 const cards = byId("cards");
-const panel = byId("panel");
-const panelContent = byId("panel-content");
+const defaultPanel = byId("panel");
+const defaultPanelContent = byId("panel-content");
+let panel = defaultPanel;
+let panelContent = defaultPanelContent;
+let activeDock, deferredGalleryRender;
+const galleryDocks = new WeakMap();
 const filters = ["library", "framework", "license", "kind"];
 import { browseOrder } from "./browse-order.mjs";
 import { responsiveArt } from "./preview-art.mjs";
@@ -52,7 +57,7 @@ function refreshGalleryScroll() {
   wheelModuleLoading = true;
   import("./gallery-scroll.mjs").then(({ connectGalleryScroll }) => {
     if (smoothWheelMedia.matches && !navigator.connection?.saveData)
-      galleryScroll = connectGalleryScroll(panel);
+      galleryScroll = connectGalleryScroll({ get open() { return panel.open; } });
   }).catch(() => { /* Native scrolling remains fully usable. */ }).finally(() => {
     wheelModuleLoading = false;
   });
@@ -197,7 +202,7 @@ function frame(row, sample) {
 
 const localPreviews = new WeakMap();
 window.addEventListener("message", (event) => {
-  if (event.data === "ybc-preview-ready")
+  if (event.origin === "null" && event.data === "ybc-preview-ready")
     localPreviews.get(event.source)?.();
 });
 
@@ -231,7 +236,10 @@ function scheduleVisiblePreviews() {
     scheduledPreviews = false;
     if (cards.classList.contains("list") || document.hidden || panel.open) return;
     const compact = compactPreviewBudget.matches;
-    const capacity = compact ? 4 : 8;
+    const connection = navigator.connection;
+    const constrained = connection?.saveData || /^(?:slow-)?2g$|^3g$/.test(connection?.effectiveType ?? "") ||
+      (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
+    const capacity = constrained ? (compact ? 2 : 4) : (compact ? 4 : 8);
     const visible = [...visibleStages].sort((a, b) => b[1] - a[1]);
     // Still artwork is cheap enough to keep flowing during a flick. Heavy
     // script-only frames wait for the landing; preload only the nearest
@@ -265,9 +273,9 @@ function scheduleVisiblePreviews() {
     }
 
     let pending = [...automaticStages].filter(stage => stage.classList.contains("loading-preview")).length;
-    // Limit simultaneous sandbox boot work after a scroll to free the main
-    // thread for input and artwork. Arrival keeps its existing budget.
-    const maxPending = scrollDirection || categoryOverview() ? (compact ? 2 : 3) : capacity;
+    // Coalesce boots on all entry points. A wide screen can keep more
+    // residents warm, but shouldn't boot eight independent runtimes at once.
+    const maxPending = constrained ? 1 : compact ? 2 : 3;
     for (const [preview] of visible) {
       if (!preview.canAutoMount()) continue;
       if (pending >= maxPending) {
@@ -292,7 +300,7 @@ function scheduleVisiblePreviews() {
     }
 
     if (!scrollDirection || !(pauseReady || gentleAdvance) || motionPreference.matches ||
-        navigator.connection?.saveData || automaticStages.size >= capacity ||
+        constrained || automaticStages.size >= capacity ||
         [...automaticStages].some(stage => stage.classList.contains("loading-preview"))) return;
     const warmed = ahead.filter(({ preview }) => automaticStages.has(preview)).length;
     if (warmed >= 1) return;
@@ -321,7 +329,7 @@ const observer = new IntersectionObserver(
         visibleStages.delete(target);
         if (target.classList.contains("ready-preview") || target.classList.contains("loading-preview"))
           target.release = setTimeout(() => {
-            if (!visibleStages.has(target) && !target.contains(document.activeElement)) {
+            if (target !== activeDock?.stage && !visibleStages.has(target) && !target.contains(document.activeElement)) {
               // Warm frames are retained until their runway is out of range.
               if (!nearbyStages.has(target) || !target.warming) target.unmount();
             }
@@ -339,7 +347,7 @@ const runway = new IntersectionObserver((entries) => {
     if (isIntersecting) nearbyStages.add(target);
     else {
       nearbyStages.delete(target);
-      if (target.warming && !visibleStages.has(target) && !target.contains(document.activeElement)) {
+      if (target !== activeDock?.stage && target.warming && !visibleStages.has(target) && !target.contains(document.activeElement)) {
         target.unmount();
       }
     }
@@ -386,16 +394,18 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 document.addEventListener("visibilitychange", scheduleVisiblePreviews);
+navigator.connection?.addEventListener?.("change", scheduleVisiblePreviews);
 
 motionPreference.addEventListener("change", () => {
-  for (const stage of automaticStages) if (!stage.auto()) stage.unmount?.();
+  for (const stage of automaticStages)
+    if (stage !== activeDock?.stage && !stage.auto()) stage.unmount?.();
   for (const stage of document.querySelectorAll(".bundled-preview")) stage.syncFallback?.();
   scheduleVisiblePreviews();
 });
 compactPreviewBudget.addEventListener("change", () => {
   if (compactPreviewBudget.matches) {
     for (const stage of [...automaticStages].slice(4)) {
-      if (!stage.contains(document.activeElement)) stage.unmount?.();
+      if (stage !== activeDock?.stage && !stage.contains(document.activeElement)) stage.unmount?.();
     }
   }
   scheduleVisiblePreviews();
@@ -404,9 +414,12 @@ compactPreviewBudget.addEventListener("change", () => {
 // The poster sheets were captured in actual 512×288 iframes. Fit that same
 // canvas into each live gallery tile so type, layout and responsive breakpoints
 // don't change at the hand-off. Inspectors keep their true viewport.
+function fitPosterCanvas(target, width = target.clientWidth, height = target.clientHeight) {
+  if (width && height) target.style.setProperty("--poster-canvas-fit", Math.min(width / 512, height / 288));
+}
 const posterCanvas = new ResizeObserver(entries => {
   for (const { target, contentRect } of entries)
-    target.style.setProperty("--poster-canvas-fit", Math.min(contentRect.width / 512, contentRect.height / 288));
+    fitPosterCanvas(target, contentRect.width, contentRect.height);
 });
 
 const categoryCanvasStills = Object.freeze({
@@ -414,7 +427,7 @@ const categoryCanvasStills = Object.freeze({
   "shoelace/color-picker": "color-picker-canvas.webp",
 });
 
-function stage(row, detail = false, initial = null) {
+function stage(row, detail = false, initial = null, mode = "") {
   const area = initial ?? element("div", "stage");
   const booted = initial?.querySelector("iframe[data-entry-live]");
   // Search results and paginated cards need artwork now; the opaque HTML
@@ -423,10 +436,11 @@ function stage(row, detail = false, initial = null) {
   const lib = registry.libraries.get(row.library);
   const category = !detail && categoryOverview();
   const categoryCanvasStill = category && categoryCanvasStills[row.id];
-  const thumbnail = categoryCanvasStill || thumbnailManifest[row.id];
+  const thumbnail = !detail && (categoryCanvasStill || thumbnailManifest[row.id]);
   const galleryStill = !detail && (Boolean(categoryCanvasStill) || galleryCanvasStills.includes(row.id));
   const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true, category);
-  const fitsPoster = Boolean((galleryPoster || galleryStill) && !native);
+  const exactInspector = mode === "inspector" && !native && hasExactInspectorArt(row.id);
+  const fitsPoster = Boolean((galleryPoster || galleryStill || exactInspector) && !native);
   area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
   const state = element("span", "preview-status");
@@ -475,7 +489,9 @@ function stage(row, detail = false, initial = null) {
       } else area.prepend(still);
     }
   } else if (!initial) {
-    const showPoster = galleryPoster || posterFor(row.id, area);
+    const showPoster = detail
+      ? exactInspector && posterFor(row.id, area, true, false, true)
+      : galleryPoster || posterFor(row.id, area);
     if (showPoster) {
       area.requestArt = (urgent) => {
         if (urgent) delete area.requestArt;
@@ -545,7 +561,11 @@ function stage(row, detail = false, initial = null) {
     timer = setTimeout(fail, detail ? 15000 : 7000);
     if (view.classList.contains("ready")) ready();
     else if (native) view.prepare().then(ready, fail);
-    else if (view.contentWindow) localPreviews.set(view.contentWindow, ready);
+    else if (view.contentWindow) localPreviews.set(view.contentWindow, () => {
+      localPreviews.delete(view.contentWindow);
+      clearTimeout(timer);
+      requestAnimationFrame(ready);
+    });
   };
   area.mount = (automatic = false) => {
     if (!area.isConnected || current || failed ||
@@ -554,6 +574,7 @@ function stage(row, detail = false, initial = null) {
     if (view) {
       if (fitsPoster) {
         view.classList.add("poster-canvas");
+        fitPosterCanvas(area);
         posterCanvas.observe(area);
       }
       track(view, automatic);
@@ -576,7 +597,12 @@ const alternativeText = ({publisher, title}) => `Original alternative to ${publi
 
 function card({ row, variants, originalAlternative }, initial = null) {
   const item = initial ?? element("article");
-  const title = button(row.title, () => showComponent(row.id, "preview", originalAlternative));
+  const preview = stage(row, false, initial?.querySelector(".stage"));
+  const dock = previewDock(preview, initial?.querySelector(".preview-slot"));
+  galleryDocks.set(item, dock);
+  item.dataset.previewEntry = row.id;
+  wireInspector(dock.dialog);
+  const title = button(row.title, () => showComponent(row.id, "preview", originalAlternative, dock));
   title.className = "title";
   title.title = row.title;
   const info = element("div", "info");
@@ -612,17 +638,16 @@ function card({ row, variants, originalAlternative }, initial = null) {
   save.className = "icon-control";
   save.setAttribute("aria-label", "Save " + row.title);
   save.setAttribute("aria-pressed", saved.has(row.id));
-  const expand = button("", () => showComponent(row.id, "preview", originalAlternative), "expand");
+  const expand = button("", () => showComponent(row.id, "preview", originalAlternative, dock), "expand");
   expand.className = "icon-control";
   expand.setAttribute("aria-label", "Inspect " + row.title);
   info.append(text, save, expand);
   if (initial) {
-    stage(row, false, item.firstElementChild);
     item.querySelector(".info").replaceWith(info);
     item.classList.remove("first-look");
     item.removeAttribute("aria-hidden");
   } else {
-    item.append(stage(row), info);
+    item.append(dock.cell, info);
   }
   return item;
 }
@@ -685,6 +710,12 @@ function renderScope(selected, query) {
 
 function render(reset = true) {
   if (!registry) return;
+  // Early semantic ranking or other background data must not disconnect a
+  // native dialog while it is showing a real component from its card.
+  if (activeDock && panel.open) {
+    deferredGalleryRender = Boolean(deferredGalleryRender || reset);
+    return;
+  }
   loadSearchModel();
   if (reset) {
     galleryScroll?.reset();
@@ -868,10 +899,11 @@ function openPanel() {
     // A focused preview should not compete with speculative gallery bundles.
     // Keep decoded artwork and already-working frames behind the inspector.
     for (const preview of automaticStages) {
-      if (preview.warming || preview.classList.contains("loading-preview")) preview.unmount();
+      if (preview !== activeDock?.stage && (preview.warming || preview.classList.contains("loading-preview"))) preview.unmount();
     }
   }
   panel.scrollTop = 0;
+  activeDock?.syncFit?.();
 }
 
 function addDependencies(parent, label, values) {
@@ -1182,15 +1214,67 @@ function comparison(primary, alternatives) {
   return view;
 }
 
-function showComponent(id, initialView = "preview", originalAlternative) {
+function releaseInspectorContent() {
+  clearInspectorObservers();
+  const dock = activeDock;
+  if (dock) {
+    for (const view of [...dock.surface.children]) {
+      if (view === dock.stage) continue;
+      view.unmount?.();
+      view.remove();
+    }
+    dock.stage.hidden = false;
+    for (const child of [...dock.content.children]) if (child !== dock.surface) child.remove();
+    dock.dialog.querySelector(".close")?.remove();
+    dock.dialog.removeAttribute("id");
+    dock.dialog.removeAttribute("aria-labelledby");
+    delete dock.dialog.dataset.inspecting;
+    dock.unpin?.();
+    fitPosterCanvas(dock.stage);
+    activeDock = undefined;
+    panel = defaultPanel;
+    panelContent = defaultPanelContent;
+    panel.id = "panel";
+  } else {
+    for (const view of panelContent.querySelector(".surface")?.children ?? []) view.unmount?.();
+    panelContent.replaceChildren();
+  }
+}
+
+function openDock(dock) {
+  if (!pinPreview(dock)) return;
+  activeDock = dock;
+  defaultPanel.removeAttribute("id");
+  panel = dock.dialog;
+  panelContent = dock.content;
+  panel.id = "panel";
+  panel.dataset.inspecting = "";
+  panel.setAttribute("aria-labelledby", "panel-title");
+  const close = button("", () => dock.dialog.close(), "x");
+  close.className = "close";
+  close.setAttribute("aria-label", "Close dialog");
+  panel.prepend(close);
+}
+
+function showComponent(id, initialView = "preview", originalAlternative = null, dock = null) {
   const row = indexed.get(id) ??
     [...indexed.values()].find((item) => item.aliases?.some((alias) => alias.id === id));
   if (!row) return;
   const live = registry.items.has(row.id);
   activeId = row.id;
-  clearInspectorObservers();
-  panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
-  panelContent.replaceChildren();
+  if (activeDock) {
+    // Internal variant navigation must return the previous live stage to its
+    // own card before choosing a different preview.
+    if (panel.open) panel.close();
+    releaseInspectorContent();
+  } else {
+    if (dock && panel.open) panel.close();
+    releaseInspectorContent();
+  }
+  if (dock && initialView === "preview" && live && dock.stage.isConnected &&
+      dock.stage.classList.contains("ready-preview")) openDock(dock);
+  const chrome = activeDock ? element("div", "dock-inspector-header") : panelContent;
+  const footer = activeDock ? element("div", "dock-inspector-footer") : panelContent;
   const title = element("h2", "", row.title);
   title.id = "panel-title";
   const tags = element("div", "panel-tags");
@@ -1201,20 +1285,20 @@ function showComponent(id, initialView = "preview", originalAlternative) {
   ]) {
     if (text) tags.append(element("span", "pill", text));
   }
-  panelContent.append(tags, title);
+  chrome.append(tags, title);
   if (originalAlternative && row.authorship === "first-party-original") {
-    panelContent.append(element("p", "note", alternativeText(originalAlternative)));
+    chrome.append(element("p", "note", alternativeText(originalAlternative)));
   }
-  if (row.description) panelContent.append(element("p", "", row.description));
+  if (row.description) chrome.append(element("p", "", row.description));
   if (!live) {
-    panelContent.append(element("p", "note",
+    chrome.append(element("p", "note",
       "Indexed for source and installation. This implementation isn't hosted in the live gallery."));
     const alternative = [...registry.items.values()].find(item=>
       item.authorship === "first-party-original" && item.alternativesFor?.includes(row.id));
     if (alternative) {
       const link = button("Try Outcraft alternative: " + alternative.title, () => showComponent(alternative.id));
       link.className = "secondary";
-      panelContent.append(link, element("p", "note", "Independent implementation, not a copy of the publisher’s component."));
+      chrome.append(link, element("p", "note", "Independent implementation, not a copy of the publisher’s component."));
     }
   }
   const variants = [...registry.items.values()].filter(
@@ -1224,17 +1308,21 @@ function showComponent(id, initialView = "preview", originalAlternative) {
       item.family === row.family,
   );
   const tabs = element("div", "tabs");
-  const surface = element("div", "surface");
-  let active;
-  const preview = live ? stage(row, true) : null;
+  const surface = activeDock?.surface ?? element("div", "surface");
+  let active, activeView;
+  const preview = live ? activeDock?.stage ?? stage(row, true, null, "inspector") : null;
   function switchTo(control, view) {
     disposeCompareTip?.();
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
     active = control;
-    const previous = surface.firstElementChild;
-    if (previous && previous !== view) previous.unmount?.();
-    surface.replaceChildren(view);
+    if (activeView && activeView !== preview && activeView !== view) {
+      activeView.unmount?.();
+      activeView.remove();
+    }
+    if (preview) preview.hidden = view !== preview;
+    if (view.parentNode !== surface) surface.append(view);
+    activeView = view;
   }
   const show = button(
     "Preview",
@@ -1318,13 +1406,16 @@ function showComponent(id, initialView = "preview", originalAlternative) {
     }, "panels-top-left");
     tabs.append(compare);
   }
-  panelContent.append(tabs);
-  panelContent.append(surface);
+  chrome.append(tabs);
+  if (activeDock) {
+    panelContent.insertBefore(chrome, surface);
+    panelContent.append(footer);
+  } else panelContent.append(surface);
   if (initialView === "compare" && compare) compare.click();
   else if (live) show.click();
   else code.click();
   if (live && previewVariant(row)?.startsWith("new-york"))
-    panelContent.append(
+    footer.append(
       element(
         "p",
         "note",
@@ -1332,7 +1423,7 @@ function showComponent(id, initialView = "preview", originalAlternative) {
       ),
     );
   const detailContent = element("div", "component-details");
-  panelContent.append(detailContent);
+  footer.append(detailContent);
   renderWhenDetailed(detailContent, row, details => renderComponentDetails(detailContent, details, variants));
   title.tabIndex = -1;
   pushState();
@@ -1475,7 +1566,8 @@ function renderComponentDetails(detailContent, row, variants) {
 }
 
 function showMcp() {
-  clearInspectorObservers();
+  if (activeDock && panel.open) panel.close();
+  releaseInspectorContent();
   activeId = "";
   pushState();
   const title = element("h2", "", "Connect a coding agent");
@@ -1793,18 +1885,26 @@ for (const view of ["grid", "list"])
       byId(id).setAttribute("aria-pressed", id === view);
   };
 byId("mcp-button").addEventListener("click", showMcp);
-panel.querySelector(".close").addEventListener("click", () => panel.close());
-panel.addEventListener("close", () => {
-  clearInspectorObservers();
-  activeId = "";
-  pushState();
-  panelContent.querySelector(".surface")?.firstElementChild?.unmount?.();
-  panelContent.replaceChildren();
-  scheduleVisiblePreviews();
-});
-panel.addEventListener("click", (event) => {
-  if (event.target === panel) panel.close();
-});
+defaultPanel.querySelector(".close").addEventListener("click", () => defaultPanel.close());
+function wireInspector(dialog) {
+  dialog.addEventListener("close", () => {
+    // A close event queued by an internal view change is not this session.
+    if (dialog !== panel || dialog.open) return;
+    releaseInspectorContent();
+    activeId = "";
+    pushState();
+    if (deferredGalleryRender !== undefined) {
+      const reset = deferredGalleryRender;
+      deferredGalleryRender = undefined;
+      queueMicrotask(() => render(reset));
+    }
+    scheduleVisiblePreviews();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog && dialog.open) dialog.close();
+  });
+}
+wireInspector(defaultPanel);
 document.addEventListener("keydown", (event) => {
   if (
     event.key === "/" &&

@@ -1,13 +1,13 @@
 // Optional repo workbench tool. Build first. Use an installed Playwright and
 // Chromium; this does not install them, contact publishers, or browse accounts.
 import { createServer } from "node:http";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const dest = resolve(process.argv[2] || "preview-captures");
 const match = new RegExp(process.argv[3] || ".*");
-const dist = resolve("dist"), distUrl = pathToFileURL(dist + sep).href;
+const dist = await realpath("dist"), distUrl = pathToFileURL(dist + sep).href;
 const { chromium } = process.env.PREVIEW_PLAYWRIGHT
   ? await import(pathToFileURL(resolve(process.env.PREVIEW_PLAYWRIGHT)).href)
   : await import("playwright-core");
@@ -17,10 +17,12 @@ const { components } = JSON.parse(await readFile(dist + "/data/gallery.json","ut
 const { isNativePreview } = await import(distUrl + "native-preview.mjs");
 // Opt into recapturing existing authored gallery stills on the same canvas
 // as their frames. Keep special responsive art and reviewed native controls.
+const ratio = Number(process.env.PREVIEW_DPR ?? 1);
+if (![1, 2].includes(ratio)) throw new Error("PREVIEW_DPR must be 1 or 2");
 const toDo = components.filter(r => match.test(r.id) && example(r) &&
-  (process.env.PREVIEW_AUTHORED_ONLY
+  (ratio === 2 || (process.env.PREVIEW_AUTHORED_ONLY
     ? authored[r.id] && !isNativePreview(r) && !["magic-ui/animated-beam", "daisy-ui/timeline"].includes(r.id)
-    : !authored[r.id]));
+    : !authored[r.id])));
 await mkdir(dest,{recursive:true});
 const mime={".mjs":"text/javascript",".js":"text/javascript",".json":"application/json",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".webm":"video/webm",".png":"image/png",".gif":"image/gif"};
 const server=createServer(async(req,res)=>{
@@ -44,7 +46,7 @@ try {
     const batch=toDo.splice(0,10);
     const browser=await chromium.launch({executablePath:process.env.PREVIEW_CHROMIUM||undefined,args:["--no-sandbox","--disable-dev-shm-usage","--renderer-process-limit=2"]});
     try {
-      const ctx=await browser.newContext({viewport:{width:512,height:288},locale:"en-US"});
+      const ctx=await browser.newContext({viewport:{width:512,height:288},deviceScaleFactor:ratio,locale:"en-US"});
       await ctx.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
       const page=await ctx.newPage();
       const errors=[];
