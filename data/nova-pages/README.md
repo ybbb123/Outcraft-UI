@@ -10,4 +10,6 @@ The workspace tranche adds all numbered Sidebar 01–16 layouts, the stock Sideb
 
 Heavier page styles are emitted as pages.css. Auth continues to use the smaller frame.css and resolves only the icon used by its own publisher files. The package notice manifest is generated from the exact dependency inputs actually bundled, including nested dependency versions. Installed npm Radix monorepo subpackages that omit their embedded MIT notice carry the notice from the matching Radix umbrella package.
 
-Preview 03 in the pinned Base source is a one-line publisher stub, not a real example; this tranche does not replace or ship it. The untouched showcase entries and Form / Message Scroller / Questionnaire remain indexed only.
+Preview 03 in the pinned Base source is a one-line publisher stub, not a real example; this tranche does not replace or ship it. The other showcase entries remain indexed only.
+
+Both foundations include Message Scroller and Questionnaire from the pinned publisher examples. Form has no standalone primitive source: the official React Hook Form recipe runs against the matching Nova controls with its original validation schema. The sandbox adapter dispatches Form and Questionnaire submissions only inside the fixture to exercise upstream validation and local toasts without permitting navigation or transmitting data.

@@ -4,6 +4,8 @@
   --color-sidebar-primary-foreground: #fafafa;
   --color-sidebar-border: #e5e5e5;
   --color-sidebar-ring: #929292;
+  --color-code: #f5f5f5;
+  --color-code-foreground: #171717;
   --color-chart-1: #2563eb;
   --color-chart-2: #8b5cf6;
   --color-chart-3: #0d9488;
@@ -36,3 +38,20 @@ html, body { margin: 0; min-width: 0; }
   background: var(--color-sidebar);
 }
 [data-slot="sidebar"][data-mobile="true"] [data-slot="sidebar-header"] { padding-inline-end: 2.75rem; }
+
+.nova-native-fixture {
+  display: grid;
+  align-content: center;
+  min-block-size: 100dvh;
+  inline-size: min(100%, 460px);
+  margin-inline: auto;
+  padding: 12px;
+}
+.nova-native-fixture > * { min-inline-size: 0; }
+
+body:has([data-native="form"]) [data-sonner-toast] pre {
+  inline-size: min(100%, 20rem);
+  max-inline-size: max(6rem, calc(100vw - 70px));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
