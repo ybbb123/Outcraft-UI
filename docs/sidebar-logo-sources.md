@@ -1,8 +1,8 @@
 # Sidebar brand marks
 
-Publisher icons are used only to identify the corresponding library in catalogue navigation. They are self-hosted 40×40 renditions of the published artwork, with the original colors retained and no outside runtime fetches. The desktop rail paints these assets from a single lossless WebP sheet (regenerate with `python scripts/pack-library-logos.py` and update the hashed CSS URL when the artwork changes). Third-party marks are not relicensed by YBC UI, and their display does not imply endorsement.
+Publisher icons are used only to identify the corresponding library in catalogue navigation. They are self-hosted 40×40 renditions of the published artwork, with the original colors retained and no outside runtime fetches. The desktop rail paints these assets from a single lossless WebP sheet (regenerate with `python scripts/pack-library-logos.py` and update the hashed CSS URL when the artwork changes). Third-party marks are not relicensed by Outcraft UI, and their display does not imply endorsement.
 
-shadcn/ui’s Base and Radix variants share the shadcn icon; Radix Primitives and Radix Themes share the Radix icon. YBC Originals uses the catalogue’s own favicon. Unmapped libraries keep the existing neutral mark and remain accessible by their text labels.
+shadcn/ui’s Base and Radix variants share the shadcn icon; Radix Primitives and Radix Themes share the Radix icon. Outcraft Originals uses the catalogue’s own favicon. Unmapped libraries keep the existing neutral mark and remain accessible by their text labels.
 
 | Source ID | Publisher file | Original SHA-256 |
 |---|---|---|

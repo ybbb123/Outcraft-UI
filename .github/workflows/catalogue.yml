@@ -32,7 +32,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: npm run sync -- --previous=https://raw.githubusercontent.com/ybbb123/ybc-ui-components/catalogue-data/sync-state.json.gz
+        run: npm run sync -- --previous=https://raw.githubusercontent.com/ybbb123/Outcraft-UI/catalogue-data/sync-state.json.gz
       - run: npm run build
       - run: npm test
       - name: Upload Pages site

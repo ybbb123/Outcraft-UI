@@ -154,13 +154,13 @@ flowchart LR
 The browser and MCP use the **same ranking engine**: keyword relevance, UI vocabulary, exact-name boosts and lightweight semantic similarity.
 
 - **Catalogue:** [Vercel](https://ybc-ui-components.vercel.app/) — the live gallery and HTTP MCP.
-- **Data:** [GitHub Pages](https://ybbb123.github.io/ybc-ui-components/) — static mirror and scheduled catalogue publication; no MCP endpoint.
+- **Data:** [GitHub Pages](https://ybbb123.github.io/Outcraft-UI/) — static mirror and scheduled catalogue publication; no MCP endpoint.
 - **Infrastructure:** static index, no hosted embedding service or vector database required.
 
 [Explore the architecture →](docs/architecture.md)
 
 > [!NOTE]
-> The web gallery shows bundled demos only. The [complete index](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) and MCP include additional implementations. See [preview coverage](https://ybc-ui-components.vercel.app/data/preview-coverage.json) for exact coverage by library. Indexing is not independent install verification.
+> The web gallery shows bundled demos only. The [complete index](https://ybbb123.github.io/Outcraft-UI/data/catalogue.json) and MCP include additional implementations. See [preview coverage](https://ybc-ui-components.vercel.app/data/preview-coverage.json) for exact coverage by library. Indexing is not independent install verification.
 
 ## Develop locally
 

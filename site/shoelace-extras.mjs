@@ -41,8 +41,8 @@ export const shoelaceExtras = {
     'q("[data-flip]").onclick=()=>{const popup=q("sl-popup");popup.placement=popup.placement==="top"?"bottom":"top";};',
   ),
   "shoelace/qr-code": wrap(
-    '<sl-qr-code value="YBC: sample A" label="QR for sample A" size="78"></sl-qr-code><button type="button" data-change>Switch QR content</button>',
-    'q("[data-change]").onclick=()=>{const code=q("sl-qr-code");const a=code.value.endsWith("A");code.value="YBC: sample "+(a?"B":"A");code.label="QR for sample "+(a?"B":"A");};',
+    '<sl-qr-code value="Outcraft: sample A" label="QR for sample A" size="78"></sl-qr-code><button type="button" data-change>Switch QR content</button>',
+    'q("[data-change]").onclick=()=>{const code=q("sl-qr-code");const a=code.value.endsWith("A");code.value="Outcraft: sample "+(a?"B":"A");code.label="QR for sample "+(a?"B":"A");};',
   ),
   "shoelace/resize-observer": wrap(
     '<sl-resize-observer><span data-sample style="width:92px;box-sizing:border-box">Sample</span></sl-resize-observer><button type="button" data-resize>Toggle width</button><output aria-live="polite">Width pending</output>',

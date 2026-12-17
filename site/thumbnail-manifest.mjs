@@ -1,4 +1,9 @@
 export default Object.freeze({
+  "mantine/copy-button": "mantine--copy-button.webp",
+  "mantine/download-trigger": "mantine--download-trigger.webp",
+  "chakra/download-trigger": "chakra--download-trigger.webp",
+  "daisy-ui/hover-3d": "daisy-ui--hover-3d.webp",
+  "shoelace/qr-code": "shoelace--qr-code.webp",
   "magic-ui/animated-beam": "magic-ui--animated-beam.webp",
   "magic-ui/retro-grid": "magic-ui--retro-grid.webp",
   "magic-ui/animated-circular-progress-bar": "magic-ui--animated-circular-progress-bar.webp",
@@ -50,3 +55,9 @@ export default Object.freeze({
   "ybc-originals/waypoint-story": "ybc-originals--waypoint-story.webp",
   "ybc-originals/field-lens": "ybc-originals--field-lens.webp",
 });
+
+// Exact gallery-canvas captures supersede older atlas cells after the rebrand.
+export const galleryCanvasStills = Object.freeze([
+  "mantine/copy-button", "mantine/download-trigger", "chakra/download-trigger",
+  "daisy-ui/hover-3d", "shoelace/qr-code",
+]);

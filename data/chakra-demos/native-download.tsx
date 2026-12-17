@@ -6,8 +6,8 @@ import { CacheProvider } from "@emotion/react";
 import createCache from "@emotion/cache";
 
 const system = createSystem({ cssVarsRoot: ":host", disableLayers: true, preflight: false });
-const SAMPLE_NAME = "ybc-chakra-sample.txt";
-const SAMPLE_FILE = "YBC UI · Chakra DownloadTrigger\nThis is a fixed local preview file.\n";
+const SAMPLE_NAME = "outcraft-chakra-sample.txt";
+const SAMPLE_FILE = "Outcraft UI · Chakra DownloadTrigger\nThis is a fixed local preview file.\n";
 
 function guardNativeDownload(event: MouseEvent<HTMLButtonElement>) {
   // Ark calls this onClick before download() and respects preventDefault().

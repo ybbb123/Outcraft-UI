@@ -1,4 +1,4 @@
-// Original geometry, styles, and logic for the YBC demos. Nothing is imported
+// Original geometry, styles, and logic for the Outcraft demos. Nothing is imported
 // from the reference publishers. No external runtime, media, or permissions.
 const root = document.querySelector("#root");
 const id = root?.dataset.effect;
