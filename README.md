@@ -1,12 +1,17 @@
 <div align="center">
-  <a href="https://ybc-ui-components.vercel.app/"><img src="site/favicon.svg" width="64" height="64" alt="YBC UI logo"></a>
-  <h1>YBC UI</h1>
-  <h3>Discover the right component. Build without starting over.</h3>
-  <p>One searchable catalogue of UI libraries, with live previews, comparisons and MCP for coding agents.</p>
-  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> &nbsp;·&nbsp; <a href="#quick-start">Connect MCP</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
+  <a href="https://ybc-ui-components.vercel.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/brand/lockup-dark.svg">
+      <img src="site/brand/lockup-light.svg" width="480" alt="Outcraft — Good isn’t good enough.">
+    </picture>
+  </a>
+  <h1>Outcraft UI</h1>
+  <p><strong>Discover the right component. Build without starting over.</strong></p>
+  <p>Search, preview and compare UI components across libraries. Bring the same catalogue into your coding agent with MCP.</p>
+  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
     <a href="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
-    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-5941CE?style=flat"></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-101010?style=flat"></a>
   </p>
 </div>
 
@@ -28,13 +33,13 @@
 **Codex**
 
 ```sh
-codex mcp add ybc-ui --url https://ybc-ui-components.vercel.app/mcp
+codex mcp add outcraft-ui --url https://ybc-ui-components.vercel.app/mcp
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --transport http ybc-ui https://ybc-ui-components.vercel.app/mcp
+claude mcp add --transport http outcraft-ui https://ybc-ui-components.vercel.app/mcp
 ```
 
 <details>
@@ -45,7 +50,7 @@ Add this to your client's MCP configuration:
 ```json
 {
   "mcpServers": {
-    "ybc-ui": {
+    "outcraft-ui": {
       "url": "https://ybc-ui-components.vercel.app/mcp"
     }
   }
@@ -60,10 +65,10 @@ Add this to your client's MCP configuration:
 Requires Node.js 24 and Git.
 
 ```sh
-codex mcp add ybc-ui -- npx --yes --package=github:ybbb123/ybc-ui-components ybc-ui-mcp
+codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/ybc-ui-components outcraft-ui-mcp
 ```
 
-The process fetches the published index and keeps it in memory. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
+The process fetches the published index and keeps it in memory. Existing `ybc-ui-mcp` commands, configured server aliases and component IDs remain supported. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
 
 </details>
 
@@ -175,7 +180,7 @@ The build uses the committed snapshot. Run `npm run sync` to refresh upstream me
 
 ## Make it better.
 
-YBC UI is open source. New library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
+Outcraft UI is open source. New library integrations, authentic previews, reproducible compatibility fixes and search improvements are welcome.
 
 | Start here | |
 | :--- | :--- |
@@ -189,26 +194,20 @@ Found something broken or missing? [Open an issue →](https://github.com/ybbb12
 
 ## Star History
 
-<p align="center"><strong>Please star 🥺</strong></p>
+If Outcraft UI helps you build, a GitHub star helps other developers discover it.
 
 <p align="center">
   <a href="https://www.star-history.com/?repos=ybbb123%2Fybc-ui-components&amp;type=date">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;theme=dark&amp;legend=top-left">
       <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left">
-      <img alt="YBC UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
+      <img alt="Outcraft UI GitHub Star History" src="https://api.star-history.com/chart?repos=ybbb123/ybc-ui-components&amp;type=date&amp;legend=top-left" width="720">
     </picture>
   </a>
 </p>
 
 ## License
 
-Original YBC UI code is [MIT licensed](LICENSE). Third-party components, examples and assets retain their respective licenses and copyright notices. Review upstream terms before reuse or redistribution.
+Original Outcraft UI code is [MIT licensed](LICENSE). Third-party components, examples and assets retain their respective licenses and copyright notices. Review upstream terms before reuse or redistribution.
 
-<br>
-
-<div align="center">
-  <img src="site/favicon.svg" width="28" height="28" alt="YBC UI">
-  <p><strong>go build something cool ✌️</strong></p>
-  <sub>Open source, for people who build.</sub>
-</div>
+<div align="center"><sub>Built by Outcraft. Good isn’t good enough.</sub></div>

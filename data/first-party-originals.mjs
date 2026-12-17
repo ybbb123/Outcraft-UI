@@ -4,7 +4,7 @@ const repo = "https://github.com/ybbb123/ybc-ui-components";
 const live = "https://ybc-ui-components.vercel.app/";
 const folder = repo + "/tree/main/site/demos/originals";
 const readme = repo + "/blob/main/site/demos/originals/README.md";
-const license = { id:"MIT",scope:"YBC-authored",url:repo+"/blob/main/LICENSE" };
+const license = { id:"MIT",scope:"Outcraft-authored",url:repo+"/blob/main/LICENSE" };
 
 const alternativesFor = {
   "gradient-tide": ["aceternity/aurora-background","react-bits/aurora","react-bits/soft-aurora"],
@@ -30,19 +30,19 @@ export function extendOriginals(components,libraries){
   const library="ybc-originals",framework="HTML / CSS / JS";
   const models=Object.entries(originals);
   const upstreamIds=new Set(components.map(r=>r.id));
-  libraries.push({id:library,name:"YBC Originals",homepage:live,feed:folder,repository:repo,framework,license,
+  libraries.push({id:library,name:"Outcraft Originals",homepage:live,feed:folder,repository:repo,framework,license,
     syncedAt:"2026-12-17T10:15:00.000Z",order:libraries.length,count:models.length});
   for(const [name,[title,description,family,category="Motion"]] of models){
     const id=library+"/"+name;
-    if(components.some(r=>r.id===id))throw new Error("Duplicate YBC original "+id);
+    if(components.some(r=>r.id===id))throw new Error("Duplicate Outcraft original "+id);
     const atelier = ["terrain-board","catalog-scout","dispatch-card"].includes(name);
     const studio = ["order-board","milestone-meter","tool-harbor","survey-lines"].includes(name);
     const utility = ["revision-wipe","waypoint-story","field-lens"].includes(name);
-    components.push({id,library,name,title,description:description+" Independent YBC implementation, not a publisher port.",family,category,
+    components.push({id,library,name,title,description:description+" Independent Outcraft implementation, not a publisher port.",family,category,
       terms:family.replaceAll("-"," "),framework,kind:"component",authorship:"first-party-original",alternativesFor:alternativesFor[name].filter(i=>upstreamIds.has(i)),
       dependencies:[],devDependencies:[],registryDependencies:[],dependencyScope:"none",files:atelier?["effects.mjs","effects.css","atelier.mjs","atelier.css","catalogue.mjs"]:studio?["effects.mjs","effects.css","studio.mjs","studio.css","catalogue.mjs"]:utility?["effects.mjs","effects.css","controls.mjs","controls.css","catalogue.mjs"]:["effects.mjs","effects.css","catalogue.mjs"],
       docs:readme,preview:{url:live+"?component="+encodeURIComponent(id),embed:null,image:null},
-      source:{url:folder,raw:"https://raw.githubusercontent.com/ybbb123/ybc-ui-components/main/site/demos/originals/"+(atelier?"atelier.mjs":studio?"studio.mjs":utility?"controls.mjs":"effects.mjs"),access:"YBC-authored original"},
+      source:{url:folder,raw:"https://raw.githubusercontent.com/ybbb123/ybc-ui-components/main/site/demos/originals/"+(atelier?"atelier.mjs":studio?"studio.mjs":utility?"controls.mjs":"effects.mjs"),access:"Outcraft-authored original"},
       license,install:{method:"git",command:"git clone https://github.com/ybbb123/ybc-ui-components.git && cd ybc-ui-components/site/demos/originals",setup:readme}});
   }
 }
