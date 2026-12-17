@@ -4,6 +4,7 @@ export const entryPreviewBootstrap = `<script>
 (() => {
   if (location.search || matchMedia("(prefers-reduced-motion: reduce)").matches ||
       navigator.connection?.saveData) return;
+  const stylesheet = document.getElementById("entry-timeline-style")?.content.firstElementChild?.textContent;
   const pending = new Map();
   const finish = () => {
     removeEventListener("message", ready);
@@ -28,7 +29,9 @@ export const entryPreviewBootstrap = `<script>
     frame.referrerPolicy = "no-referrer";
     frame.setAttribute("sandbox", "allow-scripts");
     if (card.dataset.entry.startsWith("magic-ui/")) frame.className = "magic";
-    frame.srcdoc = card.dataset.entryDoc;
+    frame.srcdoc = card.dataset.entry === "daisy-ui/timeline" && stylesheet
+      ? card.dataset.entryDoc.replace('<link rel="stylesheet" href="demos/timeline.css">', () => '<style>' + stylesheet + '</style>')
+      : card.dataset.entryDoc;
     card.removeAttribute("data-entry-doc");
     card.firstElementChild.append(frame);
     pending.set(frame.contentWindow, frame);

@@ -154,10 +154,18 @@ const opening = initial.map((id, index) => {
     <div class="info"><div class="label"><span class="title">${escape(row.title)}</span><span class="sub">${escape(libNames.get(row.library))}</span></div></div>
   </article>`;
 }).join("");
+// Place the exact existing Timeline CSS after the first-look image tags, so
+// the browser can discover and prioritize those images before reading it.
+// If the sheet ever gains relative resources, preserve its external URL.
+const timelineCss = await readFile(new URL("demos/timeline.css", dist), "utf8");
+const timelineWithExternalRefs = timelineCss.replace(/\burl\(\s*(?:"data:[^"]*"|'data:[^']*'|#[\w.-]+)\s*\)/gi, "");
+const timelineInitialStyle = /@import\b|\burl\s*\(|<\/style/i.test(timelineWithExternalRefs)
+  ? ""
+  : `<template id="entry-timeline-style"><style>${timelineCss}</style></template>\n`;
 const indexPath = new URL("index.html", dist);
 const entryPage = await readFile(indexPath, "utf8");
 await writeFile(indexPath, entryPage
-  .replace("<!-- entry-gallery -->", opening + "\n" + entryPreviewBootstrap)
+  .replace("<!-- entry-gallery -->", opening + "\n" + timelineInitialStyle + entryPreviewBootstrap)
   .replace("<!-- entry-count -->Loading gallery…", `${live.length.toLocaleString("en")} live implementations · loading gallery…`));
 const groups = new Set(components.map(row => `${row.kind}/${row.family}`));
 console.log(`Built ${components.length} implementations in ${groups.size} groups from ${libraries.length} libraries.`);
