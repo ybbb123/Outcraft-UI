@@ -11,8 +11,7 @@
 </div>
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
-  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
+  <a href="https://ybc-ui-components.vercel.app/"><img src="docs/assets/discovery-flow.svg" alt="Discover components, compare implementations and inspect installation commands" width="840"></a>
 </p>
 
 > One catalogue for discovering UI. Real component previews, cross-library comparisons and an MCP for your coding agent. No API key required.
