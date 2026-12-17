@@ -1,27 +1,22 @@
-# YBC UI brand
+# Outcraft UI
 
-**Try it. Compare it. Use it.** YBC UI is a working catalogue for people choosing components across libraries. Keep the interface quiet enough that the demos, not the branding, do the showing.
+**Good isn’t good enough.**
 
-## Logo: Splitmark
+Outcraft is the umbrella brand. **Outcraft UI** is the component catalogue and MCP, and **Outcraft Originals** is the collection built in-house. Keep publisher components and their credits separate from first-party work.
 
-[Download the vector mark](site/favicon.svg). Two independent parts fit into a **Y**: the white piece is the shared component family, and the lavender piece is the implementation you can swap. The diagonal seam is deliberate.
+## Approved artwork
 
-- **Header lockup:** use the 30 px mark (28 px on narrow screens) to the left of the name **YBC UI**, with 8–9 px between them. Set **YBC** in Graphite and **UI** in Split Indigo, keeping them on one line.
-- **Icon alone:** use the indigo tile for browser chrome, app icons and avatars. At 16 px, use the mark alone; give larger placements at least one quarter of the tile’s width as surrounding clear space. Don’t rotate it, stretch it or close the seam.
-- **Assets:** `site/favicon.svg` is the source of truth. `site/favicon.png` is the 32 px fallback; `site/apple-touch-icon.png` is the 180 px opaque square, which iOS rounds. When re-exporting the iOS icon, remove the tile’s rounded corners, not the symbol.
+- [Light lockup](site/brand/lockup-light.svg) and [dark lockup](site/brand/lockup-dark.svg): the approved option 02 uses the symbol, a thin divider, and the outlined wordmark over the slogan. Use the files as supplied; don’t redraw, recolor, or stretch them.
+- [Header logo](site/brand/logo.svg): use the approved outlined wordmark and symbol on the white catalogue header. Add the separate, accessible **UI** label without editing the artwork.
+- [SVG favicon](site/favicon.svg), [ICO fallback](site/favicon.ico), and [Apple touch icon](site/apple-touch-icon.png): exact kit exports. Use the approved white-background favicon at small sizes.
+- [Website share card](site/brand/social-card.png): the approved light lockup fitted onto a 1200 × 630 white canvas, without cropping it. This asset is for website link previews; GitHub’s repository social preview is a separate setting.
 
-## Color & type
+## Typography and color
 
-| Token | Value | Use |
-| --- | --- | --- |
-| Split Indigo | `#5941CE` | Mark, selected states, comparison controls and links |
-| Insert Lavender | `#DCD4FF` | The interchangeable piece; not body copy |
-| Mist | `#F0EDFF` | Quiet selected-state fill, paired with Split Indigo |
-| Graphite | `#19191E` | Wordmark, titles and primary text |
-| Paper | `#FFFFFF` | Canvas and clean space around demos |
+The approved wordmark is outlined **Inter Display ExtraBold**; the slogan is outlined **Inter Display SemiBold**. The mark and lockups are monochrome. The catalogue uses the existing **Geist** body type and interaction accent. That accent is for product UI, not a replacement brand palette.
 
-Split Indigo works for ordinary text on Paper or Mist. Use **Geist** for the catalogue and wordmark; reserve monospace for commands and code. Keep previews neutral so each library keeps its own look. Use visible labels and icon shapes rather than color alone.
+## Product voice and compatibility
 
-## Product voice
+Describe exactly what someone can do: **Try the live demo**, **Compare**, or **Copy install command**. Say when an implementation is indexed but not hosted, and distinguish independent originals from publisher ports.
 
-Lead with the action: **Play demo**, **Compare 3**, **Copy install command**. If YBC UI can’t show the component itself, say **Open publisher demo**. Distinguish what runs here from what’s offered upstream. Don’t say “verified” unless we verified it.
+Use **Outcraft UI** in public copy. Use the canonical [Outcraft-UI repository](https://github.com/ybbb123/Outcraft-UI) and [Pages mirror](https://ybbb123.github.io/Outcraft-UI/). Keep the existing Vercel catalogue and MCP endpoints, stable component IDs, and the legacy `ybc-ui-mcp` alias for existing installations.

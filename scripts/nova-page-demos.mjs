@@ -255,7 +255,7 @@ try {
             .replace(/src="https:\/\/github\.com\/[^"]+\.png"/g,'src={new URL("./person.svg",import.meta.url).href}');
         }
         if(path.endsWith("/qr-connect.tsx")){
-          text=text.replace("https://ledger.app/connect/jd-4829","YBC Local Demo - example connection JD-4829")
+          text=text.replace("https://ledger.app/connect/jd-4829","Local demo - example connection JD-4829")
             .replace("Scan to connect your mobile device","Sample connection QR code")
             .replace("Open the Ledger mobile app and scan this code to link your device.","This local QR contains example text only. It does not pair a device.");
         }

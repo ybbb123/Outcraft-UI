@@ -20,4 +20,4 @@ Outcraft UI aims to make discovering and integrating existing UI components easi
 
 Prefer accurate coverage to inflated counts. Preserve free access where practical. Keep the web catalogue and MCP backed by the same data, and do not introduce accounts, hosted inference or databases without a concrete need.
 
-This is a direction, not a release schedule. See [open issues](https://github.com/ybbb123/ybc-ui-components/issues) for discussion and [preview expansion](preview-expansion.md) for candidate integrations.
+This is a direction, not a release schedule. See [open issues](https://github.com/ybbb123/Outcraft-UI/issues) for discussion and [preview expansion](preview-expansion.md) for candidate integrations.

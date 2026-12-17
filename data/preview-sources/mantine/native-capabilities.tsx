@@ -5,9 +5,9 @@ import {CopyButton, DownloadTrigger, HeadlessMantineProvider} from "@mantine/cor
 
 // Never bring catalogue metadata, previous clipboard text, a URL, or visitor
 // input to these browser capabilities. The reviewed payloads are constants.
-export const MANTINE_COPY_SAMPLE = "YBC preview: Mantine CopyButton";
-export const MANTINE_DOWNLOAD_NAME = "ybc-mantine-sample.txt";
-export const MANTINE_DOWNLOAD_SAMPLE = "YBC UI · Mantine DownloadTrigger\nThis is a fixed local preview file.\n";
+export const MANTINE_COPY_SAMPLE = "Outcraft UI demo text";
+export const MANTINE_DOWNLOAD_NAME = "outcraft-mantine-sample.txt";
+export const MANTINE_DOWNLOAD_SAMPLE = "Outcraft UI · Mantine DownloadTrigger\nThis is a fixed local preview file.\n";
 
 function hasVisitorActivation(event: MouseEvent<HTMLButtonElement>) {
   // Trusted keyboard activation fires a genuine click as well. An in-page

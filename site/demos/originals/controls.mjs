@@ -1,4 +1,4 @@
-// YBC Originals: components authored from generic interaction ideas.
+// Outcraft Originals: components authored from generic interaction ideas.
 // No publisher code, images, DOM, dependencies, or external stylesheet.
 const frame = (label, body) => `<section class="utility-kit" aria-label="${label}">${body}</section>`;
 

@@ -1,4 +1,4 @@
-// Original YBC implementations. Family tags describe behaviors, not ports.
+// Original Outcraft implementations. Family tags describe behaviors, not ports.
 export const originals = Object.freeze({
   "gradient-tide": ["Gradient Tide", "A slow-moving watercolor mesh, with warm and cool color modes.", "background"],
   "cursor-lantern": ["Cursor Lantern", "A soft light travels under the pointer or keyboard focus.", "spotlight"],

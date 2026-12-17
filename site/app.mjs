@@ -67,7 +67,7 @@ function append(parent, ...nodes) {
 import { icons } from "./icons.mjs";
 import { example, featured, previewVariant } from "./examples.mjs";
 import { createNativePreview, isNativePreview } from "./native-preview.mjs";
-import thumbnailManifest from "./thumbnail-manifest.mjs";
+import thumbnailManifest, { galleryCanvasStills } from "./thumbnail-manifest.mjs";
 const icon = (name) => {
   const span = element("span", "icon");
   span.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
@@ -378,8 +378,9 @@ function stage(row, detail = false, initial = null) {
   const native = isNativePreview(row);
   const lib = registry.libraries.get(row.library);
   const thumbnail = thumbnailManifest[row.id];
-  const galleryPoster = !detail && !initial && posterFor(row.id, area, true);
-  const fitsPoster = Boolean(galleryPoster && !native);
+  const galleryStill = !detail && galleryCanvasStills.includes(row.id);
+  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true);
+  const fitsPoster = Boolean((galleryPoster || galleryStill) && !native);
   area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
   const state = element("span", "preview-status");
@@ -405,7 +406,7 @@ function stage(row, detail = false, initial = null) {
       }
       area.classList.add("has-preview-still");
     } else {
-      const still = element("img", "preview-still");
+      const still = element("img", galleryStill ? "preview-still canvas-still" : "preview-still");
       still.src = new URL("thumbnails/" + thumbnail, import.meta.url);
       still.alt = "";
       still.decoding = "async";
@@ -1211,7 +1212,7 @@ function showMcp() {
     "Connect the MCP to search the catalogue, inspect upstream files and plan component installation from your editor.",
   );
   const command =
-    "npx --yes --package=github:ybbb123/ybc-ui-components outcraft-ui-mcp";
+    "npx --yes --package=github:ybbb123/Outcraft-UI outcraft-ui-mcp";
   panelContent.replaceChildren(
     title,
     description,

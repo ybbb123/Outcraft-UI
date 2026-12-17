@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="282" viewBox="0 0 840 282" role="img" aria-labelledby="title description">
-  <title id="title">Discover, compare and integrate with YBC UI</title>
+  <title id="title">Discover, compare and integrate with Outcraft UI</title>
   <desc id="description">A search for a command palette connects to three illustrated steps: preview a component, compare its implementations and inspect the installation command. Subtle moving dots indicate the flow. Conceptual illustration, not a screenshot.</desc>
   <style>
     .panel {fill:#fff;stroke:#d9d8e0}

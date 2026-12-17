@@ -21,8 +21,9 @@ if (args.previous) {
   try {
     const controller = new URL(args.previous);
     const sources = [
-      "https://ybbb123.github.io/ybc-ui-components/data/sync-state.json",
       "https://raw.githubusercontent.com/ybbb123/ybc-ui-components/catalogue-data/sync-state.json.gz",
+      "https://ybbb123.github.io/Outcraft-UI/data/sync-state.json",
+      "https://raw.githubusercontent.com/ybbb123/Outcraft-UI/catalogue-data/sync-state.json.gz",
     ];
     if (!sources.includes(controller.href)) throw new Error("Unrecognized previous snapshot URL");
     const response = await fetch(controller, { signal: AbortSignal.timeout(15_000) });

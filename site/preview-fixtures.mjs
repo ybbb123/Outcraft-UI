@@ -59,7 +59,7 @@ function card() {
     <circle cx="445" cy="158" r="108" fill="#ded2ff" opacity=".16"/>
     <rect x="34" y="73" width="53" height="41" rx="8" fill="#d8c8ee"/>
     <path d="M46 201h46m14 0h46m14 0h46m14 0h46M45 231h94" fill="none" stroke="#ebe0ff" stroke-width="7" stroke-linecap="round"/>
-    <text x="35" y="45" fill="#fff" font-family="system-ui" font-size="19" font-weight="700">YBC · SAMPLE</text>`);
+    <text x="35" y="45" fill="#fff" font-family="system-ui" font-size="19" font-weight="700">OUTCRAFT · SAMPLE</text>`);
 }
 
 const illustrated = new Set([

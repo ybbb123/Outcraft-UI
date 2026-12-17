@@ -2,7 +2,7 @@
 
 Please do not disclose an exploitable vulnerability in a public issue.
 
-Use [GitHub private vulnerability reporting](https://github.com/ybbb123/ybc-ui-components/security/advisories/new) if available. If private reporting is not enabled, use a public issue only to request a private reporting channel, without publishing exploit details.
+Use [GitHub private vulnerability reporting](https://github.com/ybbb123/Outcraft-UI/security/advisories/new) if available. If private reporting is not enabled, use a public issue only to request a private reporting channel, without publishing exploit details.
 
 Include the affected version or commit, reproduction steps, impact, and a suggested mitigation if known. Do not include credentials or personal data.
 
