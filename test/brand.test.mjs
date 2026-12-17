@@ -63,3 +63,14 @@ test("the live chrome uses the six approved colors and accessible action pairs",
     assert.ok((values[1] + .05) / (values[0] + .05) >= 4.5, `${shade} on ${backdrop}`);
   }
 });
+
+test("the header crops the approved mark without changing its artwork", async () => {
+  const original = (await read("site/brand/logo.svg")).toString();
+  const crop = (await read("dist/brand/logo-header.svg")).toString();
+  const body = svg => svg.slice(svg.indexOf(">") + 1);
+  assert.equal(body(crop), body(original));
+  const html = (await read("dist/index.html")).toString();
+  assert.match(html, /class="brand-wordmark" src="brand\/logo-header\.svg"/);
+  assert.match(html, /aria-label="GitHub repository"[\s\S]{0,230}<svg[^>]*width="20" height="20"[^>]*aria-hidden="true"/);
+  assert.match((await read("dist/brand/github-octicons-license.txt")).toString(), /MIT License/);
+});

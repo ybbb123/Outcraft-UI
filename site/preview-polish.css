@@ -142,3 +142,54 @@ html:not([data-first-look]) #cards .first-look { display: none; }
   #cards .stage .preview-still.timeline-narrow { display: block; }
 }
 #cards .stage[data-preview-timeline] iframe { transition: none; }
+
+/* A one-time, nonblocking cue. Keep its actions where the user's eye lands
+   after seeing the tab row, and never dim the component they're inspecting. */
+#panel .compare-tip {
+  position: static; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 36px;
+  align-items: center; gap: 9px; padding: 9px 10px;
+  height: auto; overflow: visible; margin: 0 0 10px;
+  border: 1px solid #D9E2FF; border-radius: 11px;
+  color: var(--text); background: var(--accent-soft);
+}
+.compare-tip > .icon { color: var(--accent); }
+.compare-tip-copy { min-width: 0; }
+.compare-tip-copy strong { display: block; font-size: 13px; line-height: 1.25; }
+#panel .compare-tip-copy p { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: var(--outcraft-graphite); }
+#panel .compare-tip button {
+  margin: 0; min-height: 36px; justify-content: center;
+  border-radius: 7px; font-size: 12px;
+}
+#panel .compare-tip-action {
+  color: var(--accent); border: 1px solid #D9E2FF; background: var(--surface);
+  padding: 0 8px; font-weight: 600; white-space: nowrap;
+}
+#panel .compare-tip-close { width: 36px; color: var(--outcraft-graphite); font-variant-numeric: tabular-nums; }
+#panel .compare-tip-close:disabled { color: var(--muted); background: transparent; }
+@media (max-width: 510px) {
+  #panel .compare-tip {
+    grid-template-columns: 21px minmax(0, 1fr) 44px;
+    align-items: start; column-gap: 6px; row-gap: 6px;
+  }
+  #panel .compare-tip-action { grid-column: 2; grid-row: 2; justify-self: start; min-height: 44px; }
+  #panel .compare-tip-close { grid-column: 3; grid-row: 1; min-height: 44px; width: 44px; }
+}
+
+.comparison-name { display: flex; align-items: center; gap: 7px; }
+.comparison-side {
+  display: inline-grid; place-items: center; flex: 0 0 19px; height: 19px;
+  border-radius: 5px; background: var(--neutral-soft); color: var(--outcraft-graphite);
+  font-size: 11px; font-weight: 650;
+}
+@media (max-width: 680px) {
+  /* At phone widths the default stacked comparison is already phone-sized. */
+  #panel .comparison-toolbar .compare-phone { display: none; }
+  #panel .comparison-field select { min-height: 44px; }
+  #panel .tabs button { min-height: 44px; }
+}
+
+/* An inspector uses the actual responsive viewport, not the fixed gallery
+   canvas. Swap artwork for the ready frame atomically instead of briefly
+   drawing two differently framed versions of the same component. */
+#panel .stage iframe,
+#panel .stage.ready-preview .preview-still { transition: none; }
