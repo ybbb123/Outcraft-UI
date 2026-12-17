@@ -1,55 +1,55 @@
 <div align="center">
-  <a href="https://ybc-ui-components.vercel.app/"><img src="docs/assets/readme-hero.svg" alt="YBC UI — UI, without the hunt. Find it. Compare it. Build with it." width="100%"></a>
-  <h3>A component discovery engine for developers and AI coding agents.</h3>
-  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore components ↗</strong></a> &nbsp;·&nbsp; <a href="#quick-start"><strong>Connect your agent</strong></a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
+  <a href="https://ybc-ui-components.vercel.app/"><img src="site/favicon.svg" width="64" height="64" alt="YBC UI logo"></a>
+  <h1>YBC UI</h1>
+  <p><strong>Discover the right component. Build without starting over.</strong></p>
+  <p>One searchable catalogue of UI libraries, with live previews, comparisons and MCP for coding agents.</p>
+  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> &nbsp;·&nbsp; <a href="#quick-start">Connect MCP</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
     <a href="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/ybc-ui-components/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-5941CE?style=flat"></a>
-    <a href="#quick-start"><img alt="MCP ready" src="https://img.shields.io/badge/MCP-remote%20%2B%20stdio-5941CE?style=flat"></a>
   </p>
 </div>
 
-## The best component is the one you don't have to reinvent.
+<p align="center">
+  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
+  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
+</p>
 
-UI libraries are everywhere. Finding the right implementation across them isn't easy. YBC UI brings original components into one searchable catalogue, with comparable variants, live demos, upstream references and an MCP built for your coding workflow.
-
-### Explore the gallery
+## Explore what you can build
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/magic-ui--animated-beam.webp" alt="Magic UI Animated Beam preview" width="100%"></a><br>
-      <strong>Animated Beam</strong><br><sub>Magic UI · Motion</sub>
+    <td align="center" width="50%">
+      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles component preview" width="330"></a><br>
+      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><strong>Orbiting Circles</strong></a> <sub>· Magic UI</sub>
     </td>
-    <td width="50%" align="center">
-      <a href="https://ybc-ui-components.vercel.app/?component=shadcn%2Faccordion"><img src="site/thumbnails/shadcn--accordion.webp" alt="shadcn Accordion preview" width="100%"></a><br>
-      <strong>Accordion</strong><br><sub>shadcn · Core UI</sub>
+    <td align="center" width="50%">
+      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid component preview" width="330"></a><br>
+      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><strong>Retro Grid</strong></a> <sub>· Magic UI</sub>
     </td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Magic UI Retro Grid preview" width="100%"></a><br>
-      <strong>Retro Grid</strong><br><sub>Magic UI · Backgrounds</sub>
+    <td align="center" width="50%">
+      <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island component preview" width="330"></a><br>
+      <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><strong>Dynamic Island</strong></a> <sub>· Cult UI</sub>
     </td>
-    <td align="center">
-      <a href="https://ybc-ui-components.vercel.app/?component=shoelace%2Fcolor-picker"><img src="site/thumbnails/shoelace--color-picker.webp" alt="Shoelace Color Picker preview" width="100%"></a><br>
-      <strong>Color Picker</strong><br><sub>Shoelace · Inputs</sub>
+    <td align="center" width="50%">
+      <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison component preview" width="330"></a><br>
+      <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><strong>Comparison</strong></a> <sub>· Kibo UI</sub>
     </td>
   </tr>
 </table>
 
-<sub>Authentic preview artwork from the catalogue. The linked demos retain their original implementation and attribution.</sub>
+<p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore the featured collection →</strong></a></p>
 
-| Discover | Compare | Integrate |
-| --- | --- | --- |
-| Find UI by name, intent, library, framework or license. | Explore related implementations and supported live variants. | Get upstream source, dependencies, install guidance and license evidence. |
+## Why YBC UI?
 
-**For AI agents:** the same catalogue and hybrid search are available through MCP. No hosted embedding service or API key is required.
+- **One search:** discover components across libraries with keyword search, semantic suggestions and framework filters.
+- **Real previews:** interact with bundled component demos and compare available implementations.
+- **Build-ready information:** inspect original source references, dependencies, licenses and installation instructions.
+- **Agent-native:** discover the same components through MCP, without an API key or a local registry checkout.
 
-> [!NOTE]
-> The live gallery contains bundled demos only. The [complete index](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) and MCP also include implementations without local previews. Indexing is not independent install verification.
-
-[See exact preview coverage by library](https://ybc-ui-components.vercel.app/data/preview-coverage.json), including the IDs not yet hosted. The [Vercel site](https://ybc-ui-components.vercel.app/) is the main gallery and HTTP MCP host. [GitHub Pages](https://ybbb123.github.io/ybc-ui-components/) is a static mirror and publishes the scheduled catalogue data; it does not serve `/mcp`.
+The live gallery contains bundled demos only. The [complete index](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) and MCP include additional implementations. [Preview coverage](https://ybc-ui-components.vercel.app/data/preview-coverage.json) lists the exact coverage by library. Indexing does not mean a component has passed an independent installation test.
 
 ## Quick start
 
@@ -121,7 +121,14 @@ Pass a returned implementation ID (for example, `shadcn/command`) to `get_compon
 
 ## How it works
 
-<img src="docs/assets/architecture.svg" alt="Upstream libraries flow through ingestion into a unified catalogue, shared by the web catalogue and MCP server." width="100%">
+```mermaid
+flowchart LR
+  A[Upstream libraries] --> B[Unified index]
+  B --> C[Web catalogue]
+  B --> D[MCP server]
+```
+
+The [Vercel site](https://ybc-ui-components.vercel.app/) hosts the gallery and HTTP MCP. [GitHub Pages](https://ybbb123.github.io/ybc-ui-components/) is the static mirror and scheduled catalogue data host; it does not serve MCP.
 
 The browser and MCP share a ranking engine combining keyword relevance, UI vocabulary, exact-name boosts and lightweight semantic similarity. The published index is static; no hosted embedding service or vector database is required.
 
@@ -156,11 +163,9 @@ Contributions are welcome: new source adapters, genuine previews, compatibility 
 
 Found a broken preview, incorrect install command or missing library? [Open an issue](https://github.com/ybbb123/ybc-ui-components/issues/new/choose).
 
-## License & acknowledgements
+## License
 
-YBC UI's original project code is [MIT licensed](LICENSE). Individual components, examples, assets and trademarks retain their upstream licenses and terms. Inclusion in the index does not grant additional redistribution rights.
-
-Thanks to the authors and maintainers of the libraries, tools and open-source resources that make the catalogue possible.
+Original YBC UI code is [MIT licensed](LICENSE). Third-party components, examples and assets remain subject to their own licenses and copyright notices. See the component's upstream license and source information in the catalogue before reusing or redistributing it.
 
 <div align="center">
   <sub>Try it. Compare it. Use it.</sub>
