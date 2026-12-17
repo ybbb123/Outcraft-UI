@@ -409,6 +409,11 @@ const posterCanvas = new ResizeObserver(entries => {
     target.style.setProperty("--poster-canvas-fit", Math.min(contentRect.width / 512, contentRect.height / 288));
 });
 
+const categoryCanvasStills = Object.freeze({
+  "magic-ui/retro-grid": "retro-grid-canvas.webp",
+  "shoelace/color-picker": "color-picker-canvas.webp",
+});
+
 function stage(row, detail = false, initial = null) {
   const area = initial ?? element("div", "stage");
   const booted = initial?.querySelector("iframe[data-entry-live]");
@@ -416,9 +421,11 @@ function stage(row, detail = false, initial = null) {
   // document is only needed for the small set of frames we actually mount.
   const native = isNativePreview(row);
   const lib = registry.libraries.get(row.library);
-  const thumbnail = thumbnailManifest[row.id];
-  const galleryStill = !detail && galleryCanvasStills.includes(row.id);
-  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true, categoryOverview());
+  const category = !detail && categoryOverview();
+  const categoryCanvasStill = category && categoryCanvasStills[row.id];
+  const thumbnail = categoryCanvasStill || thumbnailManifest[row.id];
+  const galleryStill = !detail && (Boolean(categoryCanvasStill) || galleryCanvasStills.includes(row.id));
+  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true, category);
   const fitsPoster = Boolean((galleryPoster || galleryStill) && !native);
   area.classList.add("bundled-preview");
   const fallback = element("div", "cover");
