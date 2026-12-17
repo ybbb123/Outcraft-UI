@@ -50,7 +50,10 @@ const base = new URL("demos/", import.meta.url).href;
 export function example(row) {
   if (html[row.id]) {
     const assets =
-      row.library === "shoelace"
+      row.id === "shoelace/color-picker"
+        ? '<link rel="stylesheet" href="' + base + 'sl/themes/light.css">' +
+          '<script type="module" src="' + base + 'color-picker.mjs"></script>'
+        : row.library === "shoelace"
         ? '<link rel="stylesheet" href="' +
           base +
           'sl/themes/light.css"><script type="module" data-shoelace="' +
@@ -58,6 +61,8 @@ export function example(row) {
           'sl/" src="' +
           base +
           'sl/shoelace-autoloader.js"></script>'
+        : row.id === "daisy-ui/timeline"
+        ? '<link rel="stylesheet" href="' + base + 'timeline.css">'
         : '<link rel="stylesheet" href="' +
           base +
           'utilities.css"><link rel="stylesheet" href="' +

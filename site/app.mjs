@@ -29,6 +29,8 @@ let category = "";
 let pageOffset = 0;
 let useSemanticForResults = false;
 let activeId = "";
+let wordfile;
+let modelLoad;
 let timer;
 
 function element(tag, className, text) {
@@ -103,6 +105,7 @@ function logo(lib) {
   const img = element("img", "logo");
   img.alt = "";
   img.loading = "lazy";
+  img.fetchPriority = "low";
   img.referrerPolicy = "no-referrer";
   // Keep the label column aligned when a publisher's favicon is unavailable.
   img.onerror = () => {
@@ -389,6 +392,7 @@ function renderScope(selected, query) {
 
 function render(reset = true) {
   if (!registry) return;
+  loadSearchModel();
   if (reset) {
     pageOffset = 0;
     // Page offsets are only valid for the ranking used to render page one.
@@ -993,8 +997,20 @@ async function start() {
   );
   render();
   if (activeId) showComponent(activeId);
+  wordfile = data.wordfile;
+  loadSearchModel();
+}
+
+function loadSearchModel() {
+  if (!wordfile || modelLoad || !searchInput.value.trim()) return;
+  // The initial catalogue and previews never contend with the semantic model.
+  // Render fast lexical matches first; add semantics when the model arrives.
+  modelLoad = hydrateSearchModel();
+}
+
+async function hydrateSearchModel() {
   try {
-    const model = await getJson(data.wordfile);
+    const model = await getJson(wordfile);
     registry.setModel(model);
     if (
       searchInput.value.trim() &&

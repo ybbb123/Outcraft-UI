@@ -10,6 +10,7 @@ import {
 import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { compile } from "tailwindcss";
+import daisyui from "daisyui";
 const items = JSON.parse(
   gunzipSync(
     Buffer.from(
@@ -114,7 +115,27 @@ try {
       ");export const html=" +
       JSON.stringify(html),
   );
+  // The first gallery row only needs Timeline. Compile its own publisher's
+  // styles so that one preview doesn't download every daisyUI component.
+  const timeline = await compile(
+    (await readFile("node_modules/tailwindcss/index.css", "utf8")) +
+      '@plugin "daisyui" { themes: light --default; include: properties, rootcolor, svg, timeline; logs: false; }',
+    { loadModule: async () => ({ module: daisyui, base: process.cwd() }) },
+  );
+  await writeFile("dist/demos/timeline.css", timeline.build([
+    "timeline", "timeline-start", "timeline-middle", "timeline-end", "timeline-box",
+    "timeline-vertical", "w-5", "h-5",
+  ]));
   const shoelace = "node_modules/@shoelace-style/shoelace/";
+  // The flagship picker needs one module, not the full autoloader waterfall.
+  // Bundle exactly the same installed component (including its dependencies).
+  await build({
+    entryPoints: [shoelace + "cdn/components/color-picker/color-picker.js"],
+    outfile: "dist/demos/color-picker.mjs",
+    bundle: true,
+    format: "esm",
+    minify: true,
+  });
   await Promise.all([
     cp(shoelace + "cdn", "dist/demos/sl", {
       recursive: true,
