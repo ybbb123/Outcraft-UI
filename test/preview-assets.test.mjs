@@ -56,5 +56,25 @@ test("locally hosted React examples are pinned and tied to exact catalogue imple
     assert.ok(module.length > 100, name);
   }
   assert.ok(radix.length >= 11);
+  for (const id of ["carousel", "command", "resizable"]) assert.ok(radix.includes(id), id);
   assert.match(await readFile(new URL("demos/shadcn-license.txt", dist), "utf8"), /MIT License/);
+});
+
+test("daisyUI preserves the 68 implemented demos and a locally bundled date picker", async () => {
+  const dist = new URL("../dist/", import.meta.url);
+  const catalogue = JSON.parse(await readFile(new URL("data/catalogue.json", dist), "utf8"));
+  const { example } = await import("../dist/examples.mjs");
+  const daisyRows = catalogue.components.filter(row => row.library === "daisy-ui");
+  assert.ok(daisyRows.filter(row => example(row)).length >= 68);
+  for (const name of ["calendar", "filter", "modal", "validator"]) assert.ok(example(daisyRows.find(row => row.name === name)), name);
+  assert.match(example(daisyRows.find(row => row.name === "calendar")), /\/demos\/cally\.mjs/);
+});
+
+test("Shoelace hosts working fixtures without enabling clipboard permissions", async () => {
+  const dist = new URL("../dist/", import.meta.url);
+  const { components } = JSON.parse(await readFile(new URL("data/catalogue.json", dist), "utf8"));
+  const { example } = await import("../dist/examples.mjs");
+  const rows = components.filter(row => row.library === "shoelace");
+  assert.ok(rows.filter(row => example(row)).length >= 57);
+  assert.equal(example(rows.find(row => row.id === "shoelace/copy-button")), null);
 });

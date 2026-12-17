@@ -11,6 +11,10 @@ export default Object.freeze({
   "shoelace/split-panel": "shoelace--split-panel.webp",
   "daisy-ui/swap": "daisy-ui--swap.webp",
   "daisy-ui/rating": "daisy-ui--rating.webp",
+  "daisy-ui/calendar": "daisy-ui--calendar.webp",
+  "daisy-ui/filter": "daisy-ui--filter.webp",
+  "daisy-ui/modal": "daisy-ui--modal.webp",
+  "daisy-ui/validator": "daisy-ui--validator.webp",
   "daisy-ui/timeline": "daisy-ui--timeline.webp",
   "daisy-ui/button": "daisy-ui--button.webp",
   "daisy-ui/input": "daisy-ui--input.webp",
@@ -30,5 +34,15 @@ export default Object.freeze({
   "shadcn/slider": "shadcn--slider.webp",
   "shadcn/switch": "shadcn--switch.webp",
   "shadcn/tabs": "shadcn--tabs.webp",
-  "shadcn/textarea": "shadcn--textarea.webp"
+  "shadcn/textarea": "shadcn--textarea.webp",
+  "shadcn/carousel": "shadcn--carousel.webp",
+  "shadcn/command": "shadcn--command.webp",
+  "shadcn/resizable": "shadcn--resizable.webp",
+  "animata/animated-border-trail": "animata--animated-border-trail.webp",
+  "coss-ui/switch": "coss-ui--switch.webp",
+  "cult-ui/dynamic-island": "cult-ui--dynamic-island.webp",
+  "kibo-ui/comparison": "kibo-ui--comparison.webp",
+  "nuxt-ui/switch": "nuxt-ui--switch.webp",
+  "react-aria/switch": "react-aria--switch.webp",
+  "shadcn-svelte/switch": "shadcn-svelte--switch.webp"
 });

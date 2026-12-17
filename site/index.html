@@ -8,10 +8,11 @@
       content="Browse live UI examples, compare libraries and copy source or installation commands."
     />
     <title>YBC UI · Component registry</title>
+    <link rel="canonical" href="https://ybc-ui-components.vercel.app/" />
     <link rel="icon" href="favicon.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
-    <link rel="preload" href="data/catalogue.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/gallery.json" as="fetch" crossorigin />
     <link rel="modulepreload" href="lib/search.mjs" />
     <link rel="modulepreload" href="lib/taxonomy.mjs" />
     <link rel="modulepreload" href="icons.mjs" />
@@ -20,6 +21,7 @@
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="preview-polish.css" />
+    <script>if (!location.search) document.documentElement.dataset.firstLook = "";</script>
     <script type="module" src="app.mjs"></script>
   </head>
   <body>
@@ -83,7 +85,7 @@
         <div class="bar">
           <div>
             <h1 id="results-title">Live components</h1>
-            <p id="result-count" role="status">Loading catalogue…</p>
+            <p id="result-count" role="status"><!-- entry-count -->Loading gallery…</p>
           </div>
           <div class="actions">
             <button id="filter" aria-expanded="false" aria-controls="filters">
@@ -120,7 +122,7 @@
           </section>
         </div>
         <div id="scope" role="group" aria-label="Active filters" hidden></div>
-        <div id="cards" aria-busy="true"></div>
+        <div id="cards" aria-busy="true"><!-- entry-gallery --></div>
         <div id="paging" hidden><button id="more">Load more</button></div>
         <footer><a href="data/catalogue.json">Catalogue JSON</a></footer>
       </main>

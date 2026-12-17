@@ -53,3 +53,35 @@
 
 /* During an automatic load the artwork is the preview; no disabled action over it. */
 .has-preview-still.loading-preview .cover button:disabled { display: none; }
+
+/* A preview-only first look, replaced by the interactive grid. Never show
+   homepage recommendations on top of a bookmarked search, filter or record. */
+html:not([data-first-look]) #cards .first-look { display: none; }
+#cards .first-look .info { min-height: 54px; }
+.first-look .stage { animation: entry-reveal 260ms ease-out both; }
+@keyframes entry-reveal { from { opacity: .65 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .first-look .stage { animation: none; }
+}
+.has-preview-still .preview-status:not(:empty) {
+  font-size: 11px;
+  color: #656273;
+  line-height: 1.4;
+  background: #fffffff2;
+  box-shadow: 0 0 0 1px #1d173513;
+  padding: 4px 7px;
+}
+
+
+/* The responsive sources match their iframe's framing, so don't apply the
+   older desktop still's zoom or vertical offset. */
+#cards .stage img.preview-still[data-fit="animated-beam"] {
+  clip-path: none;
+  transform: none;
+}
+@media (max-width: 635px) {
+  #cards .stage img.preview-still[data-fit="timeline"] {
+    clip-path: none;
+    transform: none;
+  }
+}

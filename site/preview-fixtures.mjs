@@ -71,6 +71,11 @@ const illustrated = new Set([
 
 export function localizePreview(id, html) {
   if (!html) return html;
+  if (id === "shoelace/divider") return `<section style="width:min(270px,100%);color:#33343d">
+    <strong>Workspace</strong><p style="margin:4px 0 0;color:#626571">Settings for the entire team</p>
+    <sl-divider style="--spacing:12px"></sl-divider>
+    <strong>Personal</strong><p style="margin:4px 0 0;color:#626571">Preferences only you can see</p>
+  </section>`;
   // A fixed 16rem demo canvas clips the bottom-anchored toast on phones.
   if (id === "daisy-ui/toast")
     return html.replace('class="w-full h-64 relative"', 'class="w-full relative" style="height:min(12rem,calc(100dvh - 32px))"');

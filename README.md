@@ -39,6 +39,8 @@ YBC UI brings independent component libraries into a single searchable index. Br
 
 The live gallery intentionally shows only bundled demos. The [full index](https://ybbb123.github.io/ybc-ui-components/data/catalogue.json) and MCP include additional implementations without local previews. Indexed does not mean independently build-verified.
 
+[See exact preview coverage by library](https://ybc-ui-components.vercel.app/data/preview-coverage.json), including the IDs not yet hosted. The [Vercel site](https://ybc-ui-components.vercel.app/) is the main gallery and HTTP MCP host. [GitHub Pages](https://ybbb123.github.io/ybc-ui-components/) is a static mirror and publishes the scheduled catalogue data; it does not serve `/mcp`.
+
 ## Quick start
 
 No API key or local registry checkout is required for the hosted MCP.

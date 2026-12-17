@@ -1,3 +1,6 @@
+import { shoelaceExtras } from "./shoelace-extras.mjs";
+import pinnedDemos from "./pinned-demos.mjs";
+import { daisyExtras } from "./daisy-extras.mjs";
 import demos, { html, radix } from "./demos.mjs";
 import { localizePreview } from "./preview-fixtures.mjs";
 export const featured = [
@@ -32,6 +35,18 @@ window.addEventListener("load", async () => {
   const elements = [...document.querySelectorAll("*")].filter(node => node.localName.startsWith("sl-"));
   await Promise.all([...new Set(elements.map(node => node.localName))].map(name => customElements.whenDefined(name)));
   await Promise.all(elements.map(node => node.updateComplete));
+  // These components have an asynchronous inner resource even after Lit renders.
+  const resources = elements.filter(node => node.localName === "sl-animated-image" || node.localName === "sl-include");
+  for (const node of resources) {
+    if (node.isLoaded || node.querySelector("[data-include-content]")) continue;
+    const loaded = await Promise.race([
+      new Promise(resolve => node.addEventListener("sl-load", () => resolve(true), {once:true})),
+      new Promise(resolve => node.addEventListener("sl-error", () => resolve(false), {once:true})),
+      new Promise(resolve => setTimeout(() => resolve(false), 2500)),
+    ]);
+    if (!loaded) return;
+    await node.updateComplete;
+  }
   if (document.body.children.length) parent.postMessage("ybc-preview-ready", "*");
 }, {once:true});
 </script>`;
@@ -51,12 +66,20 @@ narrow.addEventListener("change", orient);
 </script>`;
 const base = new URL("demos/", import.meta.url).href;
 export function example(row) {
+  const pinned = pinnedDemos[row.id];
+  if (pinned) {
+    const root = base + "pinned/";
+    return '<!doctype html><meta charset="utf-8">' +
+      pinned.css.map(css => '<link rel="stylesheet" href="' + root + css + '">').join('') +
+      '<div id="root"></div><script type="module" src="' + root + pinned.js + '"></script>';
+  }
   if (row.library === "shadcn" && radix.includes(row.name)) {
     return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
       base + 'shadcn.css"><div id="root"></div><script type="module" src="' +
       base + 'shadcn-' + row.name + '.mjs"></script>';
   }
-  if (html[row.id]) {
+  const markup = html[row.id] ?? daisyExtras[row.id] ?? shoelaceExtras[row.id];
+  if (markup) {
     const assets =
       row.id === "shoelace/color-picker"
         ? '<link rel="stylesheet" href="' + base + 'sl/themes/light.css">' +
@@ -75,14 +98,14 @@ export function example(row) {
           base +
           'utilities.css"><link rel="stylesheet" href="' +
           base +
-          'daisy.css">';
+          'daisy.css">' + (row.id === "daisy-ui/calendar" ? '<script type="module" src="' + base + 'cally.mjs"></script>' : "");
     return (
       '<!doctype html><meta charset="utf-8">' +
       assets +
       "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body>sl-color-picker{--grid-width:min(77vw,260px);--grid-height:clamp(64px,calc(100dvh - 152px),160px)}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
       (row.id === "shoelace/color-picker"
         ? '<sl-color-picker inline label="Choose a color" value="#5941CE"></sl-color-picker>'
-        : localizePreview(row.id, html[row.id])) +
+        : localizePreview(row.id, markup)) +
       (row.id === "daisy-ui/timeline" ? responsiveTimeline : "") +
       reportHtmlReady
     );

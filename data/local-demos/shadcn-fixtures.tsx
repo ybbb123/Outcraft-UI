@@ -1,3 +1,7 @@
+import { Activity, LayoutDashboard, Settings } from "lucide-react"
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "./shadcn/carousel"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./shadcn/command"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./shadcn/resizable"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "./shadcn/accordion"
 import { Badge } from "./shadcn/badge"
 import { Button } from "./shadcn/button"
@@ -49,4 +53,48 @@ export function TabsDemo() {
 }
 export function TextareaDemo() {
   return <Stack><label htmlFor="feedback">Feedback</label><Textarea id="feedback" placeholder="What could we improve?" /></Stack>
+}
+
+export function CarouselDemo() {
+  return <Carousel aria-label="Weekend collections" className="w-[calc(100%-64px)] max-w-[265px]">
+    <CarouselContent>
+      {[
+        { number: "01", name: "Alpine", subtitle: "A quieter kind of weekend", tone: "bg-indigo-100 text-indigo-950" },
+        { number: "02", name: "Seaside", subtitle: "Take the scenic route", tone: "bg-cyan-100 text-cyan-950" },
+        { number: "03", name: "Woodland", subtitle: "A little off the grid", tone: "bg-emerald-100 text-emerald-950" },
+      ].map(({number,name,subtitle,tone}) =>
+        <CarouselItem key={number}><div className={`flex h-[124px] flex-col justify-between rounded-xl p-4 ${tone}`}>
+          <span className="text-xs font-medium tracking-widest opacity-70">{number} / 03</span>
+          <div><strong className="block text-xl leading-tight">{name}</strong><span className="text-xs">{subtitle}</span></div>
+        </div></CarouselItem>
+      )}
+    </CarouselContent>
+    <CarouselPrevious className="-left-9" /><CarouselNext className="-right-9" />
+  </Carousel>
+}
+export function CommandDemo() {
+  return <div className="w-full max-w-[288px]">
+    <Command label="Project commands" className="rounded-xl border shadow-sm">
+      <CommandInput placeholder="Find a command…" />
+      <CommandList className="max-h-[132px]">
+        <CommandEmpty>No matching commands.</CommandEmpty>
+        <CommandGroup heading="Workspace">
+          <CommandItem value="dashboard"><LayoutDashboard /> Dashboard</CommandItem>
+          <CommandItem value="activity"><Activity /> Activity</CommandItem>
+          <CommandItem value="settings"><Settings /> Settings</CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  </div>
+}
+export function ResizableDemo() {
+  return <ResizablePanelGroup orientation="horizontal" aria-label="Resize the workspace panels" className="h-[134px] w-full max-w-[320px] rounded-xl border">
+    <ResizablePanel id="workspace" defaultSize="58%" minSize="30%">
+      <div className="flex h-full items-center justify-center bg-muted px-2 text-xs font-medium">Workspace</div>
+    </ResizablePanel>
+    <ResizableHandle withHandle aria-label="Resize panes" />
+    <ResizablePanel id="details" defaultSize="42%" minSize="27%">
+      <div className="flex h-full items-center justify-center px-2 text-xs font-medium">Details</div>
+    </ResizablePanel>
+  </ResizablePanelGroup>
 }

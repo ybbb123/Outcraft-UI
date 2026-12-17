@@ -32,6 +32,7 @@ const html = JSON.parse(
 const shadcn = [
   "accordion", "badge", "button", "checkbox", "dialog", "input",
   "separator", "slider", "switch", "tabs", "textarea",
+  "carousel", "command", "resizable",
 ];
 const temp = await mkdtemp(".demos-");
 function rules(obj) {
@@ -60,6 +61,7 @@ try {
   const entryPoints = {};
   for (const [name, [component, demo]] of Object.entries(items)) {
     const file = temp + "/" + name + ".tsx";
+    let beamIndex = 0;
     const source = component.files[0].content + "\n" + demo.files[0].content;
     for (const token of source.split(/[\s"`<>]+/))
       if (token.length < 1200) tokens.add(token);
@@ -72,11 +74,19 @@ try {
         // Show the existing first item immediately rather than animating an
         // initially invisible card; later additions keep the original motion.
         ? component.files[0].content.replace("<AnimatePresence>", "<AnimatePresence initial={false}>")
-        : component.files[0].content).replaceAll("@/lib/utils", "./utils"),
+        : name === "animated-beam"
+          ? component.files[0].content.replace("ease: [0.16, 1, 0.3, 1]", 'ease: "linear"')
+          : component.files[0].content).replaceAll("@/lib/utils", "./utils"),
     );
     await writeFile(
       file,
-      demo.files[0].content
+      (name === "animated-beam"
+        ? demo.files[0].content.replace(/<AnimatedBeam\s/g, (match) => {
+          // Tune this usage example, not the pinned component users copy.
+          const stagger = [0, .14, .28, .06, .2, .34];
+          return match + `duration={1.65} repeatDelay={0.18} delay={${stagger[beamIndex++]}}\n        `;
+        })
+        : demo.files[0].content)
         .replaceAll("@/lib/utils", "./utils")
         .replaceAll("@/registry/magicui/" + name, "./" + name + "-component"),
     );
@@ -99,7 +109,8 @@ try {
     for (const token of source.split(/[\s"`<>]+/)) shadcnTokens.add(token);
     await writeFile(temp + "/shadcn/" + name + ".tsx",
       source.replaceAll('from "cn"', 'from "../utils"')
-        .replaceAll('from "@/registry/new-york-v4/ui/button"', 'from "./button"'));
+        .replaceAll('from "@/registry/new-york-v4/ui/button"', 'from "./button"')
+        .replaceAll('from "@/registry/new-york-v4/ui/dialog"', 'from "./dialog"'));
     const exportName = name[0].toUpperCase() + name.slice(1) + "Demo";
     entryPoints["shadcn-" + name] = temp + "/shadcn-" + name + "-entry.tsx";
     await writeFile(entryPoints["shadcn-" + name],
@@ -169,6 +180,10 @@ try {
     "timeline", "timeline-start", "timeline-middle", "timeline-end", "timeline-box",
     "timeline-vertical", "w-5", "h-5",
   ]));
+  await Promise.all([["cmdk", "LICENSE.md"], ["react-resizable-panels", "LICENSE.md"]].map(([dep, license]) => copyFile("node_modules/" + dep + "/" + license, "dist/demos/" + dep + "-license.txt")));
+  await copyFile(shadcnDir + "EMBLA-LICENSE.md", "dist/demos/embla-carousel-license.txt");
+  await copyFile("node_modules/lucide-react/LICENSE", "dist/demos/lucide-license.txt");
+  await Promise.all([copyFile("node_modules/cally/dist/cally.js", "dist/demos/cally.mjs"), copyFile("node_modules/cally/LICENSE", "dist/demos/cally-license.txt")]);
   const shoelace = "node_modules/@shoelace-style/shoelace/";
   // The flagship picker needs one module, not the full autoloader waterfall.
   // Bundle exactly the same installed component (including its dependencies).
