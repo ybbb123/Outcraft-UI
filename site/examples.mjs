@@ -32,6 +32,18 @@ window.addEventListener("load", async () => {
   if (document.body.children.length) parent.postMessage("ybc-preview-ready", "*");
 }, {once:true});
 </script>`;
+// The five-item publisher example exceeds a phone-sized iframe. Use daisyUI's
+// own vertical layout at narrow widths, including when Compare toggles width.
+const responsiveTimeline = `<style>
+.timeline-vertical { width:min(100%,248px) }
+.timeline-vertical > li { --timeline-col-start:44px; --timeline-col-end:minmax(0,1fr) }
+.timeline-vertical .timeline-box { padding:4px 8px; line-height:16px }
+</style><script>
+const narrow = matchMedia("(max-width: 580px)");
+const orient = () => document.querySelector(".timeline")?.classList.toggle("timeline-vertical", narrow.matches);
+orient();
+narrow.addEventListener("change", orient);
+</script>`;
 const base = new URL("demos/", import.meta.url).href;
 export function example(row) {
   if (html[row.id]) {
@@ -52,8 +64,10 @@ export function example(row) {
     return (
       '<!doctype html><meta charset="utf-8">' +
       assets +
-      "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
-      html[row.id] + reportHtmlReady
+      "<style>body{margin:0;min-height:100dvh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;align-items:center;font:14px system-ui;padding:16px;box-sizing:border-box}body:has(>sl-color-picker){align-content:start;padding-block-start:clamp(14px,13dvh,70px);padding-inline-end:min(30vw,220px)}body>sl-divider,body>sl-progress-bar,body>sl-skeleton,body>sl-split-panel,body>sl-animated-image{width:100%}sl-animated-image::part(image){max-width:100%}img{max-width:100%}</style>" +
+      html[row.id] +
+      (row.id === "daisy-ui/timeline" ? responsiveTimeline : "") +
+      reportHtmlReady
     );
   }
   if (row.library !== "magic-ui" || !demos.has(row.name)) return null;
