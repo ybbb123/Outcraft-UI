@@ -164,16 +164,16 @@ html:not([data-first-look]) #cards .first-look { display: none; }
   transform: none;
   transition: opacity 240ms ease-out;
 }
-#panel .compare-tip-spotlight {
+#panel :is(.compare-tip-veil, .compare-tip-spotlight) {
   position: absolute;
   z-index: 4;
-  border-radius: 12px;
   opacity: 0;
-  box-shadow: 0 0 0 1px #536FF860, 0 0 0 200vmax #10101080;
   transition: opacity 220ms ease-out;
   pointer-events: none;
 }
-#panel[data-compare-walkthrough="shown"] .compare-tip-spotlight {
+#panel .compare-tip-veil { display: block; overflow: hidden; fill: #10101080; }
+#panel .compare-tip-spotlight { border-radius: 12px; outline: 1px solid #536FF860; }
+#panel[data-compare-walkthrough="shown"] :is(.compare-tip-veil, .compare-tip-spotlight) {
   opacity: 1;
   transition: opacity 560ms var(--tour-ease);
 }
@@ -208,11 +208,11 @@ html:not([data-first-look]) #cards .first-look { display: none; }
      The targeted overrides here take precedence over the global transition reset. */
   #panel:has(.compare-tip) { transition: opacity 240ms ease-out !important; }
   #panel[data-compare-walkthrough] .compare-tip,
-  #panel[data-compare-walkthrough] .compare-tip-spotlight {
+  #panel[data-compare-walkthrough] :is(.compare-tip-veil, .compare-tip-spotlight) {
     translate: none;
     transition: opacity 220ms ease-out !important;
   }
-  #panel[data-compare-walkthrough="shown"] .compare-tip-spotlight { transition: opacity 560ms var(--tour-ease) !important; }
+  #panel[data-compare-walkthrough="shown"] :is(.compare-tip-veil, .compare-tip-spotlight) { transition: opacity 560ms var(--tour-ease) !important; }
   #panel[data-compare-walkthrough="shown"] .compare-tip { transition: opacity 410ms var(--tour-ease) 170ms !important; }
 }
 .compare-tip::before {

@@ -930,6 +930,12 @@ function renderWhenDetailed(slot, row, render) {
 function compareTip(compare) {
   const shade = element("div", "compare-tip-spotlight");
   shade.setAttribute("aria-hidden", "true");
+  const veil = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  veil.classList.add("compare-tip-veil");
+  veil.setAttribute("aria-hidden", "true");
+  const cutout = document.createElementNS(veil.namespaceURI, "path");
+  cutout.setAttribute("fill-rule", "evenodd");
+  veil.append(cutout);
   const tip = element("section", "compare-tip");
   tip.id = "compare-tip";
   tip.setAttribute("aria-labelledby", "compare-tip-title");
@@ -952,7 +958,7 @@ function compareTip(compare) {
   close.disabled = true;
   close.setAttribute("aria-label", "Dismiss walkthrough, available after three seconds");
   tip.append(art, copy, close);
-  panelContent.append(shade, tip);
+  panelContent.append(veil, shade, tip);
 
   const describedBy = compare.getAttribute("aria-describedby");
   const viewport = window.visualViewport;
@@ -996,6 +1002,7 @@ function compareTip(compare) {
     delete panel.dataset.compareWalkthrough;
     if (describedBy === null) compare.removeAttribute("aria-describedby");
     else compare.setAttribute("aria-describedby", describedBy);
+    veil.remove();
     shade.remove();
     tip.remove();
     disposeCompareTip = undefined;
@@ -1091,6 +1098,19 @@ function compareTip(compare) {
     shade.style.top = (target.top + offsetY - 5) + "px";
     shade.style.width = (target.width + 10) + "px";
     shade.style.height = (target.height + 10) + "px";
+
+    // Draw a rounded hole in one panel-sized layer. An oversized spread
+    // shadow can require a much larger raster surface on mobile WebKit.
+    const vw = panel.clientWidth, vh = panel.clientHeight;
+    const l = target.left - bounds.left - panel.clientLeft - 5;
+    const t = target.top - bounds.top - panel.clientTop - 5;
+    const r = l + target.width + 10, b = t + target.height + 10, cr = 12;
+    veil.style.left = panel.scrollLeft + "px";
+    veil.style.top = panel.scrollTop + "px";
+    veil.style.width = vw + "px";
+    veil.style.height = vh + "px";
+    veil.setAttribute("viewBox", "0 0 " + vw + " " + vh);
+    cutout.setAttribute("d", `M0 0H${vw}V${vh}H0Z M${l+cr} ${t}H${r-cr}Q${r} ${t} ${r} ${t+cr}V${b-cr}Q${r} ${b} ${r-cr} ${b}H${l+cr}Q${l} ${b} ${l} ${b-cr}V${t+cr}Q${l} ${t} ${l+cr} ${t}Z`);
 
     if (!displayed && ready) {
       displayed = true;
