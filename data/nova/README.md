@@ -5,7 +5,7 @@ Browser rendering uses the locked Base UI and Radix libraries and local assets i
 
 ## Expanding both Nova variants
 
-The same local usage fixture can drive both component implementations, but each published row uses its own original publisher module, compiled bundle, browser check, and still. The parity batch uses exact Base Nova exports for previously unmatched controls such as Accordion, Carousel, Command, Dialog, Resizable, Slider, Tabs, and Toast. The existing Radix views for parity-only components are not replaced.
+The same local usage fixture can drive both component implementations, but each published row uses its own original publisher module, compiled bundle, browser check, and still. The parity batch uses exact Base Nova exports for previously unmatched controls such as Accordion, Carousel, Command, Dialog, Resizable, Slider, Tabs, and Toast. Radix Accordion also uses its pinned publisher source and Nova styling. Other parity-only Radix views are not replaced.
 
 `source-pin.json` records the revision and bytes checked by the offline regression test. The build resolves the publisher's site-only icon placeholder to its expressly selected Lucide icon and makes local-only dependency adjustments in its temporary build directory. It does not alter the source fixtures selected from the publisher. License notices for shadcn, Base UI, Radix, Lucide, cmdk, Embla, React Resizable Panels, and tw-animate-css ship with the demo. No new production dependency is installed for the expansion.
 

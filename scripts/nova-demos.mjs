@@ -13,7 +13,7 @@ const recipes = {
   "date-picker": ["date-picker-basic","DatePickerSimple"],
   "data-table": ["data-table-demo","DataTableDemo"],
 };
-const byVariant = {radix: [...existing,...shared,...paired,...Object.keys(recipes)], base: [...existing,...shared,...baseParity,...paired,...Object.keys(recipes)]};
+const byVariant = {radix: ["accordion",...existing,...shared,...paired,...Object.keys(recipes)], base: [...existing,...shared,...baseParity,...paired,...Object.keys(recipes)]};
 const iconNames = ["CheckIcon","SearchIcon","ChevronDownIcon","ChevronUpIcon","XIcon","ChevronLeftIcon","ChevronRightIcon","MoreHorizontalIcon","CircleCheckIcon","InfoIcon","TriangleAlertIcon","OctagonXIcon","Loader2Icon","CopyIcon","MinusIcon"];
 const source = resolve("data/nova");
 const dest = resolve("dist/demos/nova");

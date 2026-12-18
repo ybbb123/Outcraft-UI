@@ -2,7 +2,6 @@ import { Activity, LayoutDashboard, Settings } from "lucide-react"
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "./shadcn/carousel"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./shadcn/command"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./shadcn/resizable"
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "./shadcn/accordion"
 import { Badge } from "./shadcn/badge"
 import { Button } from "./shadcn/button"
 import { Checkbox } from "./shadcn/checkbox"
@@ -16,13 +15,6 @@ import { Textarea } from "./shadcn/textarea"
 
 function Stack({ children }) {
   return <div className="w-full max-w-[320px] space-y-3 text-sm">{children}</div>
-}
-export function AccordionDemo() {
-  return <Stack><Accordion type="single" collapsible defaultValue="setup">
-    <AccordionItem value="setup"><AccordionTrigger>What do I need to start?</AccordionTrigger><AccordionContent>Install the component in your UI project and style it with your theme.</AccordionContent></AccordionItem>
-    <AccordionItem value="keys"><AccordionTrigger>Can I use the keyboard?</AccordionTrigger><AccordionContent>Use Tab to focus a section and Enter to open it.</AccordionContent></AccordionItem>
-    <AccordionItem value="style"><AccordionTrigger>Can I change the styles?</AccordionTrigger><AccordionContent>Yes. The component source lives in your project.</AccordionContent></AccordionItem>
-  </Accordion></Stack>
 }
 export function BadgeDemo() {
   return <div className="flex flex-wrap items-center justify-center gap-2"><Badge>Stable</Badge><Badge variant="secondary">Beta</Badge><Badge variant="outline">Planned</Badge></div>

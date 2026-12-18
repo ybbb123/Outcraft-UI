@@ -44,7 +44,7 @@ const html = JSON.parse(
 );
 // Explicitly reviewed, version-pinned shadcn source checked in with MIT notice.
 const shadcn = [
-  "accordion", "badge", "button", "checkbox", "dialog", "input",
+  "badge", "button", "checkbox", "dialog", "input",
   "separator", "slider", "switch", "tabs", "textarea",
   "carousel", "command", "resizable",
 ];

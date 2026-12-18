@@ -6,6 +6,10 @@ import categoryPosters from "./category-poster-manifest.mjs";
 import retina from "./retina-poster-manifest.mjs";
 import sharp from "./sharp-poster-manifest.mjs";
 
+// Variant migrations use an exact capture for all densities, never an
+// old atlas cell from a different implementation.
+const superseded = { "shadcn/accordion": ["radix-nova-accordion-3e6205a5b86b.webp", 0, 0, 1024, 576, 1024, 576] };
+
 const decoded = new Map();
 let decodedBytes = 0;
 const posterUrl = filename => new URL("posters/" + filename, import.meta.url).href;
@@ -18,6 +22,7 @@ export function needsRetinaPoster(width, height, dpr, pixels) {
   return Math.min(width, height * 16 / 9) * Math.min(dpr, 2) > pixels * 1.12;
 }
 function select(id, gallery, category, inspector) {
+  if (superseded[id]) return superseded[id];
   const high = !prefersLean() && highDensity.matches && (gallery || inspector) ? retina[id] : null;
   const exact = !prefersLean() && (gallery || inspector) ?
     (category && categoryPosters[id] || sharp[id] || categoryPosters[id]) : null;
@@ -52,7 +57,7 @@ export async function warmCategoryPosters(rows) {
   }));
 }
 export function hasExactInspectorArt(id) {
-  return !prefersLean() && Boolean(categoryPosters[id] || sharp[id] || (highDensity.matches && retina[id]));
+  return Boolean(superseded[id]) || !prefersLean() && Boolean(categoryPosters[id] || sharp[id] || (highDensity.matches && retina[id]));
 }
 export function posterFor(id, area, gallery = false, category = false, inspector = false) {
   const primary = select(id, gallery, category, inspector);
@@ -89,6 +94,7 @@ export function posterFor(id, area, gallery = false, category = false, inspector
     }).catch(() => {
       if (layer !== captured) return;
       captured.remove();
+      if (superseded[id]) return;
       const fallback = [sharp[id], categoryPosters[id], canvasPosters[id], posters[id]]
         .find(other => other && other !== primary);
       if (spec === primary && fallback !== primary) show(fallback, urgent);

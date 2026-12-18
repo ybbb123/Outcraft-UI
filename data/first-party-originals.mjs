@@ -43,6 +43,7 @@ export function extendOriginals(components,libraries){
       dependencies:[],devDependencies:[],registryDependencies:[],dependencyScope:"none",files:atelier?["effects.mjs","effects.css","atelier.mjs","atelier.css","catalogue.mjs"]:studio?["effects.mjs","effects.css","studio.mjs","studio.css","catalogue.mjs"]:utility?["effects.mjs","effects.css","controls.mjs","controls.css","catalogue.mjs"]:["effects.mjs","effects.css","catalogue.mjs"],
       docs:readme,preview:{url:live+"?component="+encodeURIComponent(id),embed:null,image:null},
       source:{url:folder,raw:"https://raw.githubusercontent.com/ybbb123/Outcraft-UI/main/site/demos/originals/"+(atelier?"atelier.mjs":studio?"studio.mjs":utility?"controls.mjs":"effects.mjs"),access:"Outcraft-authored original"},
-      license,install:{method:"git",command:"git clone https://github.com/ybbb123/Outcraft-UI.git && cd Outcraft-UI/site/demos/originals",setup:readme}});
+      license,install:{method:"copy-demo",command:"",setup:readme,
+        starter:'<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Outcraft demo</title>\n<link rel="stylesheet" href="./effects.css">\n<div id="root" data-effect="'+name+'"></div>\n<script type="module" src="./effects.mjs"></script>\n'}});
   }
 }

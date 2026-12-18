@@ -67,6 +67,7 @@
     "publisher-examples/base/date-picker-basic.tsx": "3a362e0d7d7458fe3a1a6b1267841d83145fa7028d48c14062ccab5c9a168aa2",
     "publisher-examples/radix/data-table-demo.tsx": "906fdccbc54e67627accedde92fdedd5c3112123631dfb024bda32d385109bde",
     "publisher-examples/radix/date-picker-basic.tsx": "81595c0ecf28bdba02479c1cbcd11cdb10e0c78f4a5f8896db20564a821381e7",
+    "radix/accordion.tsx": "cdd4ad1df94e3c1ae85c77e916e3a6b7dc459efe454ccee35933b0160d2b386e",
     "radix/alert-dialog.tsx": "62ad5292954092897bfe1f1707d41f7d1e30bf46dbb8b4cd85736d06cf4a8cfd",
     "radix/alert.tsx": "639c846b57885d8af4dbdf7ddab7b15fd4d392c051f7496c67e811154e7861d9",
     "radix/aspect-ratio.tsx": "b1c157886236782cb92d8fbcd4749532aaf6d8aabefd6e157ca40358f902f407",

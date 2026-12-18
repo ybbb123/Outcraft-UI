@@ -14,6 +14,7 @@ import { extendOriginals } from "../data/first-party-originals.mjs";
 import { previewCoverage } from "./preview-coverage.mjs";
 import { galleryEntries, splitGalleryEntries } from "./gallery-entry.mjs";
 import { entryPreviewBootstrap } from "./entry-preview-bootstrap.mjs";
+import { buildComparisonGuides } from "./comparison-guides.mjs";
 
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
@@ -132,6 +133,7 @@ await writeFile(new URL(bundleName,dist), galleryApp.contents);
 const coverage = previewCoverage(catalogue, live);
 await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(coverage));
 const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
+await buildComparisonGuides(dist, live, libNames);
 const liveLibraries = new Set(live.map(row => row.library));
 const gallery = { ...catalogue, libraries: libraries.filter(lib => liveLibraries.has(lib.id)),
   components: live, indexedCount: components.length };

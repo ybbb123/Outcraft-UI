@@ -56,6 +56,8 @@ test("locally hosted React examples are pinned and tied to exact catalogue imple
     assert.ok(module.length > 100, name);
   }
   assert.ok(radix.length >= 11);
+  assert.ok(!radix.includes("accordion"), "no New York Accordion is shipped");
+  assert.match(example(rows.get("shadcn/accordion")), /nova\/radix-accordion\.mjs/);
   for (const id of ["carousel", "command", "resizable"]) assert.ok(radix.includes(id), id);
   assert.match(await readFile(new URL("demos/shadcn-license.txt", dist), "utf8"), /MIT License/);
 });

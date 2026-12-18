@@ -11,9 +11,9 @@ test("pinned Nova variants have separate catalogue entries and local bundles",as
   const shared = ["aspect-ratio","breadcrumb","button-group","direction","dropdown-menu","field","hover-card","input-group","item","native-select","pagination","scroll-area","select","sheet","spinner","toggle-group"];
   const parity = ["accordion","badge","button","carousel","checkbox","command","dialog","input","resizable","separator","slider","switch","tabs","textarea","toast"];
   const paired=["attachment","bubble","calendar","code-block","combobox","context-menu","data-table","date-picker","drawer","input-otp","marker","menubar","message","navigation-menu","sonner","trace"];
-  assert.equal(Object.keys(novaDemos).length, 2 * (expected.length + shared.length + paired.length) + parity.length);
+  assert.equal(Object.keys(novaDemos).length, 2 * (expected.length + shared.length + paired.length) + parity.length + 1);
   for(const [library, variant] of [["shadcn","radix"],["shadcn-base","base"]]) {
-    for(const name of [...expected,...shared,...paired,...(variant==="base"?parity:[])]){
+    for(const name of [...expected,...shared,...paired,...(variant==="base"?parity:["accordion"])]){
       const id=library+"/"+name;
       const row=catalogue.components.find(row=>row.id===id);
       assert.ok(row,id);

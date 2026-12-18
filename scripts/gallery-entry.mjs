@@ -27,7 +27,8 @@ function toGalleryEntry(r, store) {
     aliases:r.aliases?.length?r.aliases.map(a=>({id:a.id})):undefined,
     docs:r.docs, source:{manifest:r.source.manifest,raw:r.source.raw,url:r.source.url},
     license:{id:r.license.id,url:r.license.url},
-    install:{method:r.install.method,command:r.install.command,base:r.install.base,setup:r.install.method==="recipe"?r.install.setup:undefined,...nativePin},
+    install:{method:r.install.method,command:r.install.command,base:r.install.base,setup:["recipe","copy-demo"].includes(r.install.method)?r.install.setup:undefined,...nativePin},
+    ...(r.install.method === "copy-demo" ? { files:r.files, install:r.install } : {}),
     dep:dep.some(i => i !== null)?dep:undefined,
     registryVariants:r.registryVariants,
   };
@@ -45,7 +46,7 @@ export function splitGalleryEntries(entry) {
   const components = entry.components.map(row => {
     const { source, docs, license, install, registryVariants, dependencies, devDependencies, registryDependencies } = row;
     const chunk = details.get(row.library) ?? {};
-    chunk[row.id] = { source, docs, license, install, registryVariants, dependencies, devDependencies, registryDependencies };
+    chunk[row.id] = { source, docs, license, install, registryVariants, dependencies, devDependencies, registryDependencies, ...(install.method === "copy-demo" ? { files: row.files } : {}) };
     details.set(row.library, chunk);
     const summary = {
       ...row,

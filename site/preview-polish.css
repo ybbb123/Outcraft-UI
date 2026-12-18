@@ -33,7 +33,11 @@
 .comparison-name { margin: 0; font-size: 15px; }
 .comparison-meta { margin: 0; color: var(--muted); font-size: 12px; }
 .surface .comparison-column .stage { height: clamp(214px, 33vh, 342px); }
-.surface .is-phone .comparison-column .stage { width: min(100%,375px); height: 385px; justify-self: center; }
+/* Keep a shared desktop Phone width preference in the URL, but use the
+   normal responsive stack when the toggle itself is hidden on mobile. */
+@media (width > 680px) {
+  .surface .is-phone .comparison-column .stage { width: min(100%,375px); height: 385px; justify-self: center; }
+}
 .comparison-column .codebox { margin: 0; gap: 6px; flex-wrap: wrap; }
 .comparison-column .codebox code { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 @media (max-width: 680px) {
@@ -375,3 +379,19 @@ html:not([data-first-look]) #cards .first-look { display: none; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   padding: 0; clip-path: inset(50%); white-space: nowrap;
 }
+
+#catalogue-intro { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.preview-style-note { border-left: 2px solid var(--accent); padding-inline-start: 10px; }
+.missing-component { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-block: 0 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.missing-component p { flex: 1 1 190px; margin: 0; }
+.install-handoff { display: grid; gap: 8px; }
+.install-handoff > :is(h3, p) { margin: 0; }
+.comparison-column .install-handoff { margin-top: 6px; }
+.comparison-column .install-handoff h3 { font-size: 13px; }
+.install-handoff .download-files { flex-wrap: wrap; }
+
+.guide-links { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.indexed-results { margin-top: 18px; }
+.indexed-results ul { padding-inline-start: 20px; margin-bottom: 0; }
+.indexed-results li + li { margin-top: 6px; }

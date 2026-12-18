@@ -23,7 +23,7 @@ test("all shipped entries have unique stable IDs and valid upstream metadata", (
     assert.ok(registry.libraries.has(item.library));
     assert.ok(registry.categories.includes(item.category));
     assert.match(item.id, /^[a-z0-9-]+\/[a-z0-9-]+$/);
-    assert.ok(item.install.command);
+    assert.ok(item.install.command || (item.install.method === "copy-demo" && item.install.starter));
     assert.ok(item.source.url.startsWith("https://"));
     assert.ok(item.license.id);
     if (item.docs) assert.ok(item.docs.startsWith("https://"));
@@ -147,7 +147,7 @@ test("shadcn CLI resolves names against the configured project base",()=>{
 })
 
 test("match tiers remain ordered across pages",()=>{
- const params={query:"date picker",limit:60}
+ const params={query:"react date picker",limit:60}
  const page=registry.find(params)
  assert.ok(page.strong>0&&page.strong<page.total)
  assert.equal(registry.find({...params,offset:page.strong-1}).hits[0].tier,"match")
@@ -163,3 +163,40 @@ test("publisher previews only attach to their own implementations", async()=>{
  assert.match(example(registry.items.get("shadcn-base/switch")),/nova\/base-switch\.mjs/)
  assert.notEqual(example(registry.items.get("shadcn-base/switch")),example(registry.items.get("shadcn/switch")))
 })
+
+test("Order Board exposes a real demo handoff with local-relative starter HTML and its required modules", () => {
+  const plan = installationPlan(registry, "ybc-originals/order-board");
+  assert.equal(plan.install.method, "copy-demo");
+  assert.equal(plan.install.command, "");
+  assert.match(plan.install.starter, /data-effect="order-board"/);
+  assert.match(plan.install.starter, /src="\.\/effects\.mjs"/);
+  assert.ok(plan.demoFiles.some(({ file, url }) => file === "studio.mjs" && new URL(url).pathname.endsWith("/demos/originals/studio.mjs")));
+  assert.equal(plan.installationVerified, false);
+});
+
+test("free-form drag and drop queries prefer the working Chakra File Upload demo", async () => {
+  const gallery = await read("gallery.json");
+  for (const search of [createSearch(gallery, words), registry]) {
+    const found = search.find({ query: "file picker with drag and drop" });
+    assert.ok(found.strong);
+    assert.equal(found.hits[0].row.id, "chakra/file-upload");
+  }
+});
+
+test("comparison guides use live variants, retain the pair in links, and appear in the sitemap", async () => {
+  const gallery = await read("gallery.json");
+  const ids = new Set(gallery.components.map(row => row.id));
+  const sitemap = await readFile(new URL("../dist/sitemap.xml", import.meta.url), "utf8");
+  for (const family of ["accordion", "dialog", "file-upload"]) {
+    const page = await readFile(new URL(`../dist/compare/${family}/index.html`, import.meta.url), "utf8");
+    assert.ok(sitemap.includes(`/compare/${family}/</loc>`));
+    const hrefs = [...page.matchAll(/href="\.\.\/\.\.\/(\?[^"]+)"/g)];
+    assert.ok(hrefs.length > 2);
+    for (const [, href] of hrefs) {
+      const query = new URLSearchParams(href.replaceAll("&amp;", "&"));
+      assert.equal(query.get("view"), "compare");
+      assert.notEqual(query.get("component"), query.get("against"));
+      assert.ok(ids.has(query.get("component")) && ids.has(query.get("against")));
+    }
+  }
+});

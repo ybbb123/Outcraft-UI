@@ -1,6 +1,7 @@
 import previewAssets from "./preview-assets.mjs";
 import { hasExactInspectorArt, posterFor, warmCategoryPosters } from "./poster-frame.mjs";
 import { createSearch, unpackGalleryBrowse } from "./lib/search.mjs";
+import { readCompareLink, resolveCompareLink, compareLinkParams } from "./lib/compare-link.mjs";
 import { previewDock, pinPreview } from "./preview-dock.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -39,6 +40,7 @@ let category = "";
 let pageOffset = 0;
 let useSemanticForResults = false;
 let activeId = "";
+let activeComparison = null;
 let wordfile;
 let modelLoad;
 let timer;
@@ -726,7 +728,7 @@ function card({ row, variants, originalAlternative }, initial = null) {
   publisher.title = publisher.textContent;
   subtitle.append(publisher);
   if (variants.length > 1) {
-    const compare = button("Compare " + variants.length, () => showComponent(row.id, "compare"));
+    const compare = button("Compare " + variants.length, () => showComponent(row.id, "compare", originalAlternative, dock));
     compare.className = "extra";
     compare.setAttribute("aria-label", `Compare ${variants.length} implementations of ${row.title}`);
     subtitle.append(compare);
@@ -782,6 +784,7 @@ function pushState() {
     q: searchInput.value.trim(),
     category,
     component: activeId,
+    ...compareLinkParams(activeId, activeComparison),
     saved: savedOnly ? "1" : "",
   })) {
     if (value) url.searchParams.set(key, value);
@@ -839,7 +842,9 @@ function render(reset = true) {
   }
   const selected = getFilters();
   const query = searchInput.value.trim();
-  const browsingAll = !query && !category && !savedOnly && !Object.values(selected).some(Boolean);
+  const scopedFilters = filters.filter(key => selected[key]);
+  const browsingAll = !query && !category && !savedOnly && !scopedFilters.length;
+  byId("catalogue-intro").hidden = !browsingAll;
   const found = registry.find({
     query,
     category: category === "Featured" ? "" : category,
@@ -929,9 +934,23 @@ function render(reset = true) {
           ? "Use the bookmark on a component to save it here."
           : savedOnly
             ? "Bookmarks without a hosted demo are kept, but not shown in the live gallery."
-            : "Try a shorter query or clear a filter. Items without a hosted demo are not shown.",
+            : scopedFilters.length || category
+              ? "Nothing in this view matches " + [
+                  category,
+                  ...scopedFilters.map(key => byId(key).selectedOptions[0]?.textContent),
+                ].filter(Boolean).join(" · ") + "."
+              : "Try a shorter query. Components without a hosted demo don’t appear here.",
       ),
     );
+    if (query && !savedOnly && !category && !scopedFilters.length) showIndexedFallback(empty, query);
+    if (!savedOnly && (scopedFilters.length || category)) {
+      const reset = button("Clear filters", () => {
+        byId("reset-filters").click();
+        searchInput.focus();
+      });
+      reset.className = "secondary";
+      empty.append(reset);
+    }
     cards.append(empty);
   }
   byId("results-title").textContent = savedOnly
@@ -952,6 +971,7 @@ function render(reset = true) {
     );
   if (query)
     byId("result-count").textContent =
+      (found.correctedQuery ? `Showing results for “${found.correctedQuery}” · ` : "") +
       found.strong +
       " strong match" +
       (found.strong === 1 ? "" : "es") +
@@ -1061,7 +1081,7 @@ async function componentDetails(row) {
   }
   const shard = await detailRequests.get(filename);
   const details = shard[row.id];
-  if (!details?.source?.url || !details.install?.command || details.license?.id !== row.license.id)
+  if (!details?.source?.url || !(details.install?.command || details.install?.starter) || details.license?.id !== row.license.id)
     throw new Error("Missing component details");
   return { ...row, ...details };
 }
@@ -1293,7 +1313,7 @@ function clearInspectorObservers() {
   alternativeDetailsObserver = undefined;
 }
 
-function comparison(primary, alternatives) {
+function comparison(primary, alternatives, initial, onChange, retainedPreview, surface) {
   const view = element("section", "comparison-view");
   view.setAttribute("aria-label", "Side-by-side comparison");
   const toolbar = element("div", "comparison-toolbar");
@@ -1303,14 +1323,17 @@ function comparison(primary, alternatives) {
     const lib = registry.libraries.get(candidate.library)?.name ?? candidate.library;
     select.add(new Option(lib + " · " + candidate.title, candidate.id));
   }
+  select.value = initial.against;
   field.append(select);
   const phone = button("Phone width", () => {
     const pressed = phone.getAttribute("aria-pressed") !== "true";
     phone.setAttribute("aria-pressed", String(pressed));
     view.classList.toggle("is-phone", pressed);
+    onChange({ against: select.value, phone: pressed });
   }, "panels-top-left");
   phone.className = "secondary compare-phone";
-  phone.setAttribute("aria-pressed", "false");
+  phone.setAttribute("aria-pressed", String(initial.phone));
+  view.classList.toggle("is-phone", initial.phone);
   toolbar.append(field, phone);
   const board = element("div", "comparison-board");
   const left = element("div", "comparison-column");
@@ -1318,28 +1341,34 @@ function comparison(primary, alternatives) {
   board.append(left, right);
   view.append(toolbar, board);
 
-  function place(column, candidate) {
+  function place(column, candidate, retained) {
     column.querySelector(".stage")?.unmount();
     const lib = registry.libraries.get(candidate.library)?.name ?? candidate.library;
-    const preview = stage(candidate, true);
+    const preview = retained ?? stage(candidate, true, null, "inspector");
     const license = candidate.license.id === "NOASSERTION" ? "License unverified" : candidate.license.id;
     const heading = element("h3", "comparison-name", lib);
     heading.prepend(element("span", "comparison-side", column === left ? "A" : "B"));
     const label = element("p", "comparison-meta", [candidate.title, candidate.framework, license].filter(Boolean).join(" · "));
     const install = element("div");
-    column.replaceChildren(heading, label, preview, install);
-    renderWhenDetailed(install, candidate, details => {
-      install.append(codeBox(details.install.command, "Copy install command"));
-    });
+    column.replaceChildren(heading, label, install);
+    if (retained) column.moveBefore(retained, install);
+    else column.insertBefore(preview, install);
+    renderWhenDetailed(install, candidate, details => renderInstallHandoff(install, details, candidate));
   }
   const changeVariant = () => {
     const candidate = alternatives.find((row) => row.id === select.value);
-    if (candidate) place(right, candidate);
+    if (!candidate) return;
+    place(right, candidate);
   };
-  select.addEventListener("change", changeVariant);
-  place(left, primary);
+  select.addEventListener("change", () => {
+    changeVariant();
+    onChange({ against: select.value, phone: phone.getAttribute("aria-pressed") === "true" });
+  });
+  surface.append(view); // Both parents must be connected to keep the iframe alive.
+  place(left, primary, retainedPreview);
   changeVariant();
   view.unmount = () => {
+    if (retainedPreview?.parentNode === left) surface.moveBefore(retainedPreview, view);
     for (const preview of view.querySelectorAll(".stage")) preview.unmount();
   };
   return view;
@@ -1367,7 +1396,9 @@ function releaseInspectorContent() {
     panelContent = defaultPanelContent;
     panel.id = "panel";
   } else {
-    for (const view of panelContent.querySelector(".surface")?.children ?? []) view.unmount?.();
+    const surface = panelContent.querySelector(".surface");
+    surface?.querySelector(".comparison-view")?.unmount?.();
+    for (const view of surface?.children ?? []) if (!view.matches(".comparison-view")) view.unmount?.();
     panelContent.replaceChildren();
   }
 }
@@ -1387,12 +1418,13 @@ function openDock(dock) {
   panel.prepend(close);
 }
 
-function showComponent(id, initialView = "preview", originalAlternative = null, dock = null) {
+function showComponent(id, initialView = "preview", originalAlternative = null, dock = null, comparisonLink = null) {
   const row = indexed.get(id) ??
     [...indexed.values()].find((item) => item.aliases?.some((alias) => alias.id === id));
   if (!row) return;
   const live = registry.items.has(row.id);
   activeId = row.id;
+  activeComparison = null;
   dismissStarPrompt();
   if (activeDock) {
     // Internal variant navigation must return the previous live stage to its
@@ -1403,7 +1435,7 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
     if (dock && panel.open) panel.close();
     releaseInspectorContent();
   }
-  if (dock && initialView === "preview" && live && dock.stage.isConnected &&
+  if (dock && (initialView === "preview" || initialView === "compare") && live && dock.stage.isConnected &&
       !dock.stage.classList.contains("failed-preview")) openDock(dock);
   const chrome = activeDock ? element("div", "dock-inspector-header") : panelContent;
   const footer = activeDock ? element("div", "dock-inspector-footer") : panelContent;
@@ -1422,6 +1454,9 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
     chrome.append(element("p", "note", alternativeText(originalAlternative)));
   }
   if (row.description) chrome.append(element("p", "", row.description));
+  const style = live && previewVariant(row);
+  if (row.library === "shadcn" && style?.startsWith?.("new-york"))
+    chrome.append(element("p", "note preview-style-note", "This demo uses New York. Source and installation target Radix Nova."));
   if (!live) {
     chrome.append(element("p", "note",
       "Indexed for source and installation. This implementation isn't hosted in the live gallery."));
@@ -1443,7 +1478,7 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
   const surface = activeDock?.surface ?? element("div", "surface");
   let active, activeView;
   const preview = live ? activeDock?.stage ?? stage(row, true, null, "inspector") : null;
-  function switchTo(control, view) {
+  function switchTo(control, view, state = null) {
     disposeCompareTip?.();
     active?.setAttribute("aria-pressed", false);
     control.setAttribute("aria-pressed", true);
@@ -1452,9 +1487,11 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
       activeView.unmount?.();
       activeView.remove();
     }
-    if (preview) preview.hidden = view !== preview;
+    if (preview) preview.hidden = view !== preview && !view.contains(preview);
     if (view.parentNode !== surface) surface.append(view);
     activeView = view;
+    activeComparison = state;
+    if (panel.open) pushState();
   }
   const show = button(
     "Preview",
@@ -1533,9 +1570,16 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
     tabs.append(demo);
   }
   let compare;
-  if (variants.length) {
+  let lastComparison = resolveCompareLink(comparisonLink, variants);
+  if (lastComparison) {
     compare = button("Compare", () => {
-      if (active !== compare) switchTo(compare, comparison(row, variants));
+      if (active === compare) return;
+      const retained = preview?.isConnected && typeof surface.moveBefore === "function" ? preview : null;
+      const view = comparison(row, variants, lastComparison, state => {
+        lastComparison = activeComparison = state;
+        pushState();
+      }, retained, surface);
+      switchTo(compare, view, lastComparison);
     }, "panels-top-left");
     tabs.append(compare);
   }
@@ -1547,14 +1591,6 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
   if (initialView === "compare" && compare) compare.click();
   else if (live) show.click();
   else code.click();
-  if (live && previewVariant(row)?.startsWith("new-york"))
-    footer.append(
-      element(
-        "p",
-        "note",
-        "Preview uses New York. Code uses the publisher’s Radix Nova files.",
-      ),
-    );
   const detailContent = element("div", "component-details");
   footer.append(detailContent);
   renderWhenDetailed(detailContent, row, details => renderComponentDetails(detailContent, details, variants));
@@ -1564,6 +1600,40 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
   openPanel();
 }
 
+function renderInstallHandoff(target, row, previewRow = row) {
+  const block = element("section", "install-handoff");
+  const heading = element("h3", "", row.install.method === "copy-demo" ? "Use this demo" : "Installation");
+  block.append(heading);
+  if (row.install.method === "copy-demo") {
+    block.append(element("p", "note", "Save this HTML as index.html, download the listed files beside it, and serve the folder over HTTP. No packages needed."));
+    block.append(codeBox(row.install.starter, "Copy starter HTML"));
+    const files = element("div", "panel-actions download-files");
+    for (const file of row.files) {
+      const link = element("a", "text", file);
+      link.href = new URL("demos/originals/" + encodeURIComponent(file), import.meta.url);
+      link.download = file;
+      files.append(link);
+    }
+    block.append(files);
+    append(block, outbound(row.install.setup, "Usage notes", "text", "arrow-up-right"));
+  } else {
+    const style = previewVariant(previewRow);
+    if (row.install.base) {
+      const required = row.install.base === "base" ? "Base Nova" : "Radix Nova";
+      block.append(element("p", "note", "Use a shadcn project configured for " + required + ". The same short command can install a different variant in another project."));
+      if (style?.startsWith("new-york")) {
+        block.append(element("p", "note", "Preview uses New York; these instructions target " + required + "."));
+      }
+    }
+    const recipe = row.install.method === "recipe";
+    block.append(element("p", "note", recipe ? "Step 1: Install the prerequisites. This is not the complete component." : "Publisher instructions · not installation-tested by Outcraft."));
+    block.append(codeBox(row.install.command, recipe ? "Copy prerequisite command" : "Copy install command"));
+    if (recipe) append(block, outbound(row.install.setup, "Step 2: Follow the component recipe", "text", "arrow-up-right"));
+    else if (row.install.base && row.source.manifest) append(block, outbound(row.source.manifest, "View this variant’s manifest", "text", "arrow-up-right"));
+  }
+  target.append(block);
+}
+
 function renderComponentDetails(detailContent, row, variants) {
   const actions = element("div", "panel-actions");
   append(
@@ -1571,32 +1641,8 @@ function renderComponentDetails(detailContent, row, variants) {
     outbound(row.docs, "Documentation", "text", "arrow-up-right"),
     outbound(row.source.url, "Original source", "text", "arrow-up-right"),
   );
-  detailContent.append(
-    actions,
-    element("h3", "", "Installation"),
-    ...(row.install.base
-      ? [
-          element(
-            "p",
-            "",
-            "Run in a shadcn project initialized with " +
-              (row.install.base === "base" ? "Base UI" : "Radix UI") +
-              ".",
-          ),
-        ]
-      : []),
-    codeBox(row.install.command, "Copy install command"),
-  );
-  if (row.install.method === "recipe")
-    append(
-      detailContent,
-      outbound(
-        row.install.setup,
-        "Follow the recipe after installing the primitives",
-        "text",
-        "arrow-up-right",
-      ),
-    );
+  detailContent.append(actions);
+  renderInstallHandoff(detailContent, row);
   const licence = element("p");
   const licenseText =
     row.license.id === "NOASSERTION" ? "License unverified" : row.license.id;
@@ -1811,6 +1857,7 @@ async function start() {
   if (!searchInput.value)
     searchInput.value = query.get("q")?.slice(0, 240) ?? "";
   activeId = query.get("component") ?? "";
+  activeComparison = readCompareLink(query);
   const countByCategory = new Map();
   for (const row of components) {
     if (!countByCategory.has(row.category))
@@ -1888,24 +1935,80 @@ async function start() {
       }, 850);
     }
   }
-  if (activeId) openDeepLink(activeId);
+  if (activeId) openDeepLink(activeId, activeComparison);
   wordfile = data.wordfile;
   loadSearchModel();
 }
 
+let fullCatalogueRequest;
+let indexedSearch;
+async function fullCatalogue() {
+  fullCatalogueRequest ??= getJson("catalogue.json").catch(error => {
+    fullCatalogueRequest = undefined;
+    throw error;
+  });
+  return fullCatalogueRequest;
+}
+
+async function showIndexedFallback(target, query) {
+  try {
+    const full = await fullCatalogue();
+    if (!target.isConnected || searchInput.value.trim() !== query) return;
+    indexedSearch ??= createSearch(full);
+    const found = indexedSearch.find({ query, limit: 6, semantic: false });
+    const candidates = found.hits.filter(({row, tier}) => tier === "match" && !registry.items.has(row.id));
+    if (!candidates.length) return;
+    const section = element("section", "indexed-results");
+    section.append(element("h3", "", "Source links from the full catalogue"),
+      element("p", "", "These match your search but don’t have hosted demos."));
+    const list = element("ul");
+    for (const {row} of candidates) {
+      const label = indexedSearch.libraries.get(row.library)?.name ?? row.library;
+      const item = element("li");
+      const link = element("a", "text", row.title + " · " + label);
+      const url = new URL(".", location.href);
+      url.search = new URLSearchParams({ q: query, component: row.id });
+      link.href = url.href;
+      item.append(link);
+      list.append(item);
+    }
+    section.append(list);
+    target.append(section);
+  } catch {
+    // The live search remains available if the optional full index is offline.
+  }
+}
+
 // Legacy and explicitly shared catalogue links still resolve to Code and
 // installation. Only that path needs to download the full publisher index.
-async function openDeepLink(id) {
+async function openDeepLink(id, comparisonLink) {
+  const show = () => showComponent(id, comparisonLink ? "compare" : "preview", null, null, comparisonLink);
   if (indexed.has(id) || [...indexed.values()].some(row => row.aliases?.some(alias => alias.id === id))) {
-    showComponent(id);
+    show();
     return;
   }
   try {
-    const full = await getJson("catalogue.json");
+    const full = await fullCatalogue();
     if (activeId !== id) return;
     indexed = new Map(full.components.map(row => [row.id, row]));
     indexedLibraries = new Map(full.libraries.map(row => [row.id, row]));
-    showComponent(id);
+    if (indexed.has(id) || [...indexed.values()].some(row => row.aliases?.some(alias => alias.id === id))) {
+      show();
+      return;
+    }
+    activeId = "";
+    activeComparison = null;
+    pushState();
+    const status = element("div", "link-status missing-component");
+    const message = element("p", "", "This component link is no longer available. You can still browse the gallery below.");
+    message.setAttribute("role", "status");
+    const dismiss = button("Dismiss", () => {
+      status.remove();
+      searchInput.focus();
+    });
+    dismiss.className = "secondary";
+    status.append(message, dismiss);
+    byId("catalogue").querySelector(".bar").after(status);
   } catch {
     const status = element("p", "link-status", "This catalogue record couldn’t load. Reload to try again.");
     byId("result-count").after(status);

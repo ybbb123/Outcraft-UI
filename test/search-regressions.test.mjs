@@ -53,3 +53,33 @@ test("editorial browse order is stable across pages and never changes query rank
   assert.equal(registry.find().hits[0].row.id, "example/a");
   assert.deepEqual(registry.find({ query: "card", browseOrder }), registry.find({ query: "card" }));
 });
+
+test("unknown single-word typo falls back to an unambiguous component name", () => {
+  const registry = createSearch(catalogue([
+    row("accordion", "Accordion"), row("switch", "Switch"), row("slider", "Slider"),
+    row("button", "Button"), row("butter", "Butter"),
+  ]));
+  for (const query of ["accordian", "acordion", "accoridon"]) {
+    const result = registry.find({ query });
+    assert.equal(result.correctedQuery, "accordion");
+    assert.deepEqual(result.hits.map(hit => hit.row.family), ["accordion"]);
+    assert.equal(result.strong, 1);
+  }
+  assert.equal(registry.find({ query: "accord" }).correctedQuery, undefined);
+  assert.equal(registry.find({ query: "accordion" }).correctedQuery, undefined);
+  assert.equal(registry.find({ query: "butten" }).total, 0, "ambiguous correction");
+  assert.equal(registry.find({ query: "accordian", library: "other" }).total, 0);
+});
+
+test("compound searches require corroboration instead of matching one word or visual-demo copy", () => {
+  const registry = createSearch(catalogue([
+    row("popover", "ProductsSolutionsPricingInsightsAutomationsReportsDocumentationPopover", "", "popover"),
+    row("card", "Card"), row("radio-card", "Radio Card"),
+    row("file-upload", "File Upload", "files picker drag dropzone"),
+    row("month-picker", "Month picker"),
+  ]));
+  assert.equal(registry.find({ query: "pricing cards" }).total, 0);
+  assert.equal(registry.find({ query: "pricing popover" }).total, 0);
+  assert.deepEqual(registry.find({ query: "file picker with drag and drop" }).hits.map(hit => hit.row.family), ["file-upload"]);
+  assert.equal(registry.find({ query: "radio card" }).hits[0].row.family, "radio-card");
+});

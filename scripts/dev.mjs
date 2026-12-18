@@ -16,7 +16,7 @@ createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url, `http://${host}`);
     if (pathname === "/mcp" || pathname === "/api/mcp") return await mcp(req, res);
-    const path = resolve(root, `.${decodeURIComponent(pathname === "/" ? "/index.html" : pathname)}`);
+    const path = resolve(root, `.${decodeURIComponent(pathname.endsWith("/") ? pathname + "index.html" : pathname)}`);
     if (!path.startsWith(root + sep)) {
       res.writeHead(403).end();
       return;
