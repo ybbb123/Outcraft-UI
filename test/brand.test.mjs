@@ -88,6 +88,6 @@ test("the header crops the approved mark without changing its artwork", async ()
   assert.deepEqual([...new Set(lockup.match(/#[a-f0-9]{6}/gi))], ["#101010"]);
   assert.match(lockup, /Inter Display ExtraBold 800/);
   assert.match((await read("dist/brand/inter-ofl.txt")).toString(), /SIL OPEN FONT LICENSE/);
-  assert.match(html, /aria-label="GitHub repository"[\s\S]{0,230}<svg[^>]*width="20" height="20"[^>]*aria-hidden="true"/);
+  assert.match(html, /aria-label="Star Outcraft UI on GitHub"[\s\S]{0,230}<svg[^>]*width="20" height="20"[^>]*aria-hidden="true"/);
   assert.match((await read("dist/brand/github-octicons-license.txt")).toString(), /MIT License/);
 });
