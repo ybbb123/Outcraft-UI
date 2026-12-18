@@ -1170,27 +1170,27 @@ dialog p {
 }
 
 /* Outcraft community support — no third-party widget or runtime requests. */
-header .github { display: flex; justify-content: center; gap: 7px; width: auto; flex: 0 0 auto; height: 40px; padding: 0 11px; margin-right: -12px; border: 1px solid var(--control-line); font-size: 11px; font-weight: 750; white-space: nowrap; }
+header .github { display: flex; justify-content: center; gap: 7px; width: auto; flex: 0 0 auto; height: 40px; padding: 0 11px; margin-right: -12px; border: 1px solid var(--control-line); font-size: 11px; font-weight: 500; white-space: nowrap; }
 header .github svg { flex: 0 0 18px; width: 18px; height: 18px; }
-.star-inline-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .015em; }
+.star-inline-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: .015em; }
 .star-inline-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .star-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 11px 12px; margin-bottom: 19px; border: 1px solid var(--line); border-radius: 10px; background: var(--neutral-soft); color: var(--muted); font-size: 12px; }
 .star-banner p { flex: 1 1 210px; }
-.star-banner strong { color: var(--text); font-size: 11px; font-weight: 750; }
+.star-banner strong { color: var(--text); font-weight: 750; }
 #star-banner-dismiss { padding: 5px; margin-left: auto; color: var(--muted); }
 #star-banner-dismiss:hover, .star-prompt-close:hover { background: var(--neutral-soft); color: var(--text); }
 .star-sidebar { margin: 18px 4px 6px; padding: 12px 10px; border: 1px solid var(--line); border-radius: 10px; }
-.star-sidebar strong { font-size: 10px; letter-spacing: .035em; }
+.star-sidebar > span { font-size: 12px; }
 .star-sidebar p { font-size: 12px; color: var(--muted); margin: 4px 0 9px; }
 .star-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 9px; }
-.star-copy-note { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.star-copy-note { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; font-weight: 500; color: var(--muted); }
 .star-prompt { position: fixed; right: max(16px, var(--gutter)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 4; width: min(328px, calc(100vw - 32px)); padding: 19px; background: var(--surface); border: 1px solid var(--control-line); border-radius: 14px; box-shadow: 0 12px 40px #10101020; }
 .star-prompt-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--accent); background: var(--accent-soft); margin-bottom: 12px; }
 .star-prompt-mark svg { width: 22px; height: 22px; }
-.star-prompt h2 { font-size: 18px; line-height: 1.25; margin: 0 14px 8px 0; color: var(--text); font-weight: 750; letter-spacing: -.025em; }
+.star-prompt h2 { font-size: 18px; line-height: 1.25; margin: 0 14px 8px 0; color: var(--text); font-weight: 500; letter-spacing: -.025em; }
 .star-prompt p { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 16px; }
 .star-prompt-close { position: absolute; top: 9px; right: 9px; color: var(--muted); }
-.star-prompt-action { display: flex; justify-content: center; gap: 8px; padding: 11px; border-radius: 9px; background: var(--accent); color: white; font-weight: 750; font-size: 12px; }
+.star-prompt-action { display: flex; justify-content: center; gap: 8px; padding: 11px; border-radius: 9px; background: var(--accent); color: white; font-weight: 500; font-size: 12px; }
 .star-prompt-action:hover { background: var(--accent-strong); }
 #star-prompt-later { display: block; margin: 7px auto -4px; color: var(--muted); font-size: 12px; }
 @media (max-width: 940px) { .star-sidebar { display: none; } header .github { margin-right: -7px; } }
