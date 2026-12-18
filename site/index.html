@@ -80,7 +80,6 @@
             <span id="savedCount"></span>
           </button>
         </nav>
-        <div class="star-sidebar"><span>Free. Open source.</span><p>Powered by your stars.</p><a class="star-inline-link" data-star-link href="https://github.com/ybbb123/Outcraft-UI" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Please star us</a></div>
         <h2>Categories</h2>
         <nav id="categories" aria-label="Categories"></nav>
         <h2>Libraries</h2>
@@ -91,7 +90,6 @@
         <button type="button" class="rail-arrow rail-next" aria-label="Scroll categories right" aria-controls="browse-navigation" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       </div>
       <main id="catalogue">
-        <div id="star-banner" class="star-banner"><p>Enjoying Outcraft? A GitHub star would mean <strong>a lot</strong> to us. 🥺</p><a class="star-inline-link" data-star-link href="https://github.com/ybbb123/Outcraft-UI" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Star us on GitHub</a><button type="button" id="star-banner-dismiss" aria-label="Dismiss star request" data-icon="x"></button></div>
         <div class="bar">
           <div>
             <h1 id="results-title">Live components</h1>
@@ -138,12 +136,13 @@
       </main>
     </div>
     <section id="star-prompt" class="star-prompt" aria-labelledby="star-prompt-title" hidden>
+      <div class="star-prompt-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>
+      <div class="star-prompt-body">
+        <h2 id="star-prompt-title">Enjoying Outcraft?</h2>
+        <p>A GitHub star would mean <strong>a lot</strong> to us.</p>
+        <a class="star-prompt-action" data-star-link href="https://github.com/ybbb123/Outcraft-UI" target="_blank" rel="noopener noreferrer">Star us on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+      </div>
       <button type="button" class="star-prompt-close" id="star-prompt-close" aria-label="Dismiss star request" data-icon="x"></button>
-      <div class="star-prompt-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>
-      <h2 id="star-prompt-title">Please, spare us a star? 🥺</h2>
-      <p>Outcraft is completely free and open source. A single star helps more than you think.</p>
-      <a class="star-prompt-action" data-star-link href="https://github.com/ybbb123/Outcraft-UI" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Star us on GitHub</a>
-      <button type="button" id="star-prompt-later">Maybe later</button>
     </section>
     <dialog id="panel" aria-labelledby="panel-title">
       <button class="close" aria-label="Close dialog" data-icon="x"></button>
