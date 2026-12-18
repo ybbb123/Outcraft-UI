@@ -1196,3 +1196,110 @@ header .github svg { flex: 0 0 18px; width: 18px; height: 18px; }
 @media (max-width: 940px) { .star-sidebar { display: none; } header .github { margin-right: -7px; } }
 @media (max-width: 420px) { header .github { padding: 0 6px; gap: 4px; font-size: 10px; } header .github svg { width: 14px; height: 14px; flex-basis: 14px; } .star-banner { gap: 5px 9px; padding: 9px; } .star-banner p { flex-basis: 100%; } }
 @media (prefers-reduced-motion: no-preference) { .star-prompt:not([hidden]) { animation: star-arrive .22s var(--ease) both; } @keyframes star-arrive { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } } }
+
+.collection-name-phone, .results-count-phone { display: none; }
+.browse-rail aside nav button.all .collection-name { margin-left: 0; font: inherit; color: inherit; }
+
+/* A calmer phone layout: pin the three collections, and give categories
+   their own swipe row instead of hiding them behind the collections. */
+@media (max-width: 635px) {
+  :root { --phone-gutter: clamp(16px, 4.8vw, 26px); }
+  header, .shell { padding-inline: var(--phone-gutter); }
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px auto;
+    gap: 12px 10px;
+    padding-block: 12px 14px;
+  }
+  header .brand { min-width: 0; }
+  .brand-wordmark { width: min(100%, 135px); min-width: 0; flex: 0 1 auto; }
+  header .github { margin: 0; padding: 0; width: 44px; height: 44px; }
+  header .github svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  header .github > span { display: none; } /* The next star link still has a visible label. */
+  #mcp-button { min-height: 44px; padding-inline: 10px; white-space: nowrap; }
+  header form { grid-column: 1 / -1; margin: 0; width: 100%; min-height: 46px; }
+
+  .browse-rail aside { display: block; overflow: visible; padding: 14px 0 0; }
+  .collection-name-wide, .results-count-wide { display: none; }
+  .collection-name-phone, .results-count-phone { display: inline; }
+  .browse-rail nav[aria-label="Collections"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 3px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .browse-rail nav[aria-label="Collections"] button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 7px;
+    gap: 6px;
+    margin: 0;
+  }
+  .browse-rail aside #categories {
+    display: flex;
+    align-items: center;
+    margin-inline-end: 48px;
+    padding: 3px 4px;
+    min-height: 50px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 45px;
+    scrollbar-width: none;
+    gap: 5px;
+  }
+  #categories .category {
+    flex: 0 0 auto;
+    min-height: 44px;
+    margin: 0;
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  .rail-arrow:not([hidden]) {
+    top: auto;
+    bottom: 3px;
+    box-shadow: none;
+    border-radius: 9px;
+    border: 1px solid var(--control-line);
+  }
+  .rail-back:not([hidden]) { box-shadow: 6px 0 8px var(--surface); }
+
+  main { padding-block: 16px 24px; }
+  .star-banner {
+    flex-wrap: nowrap;
+    min-height: 48px;
+    gap: 8px;
+    padding: 1px 4px 1px 12px;
+    margin-bottom: 22px;
+  }
+  .star-banner p { display: none; }
+  .star-banner .star-inline-link {
+    min-height: 44px;
+    font-size: 12px;
+    font-weight: 650;
+    text-transform: none;
+  }
+  #star-banner-dismiss { min-width: 44px; min-height: 44px; justify-content: center; }
+
+  .bar { gap: 8px 12px; margin-bottom: 22px; }
+  .bar h1 { line-height: 1.12; text-wrap: balance; }
+  .bar p { font-size: 13px; line-height: 1.55; }
+  .actions { gap: 7px; }
+  #filter { width: 44px; min-height: 44px; }
+  .segment { height: 48px; }
+  .segment button { width: 44px; height: 44px; }
+  #cards { row-gap: 30px; }
+  #cards article:not(.first-look) .info { padding-top: 16px; gap: 5px; }
+  #cards.list article:not(.first-look) .info { padding-top: 0; }
+  #cards .info .sub { margin-top: 5px; }
+  #cards .info .extra { margin-block: 0; min-height: 28px; }
+  #panel[open] { padding: 20px; }
+  #panel[open] .tabs { gap: 6px; margin-block: 16px 12px; }
+  #panel[open] .tabs button { min-height: 44px; padding-inline: 9px; }
+}
+@media (max-width: 374px) {
+  .browse-rail nav[aria-label="Collections"] button.all [data-icon] { display: none; }
+  .bar h1 { font-size: 21px; }
+}

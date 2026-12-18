@@ -117,32 +117,42 @@ const icon = (name) => {
 for (const node of document.querySelectorAll("[data-icon]"))
   node.append(icon(node.dataset.icon));
 const browseRail = byId("browse-navigation");
+const categoryRail = byId("categories");
+const phoneRail = matchMedia("(max-width: 635px)");
+const scrollRail = () => phoneRail.matches ? categoryRail : browseRail;
 const railBack = document.querySelector(".rail-back");
 const railNext = document.querySelector(".rail-next");
 const railMedia = matchMedia("(max-width: 940px)");
 function updateBrowseRail() {
   const active = railMedia.matches;
-  const left = browseRail.scrollLeft;
-  const end = browseRail.scrollWidth - browseRail.clientWidth;
+  const rail = scrollRail();
+  const left = rail.scrollLeft;
+  const end = rail.scrollWidth - rail.clientWidth;
   for (const [arrow, hidden] of [[railBack, !active || left < 2], [railNext, !active || left > end - 2]]) {
+    arrow.setAttribute("aria-controls", rail.id);
     if (hidden && !arrow.hidden && document.activeElement === arrow) {
-      const options = [...browseRail.querySelectorAll("button")];
+      const options = [...rail.querySelectorAll("button")];
       const index = arrow === railBack ? 0 : options.length - 1;
       options[index]?.focus({preventScroll: true});
     }
     arrow.hidden = hidden;
   }
 }
-browseRail.addEventListener("scroll", updateBrowseRail, {passive:true});
+for (const rail of [browseRail, categoryRail])
+  rail.addEventListener("scroll", updateBrowseRail, {passive:true});
 const railLayout = new ResizeObserver(updateBrowseRail);
 railLayout.observe(browseRail);
-railLayout.observe(byId("categories"));
+railLayout.observe(categoryRail);
+phoneRail.addEventListener("change", updateBrowseRail);
 railMedia.addEventListener("change", updateBrowseRail);
 for (const [arrow, dir] of [[railBack, -1], [railNext, 1]]) {
-  arrow.addEventListener("click", () => browseRail.scrollBy({
-    left: dir * Math.max(150, browseRail.clientWidth - 88),
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-  }));
+  arrow.addEventListener("click", () => {
+    const rail = scrollRail();
+    rail.scrollBy({
+      left: dir * Math.max(150, rail.clientWidth - (phoneRail.matches ? 80 : 88)),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  });
 }
 
 
@@ -938,8 +948,12 @@ function render(reset = true) {
   byId("result-count").textContent =
     `${countLabel(found.total, "component family")} · ${countLabel(found.implementations, "implementation")}`;
   if (browsingAll)
-    byId("result-count").textContent =
-      `${countLabel(found.implementations, "live implementation")} across ${countLabel(registry.libraries.size, "library")} · ${indexedCount.toLocaleString("en")} indexed`;
+    byId("result-count").replaceChildren(
+      element("span", "results-count-wide",
+        `${countLabel(found.implementations, "live implementation")} across ${countLabel(registry.libraries.size, "library")} · ${indexedCount.toLocaleString("en")} indexed`),
+      element("span", "results-count-phone",
+        `${countLabel(found.implementations, "live demo")} · ${countLabel(registry.libraries.size, "library")} · ${indexedCount.toLocaleString("en")} indexed`),
+    );
   if (query)
     byId("result-count").textContent =
       found.strong +
@@ -1847,8 +1861,9 @@ async function start() {
       savedOnly = false;
       render();
     });
-    byId("categories").append(button);
+    categoryRail.append(button);
   }
+  updateBrowseRail();
   const updated = new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
     timeZone: "UTC",
