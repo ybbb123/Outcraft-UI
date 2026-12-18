@@ -193,8 +193,8 @@ function starAfterCopy(wrapper) {
   if (!activeId || starLinkClicked || starCopyShown || !wrapper.isConnected) return;
   starCopyShown = true;
   const note = element("div", "star-copy-note");
-  note.append(element("span", "", "SAVED YOU SOME TIME?"));
-  const link = outbound("https://github.com/ybbb123/Outcraft-UI", "PLEASE DROP US A STAR! 🥺", "star-inline-link");
+  note.append(element("span", "", "Saved you some time?"));
+  const link = outbound("https://github.com/ybbb123/Outcraft-UI", "Please drop us a star! 🥺", "star-inline-link");
   link.dataset.starLink = "";
   note.append(link);
   wrapper.after(note);
