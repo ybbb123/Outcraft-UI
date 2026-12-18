@@ -115,6 +115,63 @@ const icon = (name) => {
 };
 for (const node of document.querySelectorAll("[data-icon]"))
   node.append(icon(node.dataset.icon));
+
+ // Star requests are local-only, non-modal and never block the catalogue.
+const starStorage = "outcraft.star-support.v1.";
+function starRead(key) { try { return localStorage.getItem(starStorage + key) === "1"; } catch { return false; } }
+function starWrite(key) { try { localStorage.setItem(starStorage + key, "1"); } catch {} }
+let starPromptSeen = starRead("prompt"), starLinkClicked = starRead("clicked");
+let starCopyShown = false, starPending = false, starPromptTimer;
+const starVisited = new Set();
+const starBanner = byId("star-banner"), starPrompt = byId("star-prompt");
+starBanner.hidden = starRead("banner") || starLinkClicked;
+byId("star-banner-dismiss").addEventListener("click", () => {
+  starBanner.hidden = true;
+  starWrite("banner");
+});
+function dismissStarPrompt() { starPrompt.hidden = true; }
+byId("star-prompt-close").addEventListener("click", dismissStarPrompt);
+byId("star-prompt-later").addEventListener("click", dismissStarPrompt);
+document.addEventListener("click", event => {
+  if (!event.target.closest?.("[data-star-link]")) return;
+  starLinkClicked = true;
+  starPending = false;
+  starWrite("clicked");
+  dismissStarPrompt();
+  starBanner.hidden = true;
+  document.querySelectorAll(".star-copy-note").forEach(node => node.remove());
+});
+function maybeShowStarPrompt() {
+  if (!starPending || starPromptSeen || starLinkClicked || panel.open || document.hidden) return;
+  starPromptSeen = true;
+  starPending = false;
+  starWrite("prompt");
+  starPrompt.hidden = false;
+}
+function queueStarPrompt() {
+  if (starPromptSeen || starLinkClicked) return;
+  starPending = true;
+  clearTimeout(starPromptTimer);
+  starPromptTimer = setTimeout(maybeShowStarPrompt, 400);
+}
+function recordStarVisit(id) {
+  if (starPromptSeen || starLinkClicked) return;
+  starVisited.add(id);
+  if (starVisited.size >= 4) starPending = true;
+}
+function starAfterCopy(wrapper) {
+  if (!activeId || starLinkClicked || starCopyShown || !wrapper.isConnected) return;
+  starCopyShown = true;
+  const note = element("div", "star-copy-note");
+  note.append(element("span", "", "SAVED YOU SOME TIME?"));
+  const link = outbound("https://github.com/ybbb123/Outcraft-UI", "PLEASE DROP US A STAR! 🥺", "star-inline-link");
+  link.dataset.starLink = "";
+  note.append(link);
+  wrapper.after(note);
+  queueStarPrompt();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeShowStarPrompt(); });
+
 let savedOnly = false;
 let saved = new Set();
 try {
@@ -856,6 +913,7 @@ function codeBox(code, label = "Copy command") {
       await navigator.clipboard.writeText(code);
       button.textContent = "Copied";
       setTimeout(() => (button.textContent = label), 1600);
+      starAfterCopy(wrapper);
     } catch {
       const selection = getSelection();
       const range = document.createRange();
@@ -1262,6 +1320,8 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
   if (!row) return;
   const live = registry.items.has(row.id);
   activeId = row.id;
+  recordStarVisit(row.id);
+  dismissStarPrompt();
   if (activeDock) {
     // Internal variant navigation must return the previous live stage to its
     // own card before choosing a different preview.
@@ -1899,6 +1959,7 @@ function wireInspector(dialog) {
       queueMicrotask(() => render(reset));
     }
     scheduleVisiblePreviews();
+    if (starPending) queueStarPrompt();
   });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog && dialog.open) dialog.close();
