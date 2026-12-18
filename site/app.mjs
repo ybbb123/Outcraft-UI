@@ -156,49 +156,55 @@ for (const [arrow, dir] of [[railBack, -1], [railNext, 1]]) {
 }
 
 
- // Star requests are local-only, non-modal and never block the catalogue.
+// One local-only, non-modal invitation after 30 seconds of foreground browsing.
 const starStorage = "outcraft.star-support.v1.";
 function starRead(key) { try { return localStorage.getItem(starStorage + key) === "1"; } catch { return false; } }
 function starWrite(key) { try { localStorage.setItem(starStorage + key, "1"); } catch {} }
-let starPromptSeen = starRead("prompt"), starLinkClicked = starRead("clicked");
-let starCopyShown = false, starPending = false, starPromptTimer;
-const starVisited = new Set();
-const starBanner = byId("star-banner"), starPrompt = byId("star-prompt");
-starBanner.hidden = starRead("banner") || starLinkClicked;
-byId("star-banner-dismiss").addEventListener("click", () => {
-  starBanner.hidden = true;
-  starWrite("banner");
-});
+let starPromptSeen = starRead("prompt") || starRead("banner"), starLinkClicked = starRead("clicked");
+let starCopyShown = false, starPromptTimer, starVisibleSince = null, starDelayRemaining = 30000;
+const starPrompt = byId("star-prompt");
 function dismissStarPrompt() { starPrompt.hidden = true; }
 byId("star-prompt-close").addEventListener("click", dismissStarPrompt);
-byId("star-prompt-later").addEventListener("click", dismissStarPrompt);
+function pauseStarPrompt() {
+  clearTimeout(starPromptTimer);
+  if (starVisibleSince !== null) {
+    starDelayRemaining = Math.max(0, starDelayRemaining - (performance.now() - starVisibleSince));
+    starVisibleSince = null;
+  }
+}
+function scheduleStarPrompt() {
+  pauseStarPrompt();
+  if (starPromptSeen || starLinkClicked || document.hidden) return;
+  const delay = starDelayRemaining > 0 ? starDelayRemaining : 1500;
+  starVisibleSince = performance.now();
+  starPromptTimer = setTimeout(() => {
+    pauseStarPrompt();
+    if (document.hidden || starPromptSeen || starLinkClicked) return;
+    if (starRead("prompt") || starRead("banner") || starRead("clicked")) {
+      starPromptSeen = true;
+      return;
+    }
+    // Do not interrupt a preview, filter selection, or active text entry.
+    if (starDelayRemaining > 0 || panel.open || !byId("filters").hidden ||
+        document.activeElement?.matches("input,textarea,select,[contenteditable='true']")) {
+      scheduleStarPrompt();
+      return;
+    }
+    starPromptSeen = true;
+    starWrite("prompt");
+    starPrompt.hidden = false;
+  }, delay);
+}
+document.addEventListener("visibilitychange", scheduleStarPrompt);
+scheduleStarPrompt();
 document.addEventListener("click", event => {
   if (!event.target.closest?.("[data-star-link]")) return;
   starLinkClicked = true;
-  starPending = false;
   starWrite("clicked");
+  pauseStarPrompt();
   dismissStarPrompt();
-  starBanner.hidden = true;
   document.querySelectorAll(".star-copy-note").forEach(node => node.remove());
 });
-function maybeShowStarPrompt() {
-  if (!starPending || starPromptSeen || starLinkClicked || panel.open || document.hidden) return;
-  starPromptSeen = true;
-  starPending = false;
-  starWrite("prompt");
-  starPrompt.hidden = false;
-}
-function queueStarPrompt() {
-  if (starPromptSeen || starLinkClicked) return;
-  starPending = true;
-  clearTimeout(starPromptTimer);
-  starPromptTimer = setTimeout(maybeShowStarPrompt, 400);
-}
-function recordStarVisit(id) {
-  if (starPromptSeen || starLinkClicked) return;
-  starVisited.add(id);
-  if (starVisited.size >= 4) starPending = true;
-}
 function starAfterCopy(wrapper) {
   if (!activeId || starLinkClicked || starCopyShown || !wrapper.isConnected) return;
   starCopyShown = true;
@@ -208,9 +214,8 @@ function starAfterCopy(wrapper) {
   link.dataset.starLink = "";
   note.append(link);
   wrapper.after(note);
-  queueStarPrompt();
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeShowStarPrompt(); });
+
 
 let savedOnly = false;
 let saved = new Set();
@@ -1397,7 +1402,6 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
   if (!row) return;
   const live = registry.items.has(row.id);
   activeId = row.id;
-  recordStarVisit(row.id);
   dismissStarPrompt();
   if (activeDock) {
     // Internal variant navigation must return the previous live stage to its
@@ -2063,7 +2067,6 @@ function wireInspector(dialog) {
       queueMicrotask(() => render(reset));
     }
     scheduleVisiblePreviews();
-    if (starPending) queueStarPrompt();
   });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog && dialog.open) dialog.close();
