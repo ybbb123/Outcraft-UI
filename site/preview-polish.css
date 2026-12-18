@@ -351,3 +351,27 @@ html:not([data-first-look]) #cards .first-look { display: none; }
 #panel.preview-dock .surface:has(.comparison-view) ~ .dock-inspector-footer { display: none; }
 .bundled-preview > iframe,
 .bundled-preview.ready-preview :is(.preview-still, .poster-still) { transition: none !important; }
+
+/* Bitmap paint is native and independent from the sandbox lifecycle. Clip
+   within the raster's own aspect ratio (never stretch an atlas to a card). */
+.stage .native-poster {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+}
+.stage .native-poster[hidden] { display: none; }
+.native-poster .poster-tile {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--tile-ratio)));
+  aspect-ratio: var(--tile-ratio);
+  overflow: hidden;
+}
+.native-poster img {
+  position: absolute;
+  max-width: none;
+}
+#cards .preview-dock:not([open]) .has-preview-still:not(.failed-preview) .preview-status {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  padding: 0; clip-path: inset(50%); white-space: nowrap;
+}

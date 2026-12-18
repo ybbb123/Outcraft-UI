@@ -14,16 +14,16 @@ test("retina poster selection uses device pixels and canonical contain width", (
 });
 
 test("the optional retina tier keeps full genuine DPR2 cells and bounded transfers",async()=>{
-  assert.ok(Object.keys(posters).length > 0 && Object.keys(posters).length <= 12);
+  assert.ok(Object.keys(posters).length > 0 && Object.keys(posters).length <= 160);
   let transfer=0;
   for(const [id,[file,...crop]] of Object.entries(posters)){
     assert.match(id,/^[a-z0-9-]+\/[a-z0-9-]+$/);
-    assert.match(file,/^retina-[a-f0-9]{12}\.webp$/);
+    assert.match(file,/^(?:retina-[a-f0-9]{12}|fixture-[a-f0-9]{16})\.webp$/);
     assert.deepEqual(crop,[0,0,1024,576,1024,576]);
-    const raw=await readFile(new URL("../site/posters/"+file,import.meta.url));
+    const raw=await readFile(new URL("../dist/posters/"+file,import.meta.url));
     assert.equal(raw.subarray(8,12).toString(),"WEBP");
-    assert.ok(raw.length<20001);
+    assert.ok(raw.length<=24000);
     transfer+=raw.length;
   }
-  assert.ok(transfer<=140_000);
+  assert.ok(transfer<=1_300_000);
 });

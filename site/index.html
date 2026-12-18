@@ -25,16 +25,11 @@
     <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="preload" href="data/gallery-browse.json" as="fetch" crossorigin />
-    <link rel="modulepreload" href="lib/search.mjs" />
-    <link rel="modulepreload" href="lib/taxonomy.mjs" />
-    <link rel="modulepreload" href="icons.mjs" />
-    <link rel="modulepreload" href="examples.mjs" />
-    <link rel="modulepreload" href="demos.mjs" />
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="preview-polish.css" />
     <script>if (!location.search) document.documentElement.dataset.firstLook = "";</script>
-    <script type="module" src="app.mjs"></script>
+    <!-- gallery-app -->
   </head>
   <body>
     <a class="skip" href="#catalogue">Skip to catalogue</a>
@@ -73,7 +68,8 @@
       </button>
     </header>
     <div class="shell">
-      <aside>
+      <div class="browse-rail">
+      <aside id="browse-navigation" aria-label="Browse components">
         <nav aria-label="Collections">
           <button class="all active">
             <span data-icon="grid-2x2"></span>Live components</button
@@ -90,6 +86,9 @@
         <nav id="libraries" aria-label="Libraries"></nav>
         <div id="source-status"></div>
       </aside>
+        <button type="button" class="rail-arrow rail-back" aria-label="Scroll categories left" aria-controls="browse-navigation" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" class="rail-arrow rail-next" aria-label="Scroll categories right" aria-controls="browse-navigation" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
       <main id="catalogue">
         <div class="bar">
           <div>

@@ -1149,3 +1149,22 @@ dialog p {
 /* Every stage reserves its responsive size. The browser can skip expensive
    drawing inside it while it is well outside the scroll viewport. */
 #cards article .stage { content-visibility: auto; }
+
+/* A stationary arrow makes overflowing categories discoverable without
+   stealing touch scrolling from the underlying rail. */
+.browse-rail { display: contents; }
+.rail-arrow { display: none; }
+@media (max-width: 940px) {
+  .browse-rail { position: relative; display: block; }
+  .browse-rail aside { scroll-padding-inline: 44px; padding-inline-end: 45px; }
+  .browse-rail aside > nav { flex: none; }
+  .rail-arrow:not([hidden]) {
+    display: grid; place-items: center; position: absolute; z-index: 1;
+    top: 8px; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 22px; color: var(--outcraft-graphite);
+    background: var(--surface); box-shadow: 0 0 14px 9px var(--surface);
+  }
+  .rail-back { left: 0; }
+  .rail-next { right: 0; }
+  .rail-arrow svg { width: 19px; height: 19px; }
+}

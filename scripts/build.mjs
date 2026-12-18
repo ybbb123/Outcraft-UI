@@ -1,3 +1,7 @@
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
+import { materializePreviewImages } from "./materialize-preview-images.mjs";
+import { buildPreviewAssets } from "./preview-assets.mjs";
 import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -89,6 +93,7 @@ for (const row of components) {
 }
 await mkdir(new URL("data/", dist), { recursive: true });
 await cp(new URL("site/", root), dist, { recursive: true });
+await materializePreviewImages(root, dist);
 await cp(new URL("lib/", root), new URL("lib/", dist), { recursive: true });
 await Promise.all([
   writeFile(new URL("data/catalogue.json", dist), JSON.stringify(catalogue)),
@@ -111,6 +116,19 @@ const { browseIds } = await import(new URL("browse-order.mjs", dist));
 const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));
 const { responsiveArt } = await import(new URL("preview-art.mjs", dist));
 const live = components.filter(hasLocalPreview);
+await buildPreviewAssets(dist, live, example);
+// One compiled catalogue entry. Truly interactive package demos stay separate
+// and load inside their existing sandboxes. Keep this entry at the site root
+// because the modules resolve stable relative asset URLs from import.meta.url.
+const { outputFiles: [galleryApp] } = await build({
+  absWorkingDir: fileURLToPath(dist), entryPoints: ["app.mjs"], bundle: true,
+  write: false, minify: true, format: "esm", target: ["es2022"],
+  external: ["./gallery-scroll.mjs", "./demos/copy-button.mjs",
+    "./demos/pinned/chakra/native-download.mjs", "./demos/pinned/mantine/native-capabilities.mjs"],
+});
+const bundleHash = createHash("sha256").update(galleryApp.contents).digest("hex").slice(0, 12);
+const bundleName = `outcraft-app-${bundleHash}.mjs`;
+await writeFile(new URL(bundleName,dist), galleryApp.contents);
 const coverage = previewCoverage(catalogue, live);
 await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(coverage));
 const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
@@ -183,6 +201,7 @@ const timelineInitialStyle = /@import\b|\burl\s*\(|<\/style/i.test(timelineWithE
 const indexPath = new URL("index.html", dist);
 const entryPage = await readFile(indexPath, "utf8");
 await writeFile(indexPath, entryPage
+  .replace("<!-- gallery-app -->", `<script type="module" src="${bundleName}"></script>`)
   .replace("<!-- entry-gallery -->", opening + "\n" + timelineInitialStyle + entryPreviewBootstrap)
   .replace("<!-- entry-count -->Loading gallery…", `${live.length.toLocaleString("en")} live implementations · loading gallery…`));
 const groups = new Set(components.map(row => `${row.kind}/${row.family}`));
