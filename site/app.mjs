@@ -156,12 +156,12 @@ for (const [arrow, dir] of [[railBack, -1], [railNext, 1]]) {
 }
 
 
-// One local-only, non-modal invitation after 30 seconds of foreground browsing.
+// One local-only, non-modal invitation after 10 seconds of foreground browsing.
 const starStorage = "outcraft.star-support.v1.";
 function starRead(key) { try { return localStorage.getItem(starStorage + key) === "1"; } catch { return false; } }
 function starWrite(key) { try { localStorage.setItem(starStorage + key, "1"); } catch {} }
 let starPromptSeen = starRead("prompt") || starRead("banner"), starLinkClicked = starRead("clicked");
-let starCopyShown = false, starPromptTimer, starVisibleSince = null, starDelayRemaining = 30000;
+let starCopyShown = false, starPromptTimer, starVisibleSince = null, starDelayRemaining = 10000;
 const starPrompt = byId("star-prompt");
 function dismissStarPrompt() { starPrompt.hidden = true; }
 byId("star-prompt-close").addEventListener("click", dismissStarPrompt);
