@@ -1,3 +1,4 @@
+import previewAssets from "./preview-assets.mjs";
 import { hasExactInspectorArt, posterFor, warmCategoryPosters } from "./poster-frame.mjs";
 import { createSearch, unpackGalleryBrowse } from "./lib/search.mjs";
 import { previewDock, pinPreview } from "./preview-dock.mjs";
@@ -115,6 +116,35 @@ const icon = (name) => {
 };
 for (const node of document.querySelectorAll("[data-icon]"))
   node.append(icon(node.dataset.icon));
+const browseRail = byId("browse-navigation");
+const railBack = document.querySelector(".rail-back");
+const railNext = document.querySelector(".rail-next");
+const railMedia = matchMedia("(max-width: 940px)");
+function updateBrowseRail() {
+  const active = railMedia.matches;
+  const left = browseRail.scrollLeft;
+  const end = browseRail.scrollWidth - browseRail.clientWidth;
+  for (const [arrow, hidden] of [[railBack, !active || left < 2], [railNext, !active || left > end - 2]]) {
+    if (hidden && !arrow.hidden && document.activeElement === arrow) {
+      const options = [...browseRail.querySelectorAll("button")];
+      const index = arrow === railBack ? 0 : options.length - 1;
+      options[index]?.focus({preventScroll: true});
+    }
+    arrow.hidden = hidden;
+  }
+}
+browseRail.addEventListener("scroll", updateBrowseRail, {passive:true});
+const railLayout = new ResizeObserver(updateBrowseRail);
+railLayout.observe(browseRail);
+railLayout.observe(byId("categories"));
+railMedia.addEventListener("change", updateBrowseRail);
+for (const [arrow, dir] of [[railBack, -1], [railNext, 1]]) {
+  arrow.addEventListener("click", () => browseRail.scrollBy({
+    left: dir * Math.max(150, browseRail.clientWidth - 88),
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+  }));
+}
+
 
  // Star requests are local-only, non-modal and never block the catalogue.
 const starStorage = "outcraft.star-support.v1.";
@@ -247,12 +277,21 @@ function librarySidebarLogo(lib) {
   mark.style.backgroundPosition = `-${(tile % 5) * 17}px -${Math.floor(tile / 5) * 17}px`;
   return mark;
 }
+const demoRoot = new URL("demos/", import.meta.url).href;
+function seedRuntimeRequests(sample) {
+  const entry = sample.match(/<script type="module"[^>]* src="([^"]+\.mjs)"/)?.[1];
+  if (!entry?.startsWith(demoRoot) || !Array.isArray(previewAssets)) return sample;
+  const files = previewAssets[1][previewAssets[0][entry.slice(demoRoot.length)]];
+  if (!files?.length) return sample;
+  const links = files.map(file => '<link rel="modulepreload" href="' + demoRoot + file + '">').join("");
+  return sample.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + links);
+}
 function frame(row, sample) {
   const view = element("iframe");
   view.title = row.title + " · " + registry.libraries.get(row.library).name;
   view.referrerPolicy = "no-referrer";
   view.setAttribute("sandbox", "allow-scripts");
-  view.srcdoc = sample;
+  view.srcdoc = seedRuntimeRequests(sample);
   if (row.library === "magic-ui") view.className = "magic";
   return view;
 }
@@ -309,7 +348,7 @@ function scheduleVisiblePreviews() {
           if (!preview.requestArt || visibleStages.has(preview)) continue;
           const rect = preview.getBoundingClientRect();
           const distance = scrollDirection > 0 ? rect.top - innerHeight : -rect.bottom;
-          if (distance >= 0 && distance <= 700) art.push({preview, distance});
+          if (distance >= 0 && distance <= 1150) art.push({preview, distance});
         }
         art.sort((a,b) => a.distance - b.distance);
         for (const {preview} of art.slice(0, compact ? 2 : 4)) preview.requestArt();
@@ -495,7 +534,7 @@ function stage(row, detail = false, initial = null, mode = "") {
   const categoryCanvasStill = category && categoryCanvasStills[row.id];
   const thumbnail = !detail && (categoryCanvasStill || thumbnailManifest[row.id]);
   const galleryStill = !detail && (Boolean(categoryCanvasStill) || galleryCanvasStills.includes(row.id));
-  const galleryPoster = !detail && !initial && !galleryStill && posterFor(row.id, area, true, category);
+  const galleryPoster = !detail && !initial && !galleryStill && !responsiveArt[row.id] && posterFor(row.id, area, true, category);
   const exactInspector = mode === "inspector" && !native && hasExactInspectorArt(row.id);
   const fitsPoster = Boolean((galleryPoster || galleryStill || exactInspector) && !native);
   area.classList.add("bundled-preview");
@@ -528,7 +567,16 @@ function stage(row, detail = false, initial = null, mode = "") {
       still.alt = "";
       still.decoding = "async";
       still.loading = detail ? "eager" : "lazy";
-      if (!detail) still.fetchPriority = "low";
+      if (!detail) {
+        still.fetchPriority = "low";
+        area.requestArt = (urgent = false) => {
+          still.loading = "eager";
+          if (urgent) {
+            still.fetchPriority = "high";
+            delete area.requestArt;
+          }
+        };
+      }
       still.addEventListener("load", () => area.classList.add("has-preview-still"), { once: true });
       still.addEventListener("error", () => still.remove(), { once: true });
       const sources = responsiveArt[row.id];
@@ -567,6 +615,7 @@ function stage(row, detail = false, initial = null, mode = "") {
       : area.auto() ? "Preparing live preview…" : "";
   };
   area.syncFallback = syncFallback;
+  area.dockViewport = () => !failed && fitsPoster ? [512, 288] : undefined;
   syncFallback();
   fallback.append(logo(lib), description, launch, state);
   area.append(fallback);
@@ -603,7 +652,7 @@ function stage(row, detail = false, initial = null, mode = "") {
       area.classList.remove("loading-preview");
       area.classList.add("ready-preview");
       state.textContent = "";
-      if (automatic && (scrollDirection || categoryOverview())) scheduleVisiblePreviews();
+      if (automatic && !detail) scheduleVisiblePreviews();
     };
     const fail = () => {
       if (current !== view) return;
@@ -765,6 +814,7 @@ function renderScope(selected, query) {
   }
 }
 
+let visibleResultKey;
 function render(reset = true) {
   if (!registry) return;
   // Early semantic ranking or other background data must not disconnect a
@@ -806,16 +856,22 @@ function render(reset = true) {
   byId("filter").classList.toggle("on", Object.values(selected).some(Boolean));
   if (reset) renderScope(selected, query);
   document.querySelector("kbd").hidden = !!query;
+  const resultKey = JSON.stringify([
+    category, query, selected, savedOnly,
+    found.hits.map(({row, variants, originalAlternative, tier}) =>
+      [row.id, variants, originalAlternative, tier]),
+  ]);
+  const retainCards = reset && resultKey === visibleResultKey;
+  visibleResultKey = reset ? resultKey : undefined;
   const adopted = [];
-  if (reset && browsingAll && !motionPreference.matches) {
+  if (reset && !retainCards && browsingAll && !motionPreference.matches) {
     for (const node of cards.children) {
       if (!node.classList.contains("first-look") ||
-        node.dataset.entry !== found.hits[adopted.length]?.row.id ||
-        !node.querySelector("iframe[data-entry-live]")) break;
+        node.dataset.entry !== found.hits[adopted.length]?.row.id) break;
       adopted.push(node);
     }
   }
-  if (reset) {
+  if (reset && !retainCards) {
     observer.disconnect();
     runway.disconnect();
     visibleStages.clear();
@@ -839,17 +895,24 @@ function render(reset = true) {
     }
   }
   byId("featured").classList.toggle("active", category === "Featured");
-  if (found.hits.length) {
+  if (!retainCards && found.hits.length) {
     const fragment = document.createDocumentFragment();
     for (const [i, hit] of found.hits.entries()) {
       if (query && hit.tier === "suggestion" && pageOffset + i === found.strong)
         fragment.append(element("h2", "divider", "Broader suggestions"));
       if (adopted[i]) card(hit, adopted[i]);
-      else fragment.append(card(hit));
+      else {
+        const node = card(hit);
+        // Queue first-screen artwork while constructing the category. The
+        // browser can start those downloads before IntersectionObserver fires.
+        if (i < (compactPreviewBudget.matches ? 4 : 8) && !cards.classList.contains("list"))
+          node.querySelector(".stage")?.requestArt?.(i < 3);
+        fragment.append(node);
+      }
     }
     cards.append(fragment);
     if (reset) window.dispatchEvent(new Event("ybc-entry-adopted"));
-  } else if (reset) {
+  } else if (reset && !retainCards) {
     const empty = element("div", "empty");
     empty.append(
       element("h3", "", "No matching live previews"),
@@ -1332,7 +1395,7 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
     releaseInspectorContent();
   }
   if (dock && initialView === "preview" && live && dock.stage.isConnected &&
-      dock.stage.classList.contains("ready-preview")) openDock(dock);
+      !dock.stage.classList.contains("failed-preview")) openDock(dock);
   const chrome = activeDock ? element("div", "dock-inspector-header") : panelContent;
   const footer = activeDock ? element("div", "dock-inspector-footer") : panelContent;
   const title = element("h2", "", row.title);
@@ -1389,6 +1452,7 @@ function showComponent(id, initialView = "preview", originalAlternative = null, 
     () => {
       if (!preview || active === show) return;
       switchTo(show, preview);
+      preview.requestArt?.(true);
       if (preview.auto() || preview.dataset.started) preview.mount();
     },
     "panels-top-left",
@@ -1744,6 +1808,8 @@ async function start() {
       countByCategory.set(row.category, new Set());
     countByCategory.get(row.category).add(`${row.kind}/${row.family}`);
   }
+  const categoryLeads = new Map();
+  const leadPlans = [];
   for (const name of registry.categories) {
     if (!countByCategory.has(name)) continue;
     const button = element("button", "category");
@@ -1759,18 +1825,24 @@ async function start() {
       ),
     );
     let warmTimer;
-    const warm = () => {
-      if (category === name || searchInput.value.trim() ||
-          !matchMedia("(min-width: 941px)").matches || navigator.connection?.saveData) return;
-      warmCategoryPosters(registry.find({ category: name, limit: 6 }).hits.map(hit => hit.row));
+    const leads = () => {
+      if (!categoryLeads.has(name))
+        categoryLeads.set(name, registry.find({category:name,limit:4}).hits.map(hit => hit.row));
+      return categoryLeads.get(name);
     };
+    leadPlans.push(leads);
+    const warm = () => {
+      if (category === name || searchInput.value.trim() || navigator.connection?.saveData) return;
+      void warmCategoryPosters(leads());
+    };
+    button.addEventListener("pointerdown", warm, {passive:true});
+    button.addEventListener("focus", warm);
     button.addEventListener("pointerenter", (event) => {
       if (event.pointerType === "mouse") warmTimer = setTimeout(warm, 105);
     });
     button.addEventListener("pointerleave", () => clearTimeout(warmTimer));
     button.addEventListener("click", () => {
       clearTimeout(warmTimer);
-      warm();
       category = category === name ? "" : name;
       savedOnly = false;
       render();
@@ -1789,6 +1861,23 @@ async function start() {
     document.createTextNode(updated),
   );
   render();
+  if (!activeId && !searchInput.value.trim() && !Object.values(getFilters()).some(Boolean)) {
+    const connection = navigator.connection;
+    if (!connection?.saveData && !/^(?:slow-)?2g$/.test(connection?.effectiveType ?? "")) {
+      let offset = 0;
+      // Only the first two posters per category, one small response group at
+      // a time. Never hold up the first interactive paint or a visitor's click.
+      const prewarm = async () => {
+        if (document.hidden || panel.open || rapidScroll || offset >= leadPlans.length) return;
+        await warmCategoryPosters(leadPlans[offset++]().slice(0, 2));
+        setTimeout(prewarm, 150);
+      };
+      setTimeout(() => {
+        if ("requestIdleCallback" in window) requestIdleCallback(prewarm, {timeout: 1000});
+        else prewarm();
+      }, 850);
+    }
+  }
   if (activeId) openDeepLink(activeId);
   wordfile = data.wordfile;
   loadSearchModel();

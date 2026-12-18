@@ -19,9 +19,12 @@ export function previewDock(stage, existing) {
 // breakpoint layout during the handoff. Only the outer fit changes.
 export function pinPreview(dock) {
   const { cell, stage } = dock;
-  const body = stage.querySelector(":scope > iframe.ready, :scope > .native-preview.ready");
-  if (!body || !body.clientWidth || !body.clientHeight) return false;
-  const width = body.clientWidth, height = body.clientHeight;
+  const body = stage.querySelector(":scope > iframe, :scope > .native-preview");
+  // Pin even while its sandbox is booting; do not restart an in-flight demo
+  // just because its visitor clicked before its readiness signal arrived.
+  const [width, height] = body?.clientWidth && body.clientHeight
+    ? [body.clientWidth, body.clientHeight] : stage.dockViewport?.() ?? [];
+  if (!width || !height) return false;
   cell.style.minHeight = stage.offsetHeight + "px";
   stage.style.setProperty("--dock-width", width + "px");
   stage.style.setProperty("--dock-height", height + "px");
