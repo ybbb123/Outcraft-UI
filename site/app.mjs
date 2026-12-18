@@ -118,55 +118,26 @@ for (const node of document.querySelectorAll("[data-icon]"))
   node.append(icon(node.dataset.icon));
 const browseRail = byId("browse-navigation");
 const categoryRail = byId("categories");
-const categoryToggle = byId("category-picker-toggle");
-const phoneRail = matchMedia("(max-width: 635px)");
 const railBack = document.querySelector(".rail-back");
 const railNext = document.querySelector(".rail-next");
 const railMedia = matchMedia("(max-width: 940px)");
-
-function setCategoryPicker(open, restoreFocus = false) {
-  open = Boolean(open && phoneRail.matches);
-  browseRail.toggleAttribute("data-category-picker-open", open);
-  categoryToggle.setAttribute("aria-expanded", String(open));
-  if (!open && restoreFocus && phoneRail.matches) categoryToggle.focus({preventScroll: true});
-}
-const categoryPickerOpen = () => browseRail.hasAttribute("data-category-picker-open");
-categoryToggle.addEventListener("click", () => setCategoryPicker(!categoryPickerOpen()));
-function dismissCategoryPicker({ target }) {
-  if (categoryPickerOpen() && !categoryToggle.contains(target) && !categoryRail.contains(target))
-    setCategoryPicker(false);
-}
-document.addEventListener("pointerdown", dismissCategoryPicker);
-document.addEventListener("focusin", dismissCategoryPicker);
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && categoryPickerOpen()) {
-    event.preventDefault();
-    setCategoryPicker(false, true);
-  }
-});
-
 function updateBrowseRail() {
-  const active = railMedia.matches && !phoneRail.matches;
+  const active = railMedia.matches;
   const left = browseRail.scrollLeft;
   const end = browseRail.scrollWidth - browseRail.clientWidth;
   for (const [arrow, hidden] of [[railBack, !active || left < 2], [railNext, !active || left > end - 2]]) {
     if (hidden && !arrow.hidden && document.activeElement === arrow) {
-      const options = [...browseRail.querySelectorAll("nav button")];
+      const options = [...browseRail.querySelectorAll("nav button")].filter(button => button.getClientRects().length);
       const index = arrow === railBack ? 0 : options.length - 1;
-      if (phoneRail.matches) categoryToggle.focus({preventScroll: true});
-      else options[index]?.focus({preventScroll: true});
+      options[index]?.focus({ preventScroll: true });
     }
     arrow.hidden = hidden;
   }
 }
-browseRail.addEventListener("scroll", updateBrowseRail, {passive:true});
+browseRail.addEventListener("scroll", updateBrowseRail, { passive: true });
 const railLayout = new ResizeObserver(updateBrowseRail);
 railLayout.observe(browseRail);
 railLayout.observe(categoryRail);
-phoneRail.addEventListener("change", () => {
-  setCategoryPicker(false);
-  updateBrowseRail();
-});
 railMedia.addEventListener("change", updateBrowseRail);
 for (const [arrow, dir] of [[railBack, -1], [railNext, 1]]) {
   arrow.addEventListener("click", () => browseRail.scrollBy({
@@ -1883,7 +1854,6 @@ async function start() {
       clearTimeout(warmTimer);
       category = category === name ? "" : name;
       savedOnly = false;
-      setCategoryPicker(false, categoryPickerOpen());
       render();
     });
     categoryRail.append(button);

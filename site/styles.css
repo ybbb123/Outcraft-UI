@@ -1194,9 +1194,7 @@ header .github svg { flex: 0 0 18px; width: 18px; height: 18px; }
 .collection-name-phone, .results-count-phone { display: none; }
 .browse-rail aside nav button.all .collection-name { margin-left: 0; font: inherit; color: inherit; }
 
-#category-picker-toggle { display: none; }
-
-/* An uncluttered phone header with one row for catalogue navigation. */
+/* Keep the phone header spacious and the catalogue navigation on one swipe row. */
 @media (max-width: 635px) {
   :root { --phone-gutter: clamp(16px, 4.8vw, 26px); }
   header, .shell { padding-inline: var(--phone-gutter); }
@@ -1215,79 +1213,26 @@ header .github svg { flex: 0 0 18px; width: 18px; height: 18px; }
   header form { grid-column: 1 / -1; margin: 0; width: 100%; min-height: 46px; }
 
   .browse-rail aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 10px;
-    overflow: visible;
-    padding: 14px 0 0;
+    gap: 5px;
+    padding-block: 12px 4px;
+    padding-inline-end: 46px;
+    scroll-padding-inline: 44px;
+    overscroll-behavior-inline: contain;
   }
   .collection-name-wide, .results-count-wide { display: none; }
   .collection-name-phone, .results-count-phone { display: inline; }
-  .browse-rail nav[aria-label="Collections"] {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    gap: 2px;
-  }
-  .browse-rail nav[aria-label="Collections"] button {
-    flex: 1 1 auto;
+  .browse-rail aside > nav { gap: 4px; }
+  .browse-rail aside nav button {
+    flex: 0 0 auto;
     min-height: 44px;
-    justify-content: center;
-    padding-inline: 7px;
-    font-size: 13px;
-    margin: 0;
-  }
-  .browse-rail nav[aria-label="Collections"] [data-icon],
-  .browse-rail nav[aria-label="Collections"] #savedCount { display: none; }
-  #category-picker-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-height: 44px;
-    margin: 0;
-    padding-inline: 9px;
-    border: 1px solid var(--control-line);
-    border-radius: 9px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  #category-picker-toggle .icon svg { width: 15px; height: 15px; }
-  #category-picker-toggle[aria-expanded="true"],
-  #browse-navigation:has(#categories [aria-pressed="true"]) #category-picker-toggle {
-    background: var(--accent-soft);
-    border-color: #CDD8FF;
-    color: var(--accent);
-  }
-  #category-picker-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
-  .browse-rail aside #categories {
-    display: none;
-    position: absolute;
-    z-index: 3;
-    top: calc(100% + 7px);
-    inset-inline: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 7px;
-    gap: 3px;
-    max-height: min(55dvh, 330px);
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--control-line);
-    border-radius: 12px;
-    background: var(--surface);
-    box-shadow: 0 10px 30px #10101016, 0 2px 5px #1010100A;
-  }
-  .browse-rail aside[data-category-picker-open] #categories { display: grid; }
-  #categories .category {
-    min-height: 44px;
-    width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding-inline: 9px;
-    white-space: normal;
+    margin-block: 0;
+    padding-inline: 10px;
     gap: 7px;
   }
+  .browse-rail aside nav[aria-label="Collections"] button.all [data-icon] {
+    display: inline-flex;
+  }
+  .rail-arrow:not([hidden]) { top: 12px; }
 
   main { padding-block: 16px 24px; }
   .bar { gap: 8px 12px; margin-bottom: 22px; }
@@ -1307,7 +1252,5 @@ header .github svg { flex: 0 0 18px; width: 18px; height: 18px; }
   #panel[open] .tabs button { min-height: 44px; padding-inline: 9px; }
 }
 @media (max-width: 374px) {
-  .browse-rail aside { column-gap: 6px; }
-  .browse-rail nav[aria-label="Collections"] button { padding-inline: 5px; }
   .bar h1 { font-size: 21px; }
 }
