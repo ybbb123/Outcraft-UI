@@ -28,6 +28,9 @@
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="preview-polish.css" />
+    <link rel="stylesheet" href="outcraft-glass.css" />
+    <script>const glassMode = new URLSearchParams(location.search).get("glass"); if (glassMode !== "off") document.documentElement.dataset.outcraftGlass = glassMode === "clear" ? "clear" : "regular";</script>
+    <script type="module" src="outcraft-glass.mjs"></script>
     <script>if (!location.search) document.documentElement.dataset.firstLook = "";</script>
     <!-- gallery-app -->
   </head>
