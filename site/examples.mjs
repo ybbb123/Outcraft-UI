@@ -1,3 +1,4 @@
+import muiInit from "./mui-init-generated.mjs";
 import shadcnVueDemos, { preloads as vuePreloads } from "./shadcn-vue-demos.mjs";
 import motionPrimitiveDemos from "./motion-primitive-demos.mjs";
 import {isNativePreview} from "./native-preview.mjs";
@@ -96,6 +97,10 @@ export function previewVariant(row) {
 }
 export function hasLocalPreview(row) { return isNativePreview(row) || Boolean(example(row)); }
 export function example(row) {
+  if (row.id === "material-ui/init-color-scheme-script") {
+    const script=muiInit.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+    return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><main data-script="'+script+'"><strong>Theme before first paint</strong><p>Saved preference · simulated in this sandbox</p><div aria-label="Saved theme"><button type="button" data-mode="light">Light</button> <button type="button" data-mode="dark">Dark</button></div><iframe title="MUI startup theme result" sandbox="allow-scripts"></iframe></main><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;font:14px system-ui;background:#fff;color:#141621}main{width:min(84vw,330px)}p{margin:4px 0 9px;color:#56576a;font-size:12px}button{font:inherit;padding:5px 11px;border:1px solid #b6b9ca;border-radius:8px;background:#fff;color:#141621}button[aria-pressed=true]{background:#2346c4;color:white}button:focus-visible{outline:2px solid #315bff;outline-offset:2px}iframe{display:block;box-sizing:border-box;width:100%;height:69px;border:1px solid #b6b9ca;border-radius:10px;margin-top:8px}</style><script type="module" src="'+base+'mui-init-fixture.mjs"></script>';
+  }
   const shadcnVue = shadcnVueDemos[row.id];
   if (shadcnVue) {
     const assets = base + "shadcn-vue/";

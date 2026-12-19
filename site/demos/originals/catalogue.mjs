@@ -1,5 +1,6 @@
 // Original Outcraft implementations. Family tags describe behaviors, not ports.
 export const originals = Object.freeze({
+  "specimen-shelf": ["Specimen Shelf", "Swipe, use arrow keys, or tap to inspect illustrated objects in a 3D specimen carousel.", "spatial-carousel", "Motion"],
   "magnetic-ink": ["Magnetic Ink", "Pull a procedural liquid-metal surface with the pointer, touch or arrow keys.", "interactive-background", "Motion"],
   "gradient-tide": ["Gradient Tide", "A slow-moving watercolor mesh, with warm and cool color modes.", "background"],
   "cursor-lantern": ["Cursor Lantern", "A soft light travels under the pointer or keyboard focus.", "spotlight"],

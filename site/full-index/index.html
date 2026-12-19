@@ -15,11 +15,11 @@
 <main class="shell">
   <p class="eyebrow">CATALOGUE / ALL SOURCES</p>
   <h1>Full component index</h1>
-  <p class="summary">Discover every indexed implementation. Live demos run in Outcraft; publisher-only entries link to the original documentation or source.</p>
+  <p class="summary">Try hosted demos and clearly labeled Outcraft alternatives. Publisher references stay available even when we can’t run that publisher’s version.</p>
   <div class="controls" aria-label="Filter the component index">
     <label>Search <input id="search" type="search" placeholder="Try ferrofluid or floating window" autocomplete="off"></label>
     <label>Library <select id="library"><option value="">All libraries</option></select></label>
-    <label>Availability <select id="availability"><option value="">Any availability</option><option value="live">Live demo</option><option value="source">Publisher only</option></select></label>
+    <label>Availability <select id="availability"><option value="">Any availability</option><option value="playable">Any playable demo</option><option value="live">Hosted demo</option><option value="alternative">Outcraft alternative</option><option value="source">No hosted demo</option></select></label>
   </div>
   <p id="count" role="status" aria-live="polite">Loading the index…</p>
   <ul id="results" aria-label="Components"></ul>

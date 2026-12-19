@@ -28,12 +28,17 @@ export function previewCoverage(catalogue, liveRows) {
     }
   }
   for (const row of byLibrary.values()) row.missing.sort();
+  const originalAlternatives = liveRows.filter(row=>row.authorship==="first-party-original")
+    .flatMap(row=>(row.alternativesFor??[]).filter(id=>!liveIds.has(id)).map(id=>({indexedId:id,originalId:row.id})));
+  const alternativeCoverage = new Set(originalAlternatives.map(row=>row.indexedId)).size;
   return {
+    playableListings: liveIds.size + alternativeCoverage,
+    playableViaAlternative: alternativeCoverage,
+    noHostedOrAlternative: catalogue.components.length - liveIds.size - alternativeCoverage,
     indexed: catalogue.components.length,
     originalsHosted: liveRows.filter(row=>row.authorship==="first-party-original").length,
     upstreamHosted: liveRows.filter(row=>row.authorship!=="first-party-original").length,
-    originalAlternatives: liveRows.filter(row=>row.authorship==="first-party-original")
-      .flatMap(row=>(row.alternativesFor??[]).filter(id=>!liveIds.has(id)).map(id=>({indexedId:id,originalId:row.id}))),
+    originalAlternatives,
     hosted: liveIds.size,
     unhosted: catalogue.components.length - liveIds.size,
     missingByReason: Object.fromEntries(Object.entries(outstanding).map(([reason, ids]) => [reason, ids.sort()])),

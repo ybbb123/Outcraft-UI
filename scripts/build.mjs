@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { materializePreviewImages } from "./materialize-preview-images.mjs";
@@ -112,6 +113,13 @@ await import("./nova-page-demos.mjs");
 await import("./radix-demos.mjs");
 await import("./base-ui-demos.mjs");
 await import("./motion-primitive-demos.mjs");
+// Run MUI's actual pinned SSR component at build time. No network or request data.
+const loadMUI = createRequire(import.meta.url);
+const { createElement } = loadMUI("react");
+const { renderToStaticMarkup } = loadMUI("react-dom/server");
+const InitColorSchemeScript = loadMUI("@mui/material/InitColorSchemeScript").default;
+const muiInit = renderToStaticMarkup(createElement(InitColorSchemeScript,{defaultMode:"light"}));
+await writeFile(new URL("mui-init-generated.mjs", dist), "export default "+JSON.stringify(muiInit)+";\n");
 const { example, hasLocalPreview } = await import(new URL("examples.mjs", dist));
 const { browseIds } = await import(new URL("browse-order.mjs", dist));
 const { default: stills } = await import(new URL("thumbnail-manifest.mjs", dist));
@@ -135,6 +143,12 @@ await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(cove
 const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
 // Separate, opt-in discovery: never fetch these publisher records during gallery startup.
 const hostedIds = new Set(live.map(row => row.id));
+const originalsById = new Map(live.filter(row=>row.authorship==="first-party-original").map(row=>[row.id,row.title]));
+const alternativeByIndexedId = new Map();
+for(const {indexedId,originalId} of coverage.originalAlternatives){
+  if(!originalsById.has(originalId) || hostedIds.has(indexedId)) throw Error("Invalid playable alternative: "+indexedId);
+  if(!alternativeByIndexedId.has(indexedId)) alternativeByIndexedId.set(indexedId,[originalId,originalsById.get(originalId)]);
+}
 const safePublisherUrl = (...urls) => {
   for (const value of urls) {
     try { const url = new URL(value); if (url.protocol === "https:" && !url.username && !url.password) return url.href; }
@@ -147,6 +161,7 @@ await writeFile(new URL("data/full-index.json", dist), JSON.stringify({
   rows: [...components].sort((a,b)=>a.title.localeCompare(b.title,"en") || a.id.localeCompare(b.id,"en")).map(row => [
     row.id,row.title,row.description ?? "",libNames.get(row.library),hostedIds.has(row.id),
     hostedIds.has(row.id) ? null : safePublisherUrl(row.preview?.url, row.docs, row.source?.url),
+    alternativeByIndexedId.get(row.id) ?? null,
   ]),
 }));
 await buildComparisonGuides(dist, live, libNames);
