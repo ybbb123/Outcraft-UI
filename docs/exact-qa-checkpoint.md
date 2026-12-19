@@ -1,0 +1,13 @@
+# Exact-demo queue
+
+User goal: rebuild the pinned 524 IDs with desktop/mobile reference and reconstruction both rendered side by side, exercise equivalent controls and states, fix differences and retest. Count only working component demos after review; a single preset does not close an ID. Confirm changes in preview; do not merge or mark incomplete work as finished. No Codex/Work, Deep Research, production deployment, or inter-batch messages.
+
+| Entry | Current status | Next check |
+| --- | --- | --- |
+| react-bits/elastic-slider | Basic Line preset verified. Player layout and playback controls implemented, not counted. | Current candidate uses original art and audio; exact publisher media unverified and not cleared. Review all other observable variants before counting the ID. |
+| react-bits/scrambled-text | Official desktop reference hovered and clicked; no parity claim yet. | Compare 664×395 default passage and equivalent mobile view. Mouse movement affects local glyphs within reference radius; click propagates a wave through multiple lines. Verify complete recovery, baseline geometry, intro, input and reduced motion. |
+| aceternity/3d-pin | Official desktop idle/hover observed; no parity claim yet. | Verify hit target and idle/hover/release, layered depth and ripple timing against both viewports. |
+| 16 Animate UI baseline IDs | Official locations and behaviors catalogued. | Rebuild independently; repo upstream LICENSE is MIT + Commons Clause, do not vendor on assumption. Backgrounds at /docs/backgrounds/ and React primitives at /docs/primitives/animate-ui/. Distinct routers must actually work for each router-specific ID. |
+| Mantine guide and shadcn Base Preview03 placeholder | No playable upstream component identified. | Leave unverified unless an actual component fixture is located. |
+
+For every completed ID record: original URL and revision/date, preview URL and revision, desktop and mobile crop dimensions, screenshots captured in matching states, input steps and outcomes, documented asset substitutions and limitations. Do not mark reviewed if only colors or measurements match or if equivalent interactions haven't been exercised.
