@@ -27,18 +27,24 @@ test("reviewed Magic UI expansion has licensed provenance, unmodified copy sourc
   }
 });
 
-test("live-data tweet entries stay searchable but aren't represented as offline previews", async () => {
-  const coverage = JSON.parse(await readFile(new URL("../dist/data/preview-coverage.json", import.meta.url), "utf8"));
-  const magic = coverage.libraries.find(row => row.id === "magic-ui");
-  const tweets = ["magic-ui/client-tweet-card", "magic-ui/tweet-card"];
-  assert.ok(magic.hosted >= 76);
-  for (const id of tweets) {
-    assert.ok(magic.missing.includes(id), id);
-    assert.ok(coverage.missingByReason.externalDataRequired.includes(id), id);
+test("only Client Tweet Card uses a labeled offline fixture; server Tweet Card remains source-only", async () => {
+  const out=new URL("../dist/",import.meta.url);
+  const data=JSON.parse(await readFile(new URL("data/catalogue.json",out),"utf8"));
+  const coverage=JSON.parse(await readFile(new URL("data/preview-coverage.json",out),"utf8"));
+  const magic=coverage.libraries.find(row=>row.id==="magic-ui");
+  const client="magic-ui/client-tweet-card", server="magic-ui/tweet-card";
+  assert.ok(!magic.missing.includes(client));
+  assert.ok(magic.missing.includes(server));
+  assert.ok(coverage.missingByReason.externalDataRequired.includes(server));
+  assert.match(example(data.components.find(row=>row.id===client)),/client-tweet-card\.mjs/);
+  assert.equal(example(data.components.find(row=>row.id===server)),null);
+  const fixture=await readFile(new URL("../data/local-demos/magic-tweets/client-fixture.tsx",import.meta.url),"utf8");
+  assert.match(fixture,/Fictional fixture/);
+  assert.match(fixture,/data:application\/json/);
+  assert.doesNotMatch(fixture.replaceAll("http://www.w3.org/2000/svg",""),/https?:\/\//);
+  for (const [file,marker] of [["svg-dotted-map",/^MIT License/],["canvas-confetti",/^ISC License/],["react-tweet",/Permission is hereby granted/]]) {
+    assert.match(await readFile(new URL("demos/magic-license-notices/"+file+".txt",out),"utf8"),marker);
   }
-  const notices = new URL("../dist/demos/magic-license-notices/", import.meta.url);
-  assert.match(await readFile(new URL("svg-dotted-map.txt", notices), "utf8"), /^MIT License/);
-  assert.match(await readFile(new URL("canvas-confetti.txt", notices), "utf8"), /^ISC License/);
 });
 
 test("Magic Globe serves pinned publisher source and the labeled local photo fallback", async () => {
