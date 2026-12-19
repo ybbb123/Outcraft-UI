@@ -185,7 +185,11 @@ export function example(row) {
       ? '<style>#root > div{height:100dvh;padding:clamp(18px,8vw,40px)}#root > div > div{gap:8px;max-height:min(76dvh,202px)}</style>'
       : row.id === "magic-ui/animated-list"
         ? '<style>#root > div{height:min(100dvh,500px);max-width:440px;padding:20px 12px}</style>'
-        : "") +
+        : row.id === "magic-ui/globe" || row.id === "magic-ui/dither"
+          // The gallery already swaps from captured artwork after the draw signal.
+          // A second fade inside the iframe briefly exposes an unlit background.
+          ? '<style>#root canvas{transition:none}</style>'
+          : "") +
     '<div id="root"></div><script type="module" src="' +
     base +
     row.name +
