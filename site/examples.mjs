@@ -44,7 +44,7 @@ export const featured = [
   "ybc-originals/depth-deck",
   "magic-ui/dither",
   "ybc-originals/field-lens",
-  "cult-ui/dynamic-island",
+  "mantine/sankey-chart",
   "magic-ui/animated-beam",
 ];
 export const featuredOrder = new Map(featured.map((id, index) => [id, index]));
