@@ -11,3 +11,7 @@ User goal: rebuild the pinned 524 IDs with desktop/mobile reference and reconstr
 | Mantine guide and shadcn Base Preview03 placeholder | No playable upstream component identified. | Leave unverified unless an actual component fixture is located. |
 
 For every completed ID record: original URL and revision/date, preview URL and revision, desktop and mobile crop dimensions, screenshots captured in matching states, input steps and outcomes, documented asset substitutions and limitations. Do not mark reviewed if only colors or measurements match or if equivalent interactions haven't been exercised.
+
+### 3D Pin candidate, browser tested but not catalogued
+
+`site/demos/originals/reference-3d-pin.mjs` is independent. Official desktop idle is 350×350px; hover about 306×215px. Chromium candidate checked 350×350px and 307×215px, hover-out, keyboard focus, reduced motion, and the observed link target without navigating away. Candidate also measured at 375×360 and 270×190. Official mobile side-by-side, animation timeline comparison, full touch behavior and browser coverage are still open, so count remains unchanged.
