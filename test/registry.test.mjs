@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createSearch } from "../lib/search.mjs";
+import { createSearch, unpackGalleryBrowse } from "../lib/search.mjs";
 import { createLoader, currentInstallationPlan, getComponent, installationPlan } from "../lib/registry.mjs";
 import { mcpHandler } from "../lib/mcp.mjs";
 import { https } from "../scripts/upstream.mjs";
@@ -153,6 +153,16 @@ test("match tiers remain ordered across pages",()=>{
  assert.equal(registry.find({...params,offset:page.strong-1}).hits[0].tier,"match")
  assert.equal(registry.find({...params,offset:page.strong}).hits[0].tier,"suggestion")
 })
+
+test("Featured keeps a deliberate sequence of unique, hosted demos", async () => {
+ const { featured, featuredOrder, hasLocalPreview } = await import("../dist/examples.mjs");
+ const browse = unpackGalleryBrowse(JSON.parse(await readFile(new URL("../dist/data/gallery-browse.json", import.meta.url), "utf8")));
+ const gallery = createSearch(browse);
+ assert.equal(new Set(featured).size, featured.length);
+ const result = gallery.find({ saved: new Set(featured), browseOrder: featuredOrder });
+ assert.deepEqual(result.hits.map(({ row }) => row.id), featured);
+ assert.ok(result.hits.every(({ row }) => hasLocalPreview(row)));
+});
 
 test("publisher previews only attach to their own implementations", async()=>{
  const {example,featured}=await import("../dist/examples.mjs")

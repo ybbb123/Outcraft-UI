@@ -12,7 +12,8 @@ import pinnedDemos from "./pinned-demos.mjs";
 import { daisyExtras } from "./daisy-extras.mjs";
 import demos, { html, radix } from "./demos.mjs";
 import { localizePreview } from "./preview-fixtures.mjs";
-export const featured = [
+// Preserve the existing default gallery/category order independently of Featured.
+export const cataloguePriority = [
   "magic-ui/animated-beam",
   "magic-ui/retro-grid",
   "magic-ui/animated-circular-progress-bar",
@@ -37,6 +38,16 @@ export const featured = [
   "aceternity/3d-card",
   "motion-primitives/animated-group",
 ];
+// Each choice must be a bundled demo worth opening, not a generic UI control.
+export const featured = [
+  "magic-ui/globe",
+  "ybc-originals/depth-deck",
+  "magic-ui/dither",
+  "ybc-originals/field-lens",
+  "cult-ui/dynamic-island",
+  "magic-ui/animated-beam",
+];
+export const featuredOrder = new Map(featured.map((id, index) => [id, index]));
 const reportHtmlReady = `<script>
 window.addEventListener("load", async () => {
   const styles = [...document.querySelectorAll('link[rel="stylesheet"]')];

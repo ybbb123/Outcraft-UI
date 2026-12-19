@@ -108,7 +108,7 @@ function append(parent, ...nodes) {
 }
 
 import { icons } from "./icons.mjs";
-import { example, featured, previewVariant } from "./examples.mjs";
+import { cataloguePriority, example, featured, featuredOrder, previewVariant } from "./examples.mjs";
 import { createNativePreview, isNativePreview } from "./native-preview.mjs";
 import thumbnailManifest, { galleryCanvasStills } from "./thumbnail-manifest.mjs";
 const icon = (name) => {
@@ -529,6 +529,9 @@ const posterCanvas = new ResizeObserver(entries => {
 const categoryCanvasStills = Object.freeze({
   "magic-ui/retro-grid": "retro-grid-canvas.webp",
   "shoelace/color-picker": "color-picker-canvas.webp",
+  "magic-ui/globe": "magic-ui--globe-featured-canvas.webp",
+  "magic-ui/dither": "magic-ui--dither-featured-canvas.webp",
+  "ybc-originals/field-lens": "ybc-originals--field-lens-featured-canvas.webp",
 });
 
 function stage(row, detail = false, initial = null, mode = "") {
@@ -855,7 +858,7 @@ function render(reset = true) {
     saved:
       category === "Featured" ? new Set(featured) : savedOnly ? saved : null,
     group: !savedOnly,
-    browseOrder: browsingAll ? browseOrder : undefined,
+    browseOrder: category === "Featured" ? featuredOrder : browsingAll ? browseOrder : undefined,
   });
   byId("savedCount").textContent = localSavedCount();
   byId("saved").classList.toggle("active", savedOnly);
@@ -1794,7 +1797,7 @@ async function start() {
   const order = new Map(
     [
       ...new Set([
-        ...featured,
+        ...cataloguePriority,
         ...data.components.map((row) => row.id),
       ]),
     ].map((id, index) => [id, index]),
