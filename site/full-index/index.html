@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Search the complete Outcraft UI index, with live demos clearly distinguished from publisher-only references.">
+<title>Full component index · Outcraft UI</title>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../font.css">
+<link rel="stylesheet" href="./index.css">
+<script type="module" src="./index.mjs"></script>
+</head>
+<body>
+<header><div class="shell top"><a class="brand" href="../" aria-label="Outcraft UI home"><img alt="outcraft ui" src="../brand/logo-header-lockup.svg"></a><a href="../?category=Featured" class="back">Featured demos <span aria-hidden="true">↗</span></a></div></header>
+<main class="shell">
+  <p class="eyebrow">CATALOGUE / ALL SOURCES</p>
+  <h1>Full component index</h1>
+  <p class="summary">Discover every indexed implementation. Live demos run in Outcraft; publisher-only entries link to the original documentation or source.</p>
+  <div class="controls" aria-label="Filter the component index">
+    <label>Search <input id="search" type="search" placeholder="Try ferrofluid or floating window" autocomplete="off"></label>
+    <label>Library <select id="library"><option value="">All libraries</option></select></label>
+    <label>Availability <select id="availability"><option value="">Any availability</option><option value="live">Live demo</option><option value="source">Publisher only</option></select></label>
+  </div>
+  <p id="count" role="status" aria-live="polite">Loading the index…</p>
+  <ul id="results" aria-label="Components"></ul>
+  <nav id="pages" aria-label="Results pages" hidden><button id="previous" type="button">Previous</button><span id="page"></span><button id="next" type="button">Next</button></nav>
+  <noscript>JavaScript is required to search the full index. <a href="../data/catalogue.json">Download the raw index</a>.</noscript>
+</main>
+</body>
+</html>

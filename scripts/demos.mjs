@@ -28,7 +28,13 @@ if (!/^[a-f0-9]{40}$/.test(expansion.revision) || expansion.license !== "LICENSE
 const globe = JSON.parse(await readFile("data/local-demos/magic-globe-registry.json", "utf8"));
 const globeFixture = await readFile("data/local-demos/magic-globe-fixture.tsx", "utf8");
 const globePair = [globe, { files: [{ content: globeFixture }] }];
-for (const [name, pair] of Object.entries({ ...expansion.entries, globe: globePair })) {
+const tweetDir = "data/local-demos/magic-tweets/";
+const clientTweet = {
+  name: "client-tweet-card",
+  files: [{path: "registry/magicui/client-tweet-card.tsx", content: await readFile(tweetDir + "client-tweet-card.tsx", "utf8"), type: "registry:ui"}],
+};
+const clientTweetFixture = await readFile(tweetDir + "client-fixture.tsx", "utf8");
+for (const [name, pair] of Object.entries({ ...expansion.entries, globe: globePair, "client-tweet-card": [clientTweet, { files: [{ content: clientTweetFixture }] }] })) {
   const [component, demo] = pair;
   if (items[name] || !/^[a-z0-9-]+$/.test(name) || component?.name !== name || component.files?.length !== 1 ||
       component.files[0].path !== "registry/magicui/" + name + ".tsx" || demo?.files?.length !== 1) throw new Error("Invalid Magic UI preview: " + name);
@@ -81,6 +87,12 @@ try {
   }
   await copyFile("data/local-demos/magic-highlighter.ts", temp + "/magic-highlighter.ts");
   const entryPoints = {};
+  await cp(tweetDir + "vendor", temp + "/react-tweet", { recursive: true });
+  const tweetSource = await readFile(tweetDir + "tweet-card.tsx", "utf8");
+  for (const token of tweetSource.split(/[\s"`<>]+/)) if (token.length < 1200) tokens.add(token);
+  await writeFile(temp + "/tweet-card-component.tsx", tweetSource
+    .replaceAll("@/lib/utils", "./utils").replaceAll('"react-tweet"', '"./react-tweet/utils"')
+    .replaceAll('"react-tweet/api"', '"./react-tweet/api/index"'));
   for (const [name, [component, demo]] of Object.entries(items)) {
     const file = temp + "/" + name + ".tsx";
     let beamIndex = 0;
@@ -105,7 +117,9 @@ try {
             : component.files[0].content).replaceAll("@/lib/utils", "./utils")
         .replaceAll("@/components/ui/button", "./magic-helper-button")
         .replaceAll("@/components/ui/scroll-area", "./magic-helper-scroll-area")
-        .replace('await import("shiki")', 'await import("./magic-highlighter")'),
+        .replace('await import("shiki")', 'await import("./magic-highlighter")')
+        .replaceAll('"react-tweet"', '"./react-tweet/hooks"')
+        .replaceAll('"@/registry/magicui/tweet-card"', '"./tweet-card-component"'),
     );
     await writeFile(
       file,
@@ -122,7 +136,7 @@ try {
     entryPoints[name] = temp + "/" + name + "-entry.tsx";
     await writeFile(
       entryPoints[name],
-      name === "globe" ? 'import {createRoot} from "react-dom/client";import Demo from "./globe";createRoot(document.getElementById("root")).render(<Demo/>);' :
+      ["globe", "client-tweet-card"].includes(name) ? 'import {createRoot} from "react-dom/client";import Demo from "./' + name + '";createRoot(document.getElementById("root")).render(<Demo/>);' :
       'import {createRoot} from "react-dom/client";import {useEffect} from "react";import Demo from "./' +
         name +
         '";function Example(){useEffect(()=>{const el=document.getElementById("root");const notify=()=>{if(el.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)',
@@ -253,9 +267,10 @@ try {
     ),
   );
   await copyFile("data/magic-ui-license.txt", "dist/demos/LICENSE.txt");
-  const notices = [ "cobe", "phenomenon", "rough-notation", "canvas-confetti", "svg-dotted-map", "@radix-ui/react-icons",
+  const notices = [ "cobe", "swr", "use-sync-external-store", "phenomenon", "rough-notation", "canvas-confetti", "svg-dotted-map", "@radix-ui/react-icons",
     "shiki", "@shikijs/transformers", "@shikijs/langs", "@shikijs/themes", "@shikijs/engine-javascript", "@shikijs/core"];
   await mkdir("dist/demos/magic-license-notices", { recursive: true });
+  await copyFile(tweetDir + "vendor/LICENSE.txt", "dist/demos/magic-license-notices/react-tweet.txt");
   await Promise.all(notices.map(name => copyFile("node_modules/" + name + "/LICENSE",
     "dist/demos/magic-license-notices/" + name.replace(/^@/,"").replaceAll("/","-") + ".txt")));
 } finally {

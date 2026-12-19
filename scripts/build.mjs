@@ -133,6 +133,22 @@ await writeFile(new URL(bundleName,dist), galleryApp.contents);
 const coverage = previewCoverage(catalogue, live);
 await writeFile(new URL("data/preview-coverage.json", dist), JSON.stringify(coverage));
 const libNames = new Map(libraries.map(lib => [lib.id, lib.name]));
+// Separate, opt-in discovery: never fetch these publisher records during gallery startup.
+const hostedIds = new Set(live.map(row => row.id));
+const safePublisherUrl = (...urls) => {
+  for (const value of urls) {
+    try { const url = new URL(value); if (url.protocol === "https:" && !url.username && !url.password) return url.href; }
+    catch { /* No usable URL for this field. */ }
+  }
+  return null;
+};
+await writeFile(new URL("data/full-index.json", dist), JSON.stringify({
+  libraries: [...libNames.entries()].sort((a,b)=>a[0]==="ybc-originals"?-1:b[0]==="ybc-originals"?1:a[1].localeCompare(b[1],"en")),
+  rows: [...components].sort((a,b)=>a.title.localeCompare(b.title,"en") || a.id.localeCompare(b.id,"en")).map(row => [
+    row.id,row.title,row.description ?? "",libNames.get(row.library),hostedIds.has(row.id),
+    hostedIds.has(row.id) ? null : safePublisherUrl(row.preview?.url, row.docs, row.source?.url),
+  ]),
+}));
 await buildComparisonGuides(dist, live, libNames);
 const liveLibraries = new Set(live.map(row => row.library));
 const gallery = { ...catalogue, libraries: libraries.filter(lib => liveLibraries.has(lib.id)),

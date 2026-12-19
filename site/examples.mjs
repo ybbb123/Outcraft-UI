@@ -46,6 +46,12 @@ export const featured = [
   "ybc-originals/field-lens",
   "mantine/sankey-chart",
   "magic-ui/animated-beam",
+  "motion-primitives/morphing-popover",
+  "mantine/floating-window",
+  "magic-ui/video-text",
+  "magic-ui/scroll-based-velocity",
+  "ybc-originals/order-board",
+  "ybc-originals/waypoint-story",
 ];
 export const featuredOrder = new Map(featured.map((id, index) => [id, index]));
 const reportHtmlReady = `<script>

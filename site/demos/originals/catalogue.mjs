@@ -1,5 +1,6 @@
 // Original Outcraft implementations. Family tags describe behaviors, not ports.
 export const originals = Object.freeze({
+  "magnetic-ink": ["Magnetic Ink", "Pull a procedural liquid-metal surface with the pointer, touch or arrow keys.", "interactive-background", "Motion"],
   "gradient-tide": ["Gradient Tide", "A slow-moving watercolor mesh, with warm and cool color modes.", "background"],
   "cursor-lantern": ["Cursor Lantern", "A soft light travels under the pointer or keyboard focus.", "spotlight"],
   "depth-deck": ["Depth Deck", "A small perspective card with layered artwork and explicit reset controls.", "card"],

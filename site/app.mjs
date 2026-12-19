@@ -1813,7 +1813,11 @@ async function start() {
   registry = createSearch({ ...data, components, libraries });
   const query = new URLSearchParams(location.search);
   savedOnly = query.get("saved") === "1";
-  for (const lib of libraries) {
+  // Promote our library in the sidebar only; search and filter ranking stay unchanged.
+  const sidebarLibraries = [...libraries].sort((a, b) =>
+    Number(b.id === "ybc-originals") - Number(a.id === "ybc-originals"),
+  );
+  for (const lib of sidebarLibraries) {
     const option = button(element("span", "library-label", lib.name), () => {
       category = "";
       savedOnly = false;

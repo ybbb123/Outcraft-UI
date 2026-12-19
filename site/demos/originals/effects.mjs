@@ -91,3 +91,14 @@ if(root && ["terrain-board","catalog-scout","dispatch-card"].includes(id)){
     if(ok&&renderAtelier(root,id))parent.postMessage("ybc-preview-ready","*");
   }).catch(()=>{});
 }
+
+if (root && id === "magnetic-ink") {
+  const css = document.querySelector('link[rel="stylesheet"]');
+  const styleReady = css?.sheet ? Promise.resolve(true) : new Promise(resolve => {
+    css?.addEventListener("load", () => resolve(true), { once: true });
+    css?.addEventListener("error", () => resolve(false), { once: true });
+  });
+  Promise.all([styleReady, import("./magnetic-ink.mjs")]).then(([ok, { renderMagneticInk }]) => {
+    if (ok && renderMagneticInk(root)) parent.postMessage("ybc-preview-ready", "*");
+  }).catch(() => { /* The catalogue's preview loader handles a failed asset. */ });
+}
