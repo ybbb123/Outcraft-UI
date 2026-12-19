@@ -7,6 +7,7 @@ const readme = repo + "/blob/main/site/demos/originals/README.md";
 const license = { id:"MIT",scope:"Outcraft-authored",url:repo+"/blob/main/LICENSE" };
 
 const alternativesFor = {
+  "elastic-basic": ["react-bits/elastic-slider"],
   "specimen-shelf": ["react-bits/depth-carousel"],
   "magnetic-ink": ["react-bits/ferrofluid"],
   "gradient-tide": ["aceternity/aurora-background","react-bits/aurora","react-bits/soft-aurora"],
