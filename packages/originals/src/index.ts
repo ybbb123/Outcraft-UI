@@ -1,4 +1,5 @@
 import type { Original } from "@outcraft/core";
+import { agenticBuild } from "./agentic-build";
 import { spiralGallery } from "./spiral-gallery";
 import { liquidCursorReveal } from "./liquid-cursor-reveal";
 import { thermalLens } from "./thermal-lens";
@@ -12,9 +13,9 @@ import { opticalGlass } from "./optical-glass";
 import { particleMorph } from "./particle-morph";
 import { portalTransition } from "./portal-transition";
 
-export { elasticType, ferrofluid, fluidCanvas, opticalGlass, particleMorph, portalTransition, dotMatrixReveal, warpedGrid, liquidDistortion, thermalLens, liquidCursorReveal, spiralGallery };
+export { elasticType, ferrofluid, fluidCanvas, opticalGlass, particleMorph, portalTransition, dotMatrixReveal, warpedGrid, liquidDistortion, thermalLens, liquidCursorReveal, spiralGallery, agenticBuild };
 
 /** Every flagship Original, in showcase order. */
-export const originals: readonly Original<any>[] = [particleMorph, fluidCanvas, opticalGlass, elasticType, portalTransition, ferrofluid, dotMatrixReveal, warpedGrid, liquidDistortion, thermalLens, liquidCursorReveal, spiralGallery];
+export const originals: readonly Original<any>[] = [particleMorph, fluidCanvas, opticalGlass, elasticType, portalTransition, ferrofluid, dotMatrixReveal, warpedGrid, liquidDistortion, thermalLens, liquidCursorReveal, spiralGallery, agenticBuild];
 
 export const getOriginal = (slug: string) => originals.find(o => o.slug === slug);

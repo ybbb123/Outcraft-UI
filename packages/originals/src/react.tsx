@@ -1,5 +1,6 @@
 "use client";
 import { createOriginalComponent } from "@outcraft/react";
+import { agenticBuild } from "./agentic-build";
 import { spiralGallery } from "./spiral-gallery";
 import { liquidCursorReveal } from "./liquid-cursor-reveal";
 import { thermalLens } from "./thermal-lens";
@@ -25,3 +26,4 @@ export const LiquidDistortion = createOriginalComponent(liquidDistortion);
 export const ThermalLens = createOriginalComponent(thermalLens);
 export const LiquidCursorReveal = createOriginalComponent(liquidCursorReveal);
 export const SpiralGallery = createOriginalComponent(spiralGallery);
+export const AgenticBuild = createOriginalComponent(agenticBuild);

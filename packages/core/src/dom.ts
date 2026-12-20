@@ -2,6 +2,7 @@
  * The DOM bridge: lets an Original animate real elements placed inside its host, then hand
  * them back untouched. It measures targets in host space (CSS pixels, origin top-left),
  * re-measures when the layout or the markup changes, and restores every style it set.
+ * Elements marked `data-oc-overlay` (an effect's own chrome) are never tracked.
  */
 
 export interface Box {
@@ -76,7 +77,7 @@ export function bridge(host: HTMLElement, options: BridgeOptions = {}): DomBridg
     const parts = host.querySelectorAll<HTMLElement>("[data-oc-part]");
     if (parts.length) return [...parts];
     const root = host.querySelector<HTMLElement>(CONTENT) ?? host;
-    return [...root.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.tagName !== "CANVAS");
+    return [...root.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.tagName !== "CANVAS" && !c.hasAttribute("data-oc-overlay"));
   };
 
   const measure = () => {
