@@ -8,7 +8,7 @@ export const registryUrl = (slug: string) => `${SITE_URL}/r/${slug}.json`;
 /** What a person types. The registry item for any name lives at registryUrl(name). */
 export const installCommand = (slug: string) => `npx outcraft@latest add ${slug}`;
 export const shortInstall = (slug: string) => `npx outcraft add ${slug}`;
-export const componentName = (o: Original<any>) => o.name.replace(/\s+/g, "");
+export const componentName = (o: Original<any>) => o.name.replace(/[^A-Za-z0-9]+/g, "");
 export const studioHref = (slug: string, preset?: string) => `/originals/${slug}${preset ? `?preset=${encodeURIComponent(preset)}` : ""}`;
 
 export const COST_LABEL = { low: "Light", medium: "Moderate", high: "Heavy" } as const;

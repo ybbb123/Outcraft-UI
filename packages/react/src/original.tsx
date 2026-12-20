@@ -38,7 +38,8 @@ export function OriginalCanvas<S extends Schema>(props: OriginalProps<S>) {
     const c = mount(element, original, {
       ...options,
       params: latest.current.params,
-      onError: error => latest.current.onError?.(error),
+      // Without a handler, report like the vanilla mount does instead of failing silently.
+      onError: error => (latest.current.onError ? latest.current.onError(error) : console.error(`[outcraft:${original.slug}]`, error)),
     });
     controller.current = c;
     latest.current.onReady?.(c);
@@ -87,6 +88,6 @@ export function createOriginalComponent<S extends Schema>(original: Original<S>)
     for (const [k, v] of Object.entries(props)) (keys.has(k) ? params : rest)[k] = v;
     return <OriginalCanvas {...(rest as Omit<OriginalProps<S>, "original">)} original={original} params={params as Partial<ParamsOf<S>>} />;
   }
-  Component.displayName = original.name.replace(/\s+/g, "");
+  Component.displayName = original.name.replace(/[^A-Za-z0-9]+/g, "");
   return Component;
 }
