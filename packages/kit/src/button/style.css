@@ -1,0 +1,35 @@
+.oc-button {
+  --h: var(--oc-control-h);
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--h); padding: 0 calc(var(--h) * 0.42);
+  border: 0; border-radius: var(--oc-radius);
+  font: 500 var(--oc-text-md) / 1 var(--oc-font); letter-spacing: -0.005em; white-space: nowrap;
+  color: var(--oc-text); background: var(--oc-surface);
+  box-shadow: var(--oc-shadow-control), var(--oc-sheen);
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform 260ms linear(0, 0.36 6%, 0.8 15%, 1.02 26%, 1.05 33%, 1.01 47%, 0.995 62%, 1), background-color var(--oc-dur) var(--oc-ease), box-shadow var(--oc-dur) var(--oc-ease), color var(--oc-dur);
+}
+.oc-button:hover { background: var(--oc-surface-2); }
+/* Press lands in under 100 ms and releases on a tiny spring. */
+.oc-button:active:not(:disabled):not([data-loading]) { transform: scale(0.965); transition-duration: 90ms; transition-timing-function: var(--oc-ease-press); }
+.oc-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.oc-button[data-size="sm"] { --h: 30px; font-size: var(--oc-text-sm); border-radius: var(--oc-radius-sm); }
+.oc-button[data-size="lg"] { --h: 44px; font-size: var(--oc-text-lg); border-radius: calc(var(--oc-radius) + 2px); }
+.oc-button[data-icon-only] { width: var(--h); padding: 0; }
+.oc-button svg { flex: none; }
+
+.oc-button[data-variant="primary"] { color: var(--oc-on-ink); background: var(--oc-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.2); }
+.oc-button[data-variant="primary"]:hover { background: color-mix(in oklab, var(--oc-ink) 86%, var(--oc-paper)); }
+.oc-button[data-variant="accent"] { color: var(--oc-on-accent); background: var(--oc-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(20 40 160 / 0.3); }
+.oc-button[data-variant="accent"]:hover { background: var(--oc-accent-ink); }
+.oc-button[data-variant="danger"] { color: #fff; background: var(--oc-danger); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18); }
+.oc-button[data-variant="danger"]:hover { background: color-mix(in oklab, var(--oc-danger) 88%, black); }
+.oc-button[data-variant="ghost"] { background: transparent; box-shadow: none; }
+.oc-button[data-variant="ghost"]:hover { background: var(--oc-highlight); }
+
+.oc-button__content { display: inline-flex; align-items: center; gap: inherit; transition: opacity 120ms; }
+.oc-button[data-loading] { cursor: progress; }
+.oc-button[data-loading] .oc-button__content { opacity: 0; }
+.oc-button__spinner { position: absolute; inset: 0; margin: auto; }
+@media (prefers-reduced-motion: reduce) { .oc-button { transition: background-color var(--oc-dur), color var(--oc-dur); } .oc-button:active { transform: none !important; } }

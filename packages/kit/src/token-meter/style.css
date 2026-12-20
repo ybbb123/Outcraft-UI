@@ -1,0 +1,13 @@
+.oc-meter { --c: var(--oc-ink); font-family: var(--oc-font); }
+.oc-meter[data-tone="warning"] { --c: var(--oc-warning); }
+.oc-meter[data-tone="danger"] { --c: var(--oc-danger); }
+.oc-meter[data-variant="ring"] { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; outline: none; }
+.oc-meter[data-variant="ring"]:focus-visible { box-shadow: var(--oc-ring); }
+.oc-meter svg { width: 20px; height: 20px; transform: rotate(-90deg); fill: none; stroke-width: 2.5; }
+.oc-meter__track { stroke: var(--oc-surface-3); }
+.oc-meter__value { stroke: var(--c); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--oc-meter, 0)); transition: stroke 300ms; }
+.oc-meter[data-variant="bar"] { display: grid; gap: 6px; width: 100%; }
+.oc-meter__row { display: flex; justify-content: space-between; font-size: var(--oc-text-sm); color: var(--oc-text-2); }
+.oc-meter__num { font-variant-numeric: tabular-nums; color: var(--oc-text); }
+.oc-meter__bar { height: 6px; border-radius: 99px; background: var(--oc-surface-3); overflow: hidden; }
+.oc-meter__fill { height: 100%; border-radius: inherit; background: var(--c); transform-origin: left; transform: scaleX(var(--oc-meter, 0)); transition: background-color 300ms; }

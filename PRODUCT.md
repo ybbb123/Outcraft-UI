@@ -18,7 +18,7 @@ Outcraft UI is creative frontend infrastructure: a library of GPU-grade, product
 Outcraft does not help AI build what it already can. It ships what an agent otherwise couldn't: real-time fluid solvers, GPGPU particles, raymarched materials and physically inspired glass. These come with performance budgets, fallbacks and agent-readable guidance (what to use, when to avoid it, how to layer it).
 
 ## Operating Context
-- Developers browse the site, play with a live Original, tweak it in the Studio, then copy an install command (`npx shadcn add …/r/<slug>.json`), React code or a preset.
+- Developers browse the site, play with a live Original, tweak it in the Studio, then copy an install command (`npx outcraft add <slug>`), React code or a preset.
 - Agents call the MCP (`list_originals`, `get_original`, `suggest_originals`) or read `llms.txt` and the agent skill.
 - The previous third-party catalogue (3,000+ components) stays available as an archive and through the existing MCP tools.
 

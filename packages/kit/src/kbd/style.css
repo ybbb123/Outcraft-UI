@@ -1,0 +1,10 @@
+.oc-kbd-combo { display: inline-flex; gap: 3px; font: inherit; }
+.oc-kbd {
+  display: inline-grid; place-items: center;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 6px;
+  font: 500 11.5px/1 var(--oc-font); color: var(--oc-text-2);
+  background: linear-gradient(var(--oc-surface), var(--oc-surface-2));
+  box-shadow: inset 0 -1.5px 0 var(--oc-line-strong), inset 0 0 0 1px var(--oc-line), 0 1px 1px rgb(16 16 16 / 0.04);
+}
+.oc-kbd[data-size="sm"] { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; border-radius: 5px; }

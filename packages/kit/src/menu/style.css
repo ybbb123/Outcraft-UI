@@ -1,0 +1,4 @@
+.oc-menu { min-width: 200px; }
+.oc-menu__chevron { width: 14px; height: 14px; }
+.oc-menu kbd.oc-item__hint { font-family: var(--oc-font); }
+.oc-menu[data-icons] .oc-item > .oc-item__label:first-child { padding-inline-start: 26px; }

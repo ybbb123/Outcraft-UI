@@ -1,0 +1,29 @@
+.oc-choice { display: flex; align-items: flex-start; gap: 10px; font-family: var(--oc-font); }
+.oc-choice > :first-child { margin-top: 2px; }
+.oc-choice__text { display: grid; gap: 2px; }
+.oc-choice__label { font-size: var(--oc-text-md); line-height: 1.4; color: var(--oc-text); cursor: pointer; user-select: none; }
+.oc-choice__desc { margin: 0; font-size: var(--oc-text-sm); line-height: 1.4; color: var(--oc-text-2); }
+.oc-choice[data-disabled] .oc-choice__label { color: var(--oc-text-3); cursor: not-allowed; }
+
+.oc-checkbox {
+  position: relative; flex: none;
+  display: grid; place-items: center;
+  width: 18px; height: 18px; padding: 0;
+  border: 0; border-radius: 5px;
+  background: var(--oc-surface);
+  box-shadow: inset 0 0 0 1.5px var(--oc-line-strong);
+  color: var(--oc-on-ink);
+  cursor: pointer;
+  transition: background-color 140ms var(--oc-ease), box-shadow 140ms var(--oc-ease), transform 200ms var(--oc-ease);
+}
+.oc-checkbox::after { content: ""; position: absolute; inset: -8px; } /* 34px touch target */
+.oc-checkbox:hover { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--oc-text) 45%, transparent); }
+.oc-checkbox:active:not(:disabled) { transform: scale(0.88); transition-duration: 80ms; }
+.oc-checkbox[data-state="checked"], .oc-checkbox[data-state="indeterminate"] { background: var(--oc-ink); box-shadow: none; }
+.oc-checkbox[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--oc-danger); }
+.oc-checkbox:disabled { opacity: 0.45; cursor: not-allowed; }
+.oc-checkbox svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.oc-checkbox__tick, .oc-checkbox__dash { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 120ms var(--oc-ease); }
+.oc-checkbox[data-state="checked"] .oc-checkbox__tick { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms 40ms var(--oc-ease); }
+.oc-checkbox[data-state="indeterminate"] .oc-checkbox__dash { stroke-dashoffset: 0; transition: stroke-dashoffset 200ms var(--oc-ease); }
+@media (prefers-reduced-motion: reduce) { .oc-checkbox, .oc-checkbox * { transition: none !important; } }

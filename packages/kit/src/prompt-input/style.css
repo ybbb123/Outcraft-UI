@@ -1,0 +1,35 @@
+.oc-prompt {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 10px 8px 14px;
+  border-radius: 20px;
+  background: var(--oc-surface);
+  box-shadow: 0 0 0 1px var(--oc-line-strong), 0 1px 2px rgb(16 16 16 / 0.04), 0 8px 24px -12px rgb(16 16 16 / 0.12);
+  font-family: var(--oc-font);
+  cursor: text;
+  transition: box-shadow 200ms var(--oc-ease);
+}
+.oc-prompt:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--oc-text) 35%, transparent), 0 10px 32px -12px rgb(16 16 16 / 0.2); }
+.oc-prompt[data-disabled] { opacity: 0.6; cursor: not-allowed; }
+.oc-prompt__attachments { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+.oc-prompt__field {
+  width: 100%; min-height: 28px; resize: none; padding: 4px 0; margin: 0;
+  border: 0; outline: 0; background: transparent;
+  font: 400 var(--oc-text-lg) / 1.5 var(--oc-font); color: var(--oc-text);
+}
+.oc-prompt__field::placeholder { color: var(--oc-text-3); }
+.oc-prompt__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.oc-prompt__tools, .oc-prompt__meta { display: flex; align-items: center; gap: 6px; }
+.oc-prompt__send {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 50%;
+  color: var(--oc-on-ink); background: var(--oc-ink);
+  cursor: pointer;
+  transition: transform 260ms linear(0, 0.4 8%, 0.95 22%, 1.05 34%, 1), opacity 160ms, background-color 160ms;
+}
+.oc-prompt__send svg { width: 16px; height: 16px; }
+.oc-prompt__send:disabled { opacity: 0.22; cursor: default; }
+.oc-prompt__send:not(:disabled):active { transform: scale(0.9); transition-duration: 80ms; }
+.oc-prompt__send[data-stop] { animation: oc-stop-in 300ms var(--oc-ease); }
+@keyframes oc-stop-in { from { transform: scale(0.6) rotate(-90deg); } }
+.oc-prompt__cmds { min-width: 260px; }
+.oc-prompt__cmd { font-weight: 550; }

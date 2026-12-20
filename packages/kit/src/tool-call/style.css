@@ -1,0 +1,26 @@
+.oc-tool { border-radius: 12px; background: var(--oc-surface); box-shadow: 0 0 0 1px var(--oc-line); font-family: var(--oc-font); overflow: hidden; }
+.oc-tool__head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: none; text-align: start; cursor: pointer; color: var(--oc-text); font: 500 var(--oc-text-md) var(--oc-font); }
+.oc-tool__head:hover { background: var(--oc-highlight); }
+.oc-tool__status {
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--oc-surface-3); color: var(--oc-text-2);
+  transition: background-color 240ms var(--oc-ease), color 240ms;
+}
+.oc-tool__status svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.oc-tool[data-status="pending"] .oc-tool__status { box-shadow: inset 0 0 0 1.5px var(--oc-line-strong); background: none; }
+.oc-tool[data-status="running"] .oc-tool__status { background: var(--oc-accent-tint); color: var(--oc-accent); }
+.oc-tool[data-status="done"] .oc-tool__status { background: var(--oc-ink); color: var(--oc-on-ink); animation: oc-pop-in 360ms linear(0, 0.6 15%, 1.15 35%, 0.97 60%, 1); }
+.oc-tool[data-status="error"] .oc-tool__status { background: var(--oc-danger); color: #fff; }
+@keyframes oc-pop-in { from { transform: scale(0.4); } }
+.oc-tool__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-tool__title code, .oc-tool__name code { font: 500 0.92em var(--oc-mono); }
+.oc-tool[data-status="running"] .oc-tool__title { color: var(--oc-text-2); }
+.oc-tool__time { flex: none; font: 400 var(--oc-text-sm) var(--oc-font); font-variant-numeric: tabular-nums; color: var(--oc-text-3); }
+.oc-tool__chevron { flex: none; width: 14px; height: 14px; color: var(--oc-text-3); transition: transform 300ms var(--oc-ease); }
+.oc-tool__head[aria-expanded="true"] .oc-tool__chevron { transform: rotate(180deg); }
+.oc-tool__body { display: grid; gap: 10px; padding: 2px 12px 12px 42px; }
+.oc-tool__name { color: var(--oc-text-3); font-size: var(--oc-text-sm); }
+.oc-tool__label { margin: 0 0 4px; font: 500 11px var(--oc-font); letter-spacing: 0.04em; text-transform: uppercase; color: var(--oc-text-3); }
+.oc-tool__code { margin: 0; max-height: 240px; overflow: auto; padding: 10px 12px; border-radius: 8px; background: var(--oc-surface-2); font: 400 12px/1.55 var(--oc-mono); color: var(--oc-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.oc-tool__code[data-error] { background: var(--oc-danger-tint); color: var(--oc-danger); }
+.oc-tool__body[hidden] { display: none; }

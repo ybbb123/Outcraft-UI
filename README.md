@@ -6,7 +6,7 @@
     </picture>
   </a>
   <h1>Components AI can’t write.</h1>
-  <p>Real-time GPU works (particles, fluids, glass, ferrofluid, kinetic type, shader transitions) packaged as React components you own, tune in a Studio and hand to your coding agent.</p>
+  <p>Real-time GPU works (particles, fluids, glass, ferrofluid, kinetic type, shader transitions) packaged as React components you own, tune in a Studio and hand to your coding agent. Plus the Kit: 35 accessible, spring-animated components for everything around them, AI interfaces included.</p>
   <p>
     <a href="https://ybc-ui-components.vercel.app/"><strong>See them live →</strong></a> ·
     <a href="https://ybc-ui-components.vercel.app/docs">Docs</a> ·
@@ -38,7 +38,8 @@ Outcraft does that work once, properly, and gives you the source.
 ## Quick start
 
 ```bash
-npx shadcn@latest add https://ybc-ui-components.vercel.app/r/fluid-canvas.json
+npx outcraft@latest init
+npx outcraft@latest add fluid-canvas
 ```
 
 ```tsx
@@ -55,6 +56,22 @@ export function Hero() {
 ```
 
 The code lands in your project (`components/outcraft/`, plus a shared runtime in `lib/outcraft/`). No package to keep in sync and no runtime dependencies beyond React. Prefer plain TypeScript? `mount(element, engine, { preset })` works anywhere.
+
+## The Kit
+
+Everything around the Originals, built to the same standard: 35 React components with zero runtime dependencies, each under 4 KB gzipped with its CSS.
+
+- **Selection:** Select, Combobox, Menu with submenus, Context menu, Command palette
+- **Overlays:** Dialog, Sheet (drag to dismiss), Popover, Tooltip, Toast
+- **Inputs:** Button, Field/Input/Textarea, Checkbox, Radio group, Switch, Slider, Segmented control
+- **Layout:** Tabs, Accordion, Card, Badge, Avatar, Kbd
+- **AI interfaces:** Prompt input, Message thread, Streaming text, Reasoning, Tool call, Citation, Model picker, Agent timeline, Token meter, Drop zone, Voice orb, Suggestions
+
+Every one follows its WAI-ARIA pattern and is keyboard-tested in a real browser with axe. Motion runs on springs that keep their velocity when interrupted, popups grow out of whatever opened them, and reduced motion, right-to-left text and touch all work. Theme the whole set with about thirty `--oc-*` tokens, or [remix it in the browser](https://ybc-ui-components.vercel.app/kit/remix).
+
+```bash
+npx outcraft@latest add select command toast
+```
 
 ## Built to ship, not to demo
 
@@ -92,6 +109,7 @@ Prefer stdio? `codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/O
 | `suggest_originals` | Ranks Originals for a design intent and picks a preset. |
 | `list_originals` / `get_original` | Tags, cost, sizes, full schema, presets, usage and do/don’t guidance. |
 | `get_preset` | One preset resolved into ready-to-use props. |
+| `list_kit` / `get_kit_component` | Kit components by category or need, with install command, keyboard map, accessibility notes and an example. |
 | `search_components`, `get_component`, `get_install_plan`, `list_libraries` | The Archive (below), unchanged from v1. |
 
 Agents without MCP can read [`llms.txt`](https://ybc-ui-components.vercel.app/llms.txt). There is also an agent skill in [`skills/outcraft`](skills/outcraft/SKILL.md).
@@ -109,9 +127,12 @@ packages/
   core/       schema system, runtime (scheduler, shared context, quality governor), mount()
   react/      <OriginalCanvas> and createOriginalComponent()
   originals/  the six Originals
-  mcp/        MCP server (Originals + Archive)
+  kit-core/   headless behaviour for the Kit: positioning, layers, focus, presence springs, lists
+  kit/        the Kit components (one folder each) and their catalogue
+  cli/        the outcraft CLI (init, add, list, diff, update, preset)
+  mcp/        MCP server (Originals, Kit, Archive)
   archive/    search over the frozen catalogue
-apps/web/     the site: home, Studio, Explore, Docs, Archive, quality harness (Next.js static export)
+apps/web/     the site: home, Studio, Explore, Kit, Remix, Docs, Archive, quality harness (Next.js static export)
 scripts/      registry + llms.txt generation, production build
 legacy/       the v1 catalogue, gallery and data pipeline
 ```

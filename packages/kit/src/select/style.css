@@ -1,0 +1,21 @@
+.oc-select {
+  --h: var(--oc-control-h);
+  display: inline-flex; align-items: center; gap: 8px;
+  width: 100%; min-width: 0; height: var(--h); padding: 0 10px 0 12px;
+  border: 0; border-radius: var(--oc-radius);
+  font: 400 var(--oc-text-md) var(--oc-font); color: var(--oc-text); text-align: start;
+  background: var(--oc-surface); box-shadow: var(--oc-shadow-control), var(--oc-sheen);
+  cursor: pointer;
+  transition: box-shadow var(--oc-dur) var(--oc-ease), background-color var(--oc-dur);
+}
+.oc-select:hover { background: var(--oc-surface-2); }
+.oc-select[data-open] { box-shadow: inset 0 0 0 1px var(--oc-accent), 0 0 0 3px color-mix(in oklab, var(--oc-accent) 22%, transparent); }
+.oc-select[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--oc-danger); }
+.oc-select:disabled { opacity: 0.45; cursor: not-allowed; }
+.oc-select[data-size="sm"] { --h: 30px; font-size: var(--oc-text-sm); }
+.oc-select[data-size="lg"] { --h: 44px; font-size: var(--oc-text-lg); }
+.oc-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-select[data-placeholder] .oc-select__value { color: var(--oc-text-3); }
+.oc-select__chevron { flex: none; color: var(--oc-text-3); transition: transform 280ms var(--oc-ease); }
+.oc-select[data-open] .oc-select__chevron { transform: rotate(180deg); }
+.oc-select__pop { min-width: var(--oc-anchor-width, 180px); }

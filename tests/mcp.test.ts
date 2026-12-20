@@ -32,17 +32,17 @@ beforeAll(async () => {
 });
 
 describe("mcp", () => {
-  it("keeps every legacy tool and adds the Originals tools", async () => {
+  it("keeps every legacy tool and adds the Originals and Kit tools", async () => {
     const { tools } = await client.listTools();
     const names = tools.map(t => t.name).sort();
-    expect(names).toEqual(["get_component", "get_install_plan", "get_original", "get_preset", "list_libraries", "list_originals", "search_components", "suggest_originals"]);
+    expect(names).toEqual(["get_component", "get_install_plan", "get_kit_component", "get_original", "get_preset", "list_kit", "list_libraries", "list_originals", "search_components", "suggest_originals"]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
   });
 
   it("lists six Originals with install commands", async () => {
     const { structuredContent } = await call("list_originals");
     expect(structuredContent.originals).toHaveLength(6);
-    for (const o of structuredContent.originals) expect(o.install).toMatch(/^npx shadcn@latest add https:\/\/.+\/r\/[a-z-]+\.json$/);
+    for (const o of structuredContent.originals) expect(o.install).toMatch(/^npx outcraft@latest add [a-z-]+$/);
   });
 
   it("suggests a sensible Original for an intent", async () => {
@@ -67,5 +67,16 @@ describe("mcp", () => {
     expect(search.structuredContent.items[0].id).toBe("demo/date-picker");
     const libs = await call("list_libraries");
     expect(libs.structuredContent.libraries[0].id).toBe("demo");
+  });
+});
+
+describe("kit tools", () => {
+  it("finds the dropdown and returns its install and keyboard map", async () => {
+    const found = await call("list_kit", { query: "dropdown" });
+    expect(found.structuredContent.results[0].slug).toBe("select");
+    const sc = (await call("get_kit_component", { slug: "select" })).structuredContent;
+    expect(sc.install).toBe("npx outcraft@latest add select");
+    expect(sc.keyboard.length).toBeGreaterThan(3);
+    expect((await call("list_kit", { category: "ai" })).structuredContent.kit).toHaveLength(12);
   });
 });

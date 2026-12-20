@@ -1,0 +1,167 @@
+/*
+ * Outcraft Kit: tokens and shared surfaces.
+ * Every component reads only these custom properties, so a theme is a block of
+ * about thirty values. Light is the default; set data-oc-theme="dark" on any
+ * ancestor for dark, or "auto" to follow the system.
+ */
+
+:root, [data-oc-theme="light"] {
+  --oc-paper: #ffffff;
+  --oc-surface: #ffffff;
+  --oc-surface-2: #f6f6f5;
+  --oc-surface-3: #ededec;
+  --oc-line: rgb(16 16 16 / 0.09);
+  --oc-line-strong: rgb(16 16 16 / 0.18);
+  --oc-text: #101010;
+  --oc-text-2: #5c5c5c;
+  --oc-text-3: #6b6b6b;
+  --oc-ink: #101010;
+  --oc-on-ink: #ffffff;
+  --oc-accent: #315bff;
+  --oc-accent-ink: #1f43d6;
+  --oc-accent-tint: #eef1ff;
+  --oc-on-accent: #ffffff;
+  --oc-danger: #d92d20;
+  --oc-danger-tint: #fdeceb;
+  --oc-success: #12875a;
+  --oc-warning: #b25e09;
+  --oc-highlight: rgb(16 16 16 / 0.055);
+  --oc-scrim: rgb(10 10 12 / 0.38);
+  --oc-shadow-pop: 0 0 0 1px var(--oc-line), 0 2px 4px rgb(16 16 16 / 0.04), 0 12px 32px -6px rgb(16 16 16 / 0.16);
+  --oc-shadow-panel: 0 0 0 1px var(--oc-line), 0 24px 64px -12px rgb(16 16 16 / 0.28);
+  --oc-shadow-control: 0 1px 1px rgb(16 16 16 / 0.05), inset 0 0 0 1px var(--oc-line-strong);
+  --oc-sheen: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  color-scheme: light;
+}
+
+[data-oc-theme="dark"] {
+  --oc-paper: #0b0b0c;
+  --oc-surface: #161617;
+  --oc-surface-2: #1d1d1f;
+  --oc-surface-3: #27272a;
+  --oc-line: rgb(255 255 255 / 0.08);
+  --oc-line-strong: rgb(255 255 255 / 0.16);
+  --oc-text: #f4f4f5;
+  --oc-text-2: #a6a6ab;
+  --oc-text-3: #737378;
+  --oc-ink: #f4f4f5;
+  --oc-on-ink: #0b0b0c;
+  --oc-accent: #5b7cff;
+  --oc-accent-ink: #8aa2ff;
+  --oc-accent-tint: rgb(91 124 255 / 0.16);
+  --oc-on-accent: #ffffff;
+  --oc-danger: #ff6159;
+  --oc-danger-tint: rgb(255 97 89 / 0.14);
+  --oc-success: #3ccf91;
+  --oc-warning: #f0a33a;
+  --oc-highlight: rgb(255 255 255 / 0.07);
+  --oc-scrim: rgb(0 0 0 / 0.56);
+  --oc-shadow-pop: 0 0 0 1px var(--oc-line-strong), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --oc-shadow-panel: 0 0 0 1px var(--oc-line-strong), 0 32px 80px -16px rgb(0 0 0 / 0.7);
+  --oc-shadow-control: inset 0 0 0 1px var(--oc-line-strong);
+  --oc-sheen: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-oc-theme="auto"] {
+    --oc-paper: #0b0b0c; --oc-surface: #161617; --oc-surface-2: #1d1d1f; --oc-surface-3: #27272a;
+    --oc-line: rgb(255 255 255 / 0.08); --oc-line-strong: rgb(255 255 255 / 0.16);
+    --oc-text: #f4f4f5; --oc-text-2: #a6a6ab; --oc-text-3: #737378;
+    --oc-ink: #f4f4f5; --oc-on-ink: #0b0b0c;
+    --oc-accent: #5b7cff; --oc-accent-ink: #8aa2ff; --oc-accent-tint: rgb(91 124 255 / 0.16);
+    --oc-danger: #ff6159; --oc-danger-tint: rgb(255 97 89 / 0.14); --oc-success: #3ccf91; --oc-warning: #f0a33a;
+    --oc-highlight: rgb(255 255 255 / 0.07); --oc-scrim: rgb(0 0 0 / 0.56);
+    --oc-shadow-pop: 0 0 0 1px var(--oc-line-strong), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    --oc-shadow-panel: 0 0 0 1px var(--oc-line-strong), 0 32px 80px -16px rgb(0 0 0 / 0.7);
+    --oc-shadow-control: inset 0 0 0 1px var(--oc-line-strong);
+    --oc-sheen: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --oc-font: var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --oc-mono: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --oc-text-sm: 0.8125rem;
+  --oc-text-md: 0.875rem;
+  --oc-text-lg: 1rem;
+  --oc-radius-sm: 7px;
+  --oc-radius: 10px;
+  --oc-radius-lg: 16px;
+  --oc-control-h: 36px;
+  --oc-ring: 0 0 0 2px var(--oc-paper), 0 0 0 4px var(--oc-accent);
+  --oc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --oc-ease-press: cubic-bezier(0.3, 0, 0.2, 1);
+  --oc-dur: 160ms;
+}
+
+/* ── Shared pieces ───────────────────────────────────────── */
+
+.oc-focus:focus-visible, .oc-focus-within:has(:focus-visible) { outline: none; box-shadow: var(--oc-ring); }
+
+/* Floating surfaces grow out of their anchor (--oc-origin) on the presence spring (--oc-p). */
+.oc-pop {
+  position: fixed;
+  z-index: 1000;
+  min-width: max(var(--oc-anchor-width, 0px), 180px);
+  max-height: min(var(--oc-available-height, 420px), 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  font: 400 var(--oc-text-md) / 1.35 var(--oc-font);
+  color: var(--oc-text);
+  background: var(--oc-surface);
+  border-radius: calc(var(--oc-radius) + 2px);
+  box-shadow: var(--oc-shadow-pop), var(--oc-sheen);
+  transform-origin: var(--oc-origin, top center);
+  opacity: var(--oc-p, 1);
+  transform: scale(calc(0.94 + 0.06 * var(--oc-p, 1)));
+  will-change: transform, opacity;
+  scrollbar-width: thin;
+  outline: none;
+}
+.oc-pop[data-state="closed"] { pointer-events: none; }
+
+/* List rows shared by Select, Menu, Combobox and Command palette. */
+.oc-list { position: relative; isolation: isolate; outline: none; }
+.oc-pop.oc-list { position: fixed; }
+.oc-glide {
+  position: absolute; left: 0; top: 0; z-index: -1;
+  border-radius: var(--oc-radius-sm);
+  background: var(--oc-highlight);
+  pointer-events: none;
+  opacity: 0;
+}
+.oc-item {
+  position: relative;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--oc-radius-sm);
+  cursor: default;
+  user-select: none;
+  outline: none;
+  scroll-margin: 5px;
+}
+.oc-item[aria-disabled="true"], .oc-item[data-disabled] { color: var(--oc-text-3); pointer-events: none; }
+.oc-item[data-danger] { color: var(--oc-danger); }
+.oc-item__icon { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--oc-text-2); }
+.oc-item[data-danger] .oc-item__icon { color: currentColor; }
+.oc-item__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-item__desc { display: block; color: var(--oc-text-3); font-size: var(--oc-text-sm); white-space: normal; }
+.oc-item__hint { flex: none; margin-left: auto; color: var(--oc-text-3); font: 400 var(--oc-text-sm) var(--oc-font); letter-spacing: 0.02em; }
+.oc-item__check { flex: none; width: 16px; height: 16px; color: var(--oc-accent); }
+.oc-sep { height: 1px; margin: 5px -5px; background: var(--oc-line); }
+.oc-group-label { padding: 8px 10px 4px; color: var(--oc-text-3); font-size: var(--oc-text-sm); font-weight: 500; }
+
+/* Visually hidden, still read aloud. */
+.oc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-pop { transform: none; }
+}
+
+/* Text fields draw focus on their frame (.oc-focus-within), so the field itself
+   never shows a second outline, whatever the host page's :focus-visible rule. */
+.oc-input__control:focus-visible, .oc-command__input:focus-visible, .oc-prompt__field:focus-visible { outline: none; }

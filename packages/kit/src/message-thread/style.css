@@ -1,0 +1,31 @@
+.oc-thread { position: relative; min-height: 0; height: 100%; font-family: var(--oc-font); }
+.oc-thread__scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; outline: none; }
+.oc-thread__scroll:focus-visible { box-shadow: inset var(--oc-ring); }
+.oc-thread__content { display: flex; flex-direction: column; gap: 22px; padding: 20px 4px; }
+.oc-thread__latest {
+  position: absolute; left: 50%; bottom: 12px;
+  display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px;
+  border: 0; border-radius: 999px; font: 500 var(--oc-text-sm) var(--oc-font);
+  color: var(--oc-text); background: var(--oc-surface); box-shadow: var(--oc-shadow-pop);
+  opacity: 0; transform: translate(-50%, 8px) scale(0.96); pointer-events: none; cursor: pointer;
+  transition: opacity 200ms var(--oc-ease), transform 320ms var(--oc-ease);
+}
+.oc-thread__latest[data-visible] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.oc-message { display: grid; gap: 6px; animation: oc-msg-in 420ms var(--oc-ease) both; }
+@keyframes oc-msg-in { from { opacity: 0; transform: translateY(6px); } }
+.oc-message[data-role="user"] { justify-items: end; }
+.oc-message[data-role="user"] .oc-message__body {
+  max-width: min(80%, 560px); padding: 10px 14px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--oc-surface-2); color: var(--oc-text);
+  font-size: var(--oc-text-lg); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+:where([dir="rtl"]) .oc-message[data-role="user"] .oc-message__body { border-radius: 18px 18px 18px 6px; }
+.oc-message[data-role="assistant"] .oc-message__body { font-size: var(--oc-text-lg); line-height: 1.65; color: var(--oc-text); }
+.oc-message[data-role="system"] { justify-items: center; }
+.oc-message[data-role="system"] .oc-message__body { font-size: var(--oc-text-sm); color: var(--oc-text-3); }
+.oc-message__author { display: flex; align-items: center; gap: 8px; font-size: var(--oc-text-sm); font-weight: 600; color: var(--oc-text); }
+.oc-message__actions { display: flex; gap: 2px; opacity: 0; transition: opacity 160ms; }
+.oc-message:hover .oc-message__actions, .oc-message:focus-within .oc-message__actions { opacity: 1; }
+@media (hover: none) { .oc-message__actions { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .oc-message { animation: none; } .oc-thread__latest { transition: opacity 150ms; } }

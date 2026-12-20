@@ -1,0 +1,15 @@
+.oc-accordion { font-family: var(--oc-font); color: var(--oc-text); }
+.oc-accordion__item { border-bottom: 1px solid var(--oc-line); }
+.oc-accordion__heading { margin: 0; font: inherit; }
+.oc-accordion__trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; padding: 16px 2px;
+  border: 0; background: transparent; text-align: start;
+  font: 500 var(--oc-text-lg) / 1.35 var(--oc-font); letter-spacing: -0.01em; color: var(--oc-text);
+  cursor: pointer; border-radius: 6px;
+}
+.oc-accordion__trigger:disabled { color: var(--oc-text-3); cursor: not-allowed; }
+.oc-accordion__chevron { flex: none; color: var(--oc-text-3); transition: transform 360ms var(--oc-ease); }
+.oc-accordion__item[data-state="open"] .oc-accordion__chevron { transform: rotate(180deg); }
+.oc-accordion__panel { overflow: hidden; }
+.oc-accordion__content { padding: 0 2px 18px; color: var(--oc-text-2); font-size: var(--oc-text-md); line-height: 1.6; }

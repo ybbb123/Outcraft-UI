@@ -150,7 +150,7 @@ export function Studio({ slug }: { slug: string }) {
               </button>
             ))}
           </div>
-          <pre className="code code--light" role="tabpanel"><code>{code}</code></pre>
+          <pre tabIndex={0} className="code code--light" role="tabpanel"><code>{code}</code></pre>
           <div className="export__actions">
             <CopyButton text={installCommand(slug)} label="Install command" className="btn btn--sm btn--ghost" />
             <CopyButton text={code} label={tab === "agent" ? "Copy prompt" : "Copy code"} className="btn btn--sm btn--cobalt" />

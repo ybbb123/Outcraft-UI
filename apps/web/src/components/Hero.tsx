@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { particleMorph } from "@outcraft/originals";
 import { OriginalCanvas } from "@outcraft/react";
-import { installCommand } from "@/lib/site";
+import { installCommand, shortInstall } from "@/lib/site";
 import { CopyChip } from "./CopyButton";
 import { Icon } from "./Icon";
 
@@ -29,7 +29,7 @@ export function Hero() {
             <p>Real-time GPU works (particles, fluids, glass, ferrofluid) packaged as components you own, tune in the browser and hand to your coding agent.</p>
             <div className="hero__actions">
               <Link className="btn btn--cobalt" href="/originals">Explore the Originals <Icon name="arrow" /></Link>
-              <CopyChip text={installCommand("particle-morph")} label="Copy install command">npx shadcn add particle-morph</CopyChip>
+              <CopyChip text={installCommand("particle-morph")} label="Copy install command">{shortInstall("particle-morph")}</CopyChip>
             </div>
           </div>
           <p className="hero__label">

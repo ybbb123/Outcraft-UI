@@ -1,0 +1,8 @@
+.oc-stream { white-space: pre-wrap; font: 400 var(--oc-text-lg) / 1.65 var(--oc-font); color: var(--oc-text); overflow-wrap: anywhere; }
+.oc-stream__caret {
+  display: inline-block; width: 0.55em; height: 0.55em; margin-inline-start: 3px; vertical-align: 0.05em;
+  border-radius: 50%; background: var(--oc-accent);
+  animation: oc-caret 1.1s ease-in-out infinite;
+}
+@keyframes oc-caret { 50% { transform: scale(0.55); opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .oc-stream__caret { animation: none; } }

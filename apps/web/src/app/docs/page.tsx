@@ -7,18 +7,38 @@ import { COST_DETAIL, MCP_URL, SITE_URL, installCommand, studioHref } from "@/li
 
 export const metadata: Metadata = {
   title: "Docs",
-  description: "Install an Original, render it in React or plain TypeScript, tune it with presets, and let your coding agent do the same.",
+  description: "Install Originals and Kit components with the outcraft CLI, theme the Kit, render Originals in React or plain TypeScript, and let your coding agent do the same.",
 };
 
 const toc = [
   ["install", "Install"],
-  ["react", "React"],
+  ["cli", "The outcraft CLI"],
+  ["kit", "Using the Kit"],
+  ["theming", "Theming"],
+  ["react", "Originals in React"],
   ["vanilla", "Without React"],
   ["presets", "Presets and sharing"],
   ["performance", "Performance and fallbacks"],
   ["agents", "Agents and MCP"],
   ["reference", "Parameter reference"],
 ] as const;
+
+const kitExample = `import { Select } from "@/components/outcraft/kit/select";
+
+<Select
+  placeholder="Region"
+  options={[
+    { value: "fra", label: "Frankfurt" },
+    { value: "hnd", label: "Tokyo" },
+  ]}
+  onValueChange={setRegion}
+/>`;
+
+const themeExample = `[data-oc-theme="light"], :root {
+  --oc-accent: #0f9f6e;
+  --oc-radius: 14px;
+  --oc-font: ui-serif, Georgia, serif;
+}`;
 
 function range(param: Param) {
   switch (param.type) {
@@ -34,7 +54,7 @@ export default function Docs() {
     <>
       <header className="page-head wrap">
         <h1>Docs</h1>
-        <p>Everything you need to put an Original into production, and to let your agent do it for you.</p>
+        <p>Everything you need to put Outcraft into production, and to let your agent do it for you.</p>
       </header>
       <div className="doc wrap">
         <nav className="doc__toc" aria-label="On this page">
@@ -43,19 +63,58 @@ export default function Docs() {
         <article className="prose">
           <h2 id="install">Install</h2>
           <p>
-            Originals are distributed as source through a shadcn-compatible registry. You own the code: it lands in your
-            project, not in <code>node_modules</code>. Each Original brings the shared runtime with it the first time.
+            Everything installs as source with the <code>outcraft</code> CLI. You own the code: it lands in your project, not in{" "}
+            <code>node_modules</code>. Run <code>npx outcraft init</code> once; it finds your framework, source folder and path
+            alias. Each Original brings the shared runtime with it the first time.
           </p>
-          <pre className="code code--light"><code>{installCommand("fluid-canvas")}</code></pre>
+          <pre tabIndex={0} className="code code--light"><code>{`npx outcraft@latest init\n${installCommand("fluid-canvas")}\n${installCommand("select")}`}</code></pre>
           <p>
-            That writes <code>components/outcraft/fluid-canvas/</code> (the engine and a React wrapper) and{" "}
-            <code>lib/outcraft/</code> (the runtime, about 11&nbsp;KB gzipped, shared by every Original). There are no
-            runtime dependencies beyond React.
+            That writes <code>components/outcraft/fluid-canvas/</code> (the engine and a React wrapper),{" "}
+            <code>components/outcraft/kit/select/</code>, and <code>lib/outcraft/</code>: the shared runtime, installed
+            once. There are no runtime dependencies beyond React.
           </p>
 
-          <h2 id="react">React</h2>
+          <h2 id="cli">The outcraft CLI</h2>
+          <table>
+            <thead><tr><th>Command</th><th>Does</th></tr></thead>
+            <tbody>
+              <tr><td><code>init</code></td><td>Detects Next.js, Vite or React Router, your source folder and path alias, and writes <code>outcraft.json</code>.</td></tr>
+              <tr><td><code>add &lt;name…&gt;</code></td><td>Writes the items and everything they require, rewriting runtime imports to your alias (or relative paths). Files you changed are kept unless you pass <code>--overwrite</code>.</td></tr>
+              <tr><td><code>list [originals|kit]</code></td><td>Everything you can add, by category.</td></tr>
+              <tr><td><code>diff [name…]</code></td><td>How your copies differ from the registry, line by line.</td></tr>
+              <tr><td><code>update &lt;name…&gt;</code></td><td>Takes the registry’s version of your copies.</td></tr>
+              <tr><td><code>preset &lt;original&gt; [name]</code></td><td>Prints a preset’s params as JSON.</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Every command takes <code>--dry-run</code>, and <code>--registry</code> to point at a fork or a local folder.
+            The registry is plain JSON at <code>/r/&lt;name&gt;.json</code>, described by{" "}
+            <a href={`${SITE_URL}/r/schema.json`}>its schema</a>.
+          </p>
+
+          <h2 id="kit">Using the Kit</h2>
+          <p>
+            Each <Link href="/kit">Kit component</Link> is a folder with one <code>.tsx</code> file and one CSS file. Import
+            it from where it landed; its styles come with it.
+          </p>
+          <pre tabIndex={0} className="code code--light"><code>{kitExample}</code></pre>
+          <p>
+            Components are controlled or uncontrolled with the same props (<code>value</code> or <code>defaultValue</code>,
+            plus <code>onValueChange</code>). Popups render in a portal, carry your theme and text direction with them, and
+            return focus where it came from. Each component’s page lists its keyboard map and accessibility notes.
+          </p>
+
+          <h2 id="theming">Theming</h2>
+          <p>
+            The Kit reads about thirty <code>--oc-*</code> custom properties. Put <code>data-oc-theme="dark"</code> on any
+            element for dark mode, or <code>"auto"</code> to follow the system, and override any token on any ancestor.
+            The <Link href="/kit/remix">Remix</Link> page writes a theme for you.
+          </p>
+          <pre tabIndex={0} className="code code--light"><code>{themeExample}</code></pre>
+
+          <h2 id="react">Originals in React</h2>
           <p>Every parameter is a typed prop. The canvas fills its parent, so give the parent a size.</p>
-          <pre className="code code--light"><code>{`import { FluidCanvas } from "@/components/outcraft/fluid-canvas";
+          <pre tabIndex={0} className="code code--light"><code>{`import { FluidCanvas } from "@/components/outcraft/fluid-canvas";
 
 export function Hero() {
   return (
@@ -85,7 +144,7 @@ export function Hero() {
 
           <h2 id="vanilla">Without React</h2>
           <p>The engines are framework-agnostic. <code>mount</code> returns a controller; call <code>dispose</code> and every GPU object is released.</p>
-          <pre className="code code--light"><code>{`import { mount } from "@/lib/outcraft/core";
+          <pre tabIndex={0} className="code code--light"><code>{`import { mount } from "@/lib/outcraft/core";
 import { ferrofluid } from "@/components/outcraft/ferrofluid/engine";
 
 const controller = mount(document.querySelector("#stage")!, ferrofluid, {
@@ -120,7 +179,7 @@ controller.dispose();`}</code></pre>
           <h2 id="agents">Agents and MCP</h2>
           <p>
             Outcraft speaks MCP. Connect it once and your coding agent can browse the Originals, read their schemas and
-            guidance, pick presets and install them, and still search the archived third-party catalogue.
+            guidance, pick presets, find the right Kit component, and still search the archived third-party catalogue.
           </p>
           <div style={{ display: "grid", gap: 10, margin: "0 0 20px" }}>
             <CopyChip light text={`claude mcp add --transport http outcraft-ui ${MCP_URL}`} label="Copy Claude Code command">claude mcp add --transport http outcraft-ui {MCP_URL.replace("https://", "")}</CopyChip>
@@ -133,6 +192,8 @@ controller.dispose();`}</code></pre>
               <tr><td><code>list_originals</code></td><td>Every Original with tags, cost and presets.</td></tr>
               <tr><td><code>get_original</code></td><td>Schema, presets, install command, usage example and do/don’t guidance.</td></tr>
               <tr><td><code>get_preset</code></td><td>One preset as resolved params, ready to pass as props.</td></tr>
+              <tr><td><code>list_kit</code></td><td>Kit components by category, or ranked for a need such as “dropdown with search”.</td></tr>
+              <tr><td><code>get_kit_component</code></td><td>Install command, exports, keyboard map, accessibility notes and an example.</td></tr>
               <tr><td><code>search_components</code>, <code>get_component</code>, <code>get_install_plan</code>, <code>list_libraries</code></td><td>The <Link href="/archive">Archive</Link> of third-party components, unchanged.</td></tr>
             </tbody>
           </table>

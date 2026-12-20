@@ -1,0 +1,28 @@
+.oc-drop { font-family: var(--oc-font); }
+.oc-drop__button {
+  display: grid; justify-items: center; gap: 6px; width: 100%; padding: 28px 16px;
+  border: 1.5px dashed var(--oc-line-strong); border-radius: var(--oc-radius-lg);
+  background: var(--oc-surface); color: var(--oc-text); cursor: pointer;
+  transition: border-color 180ms, background-color 180ms, transform 280ms var(--oc-ease);
+}
+.oc-drop__button:hover { border-color: color-mix(in oklab, var(--oc-text) 40%, transparent); background: var(--oc-surface-2); }
+.oc-drop[data-over] .oc-drop__button { border-color: var(--oc-accent); border-style: solid; background: var(--oc-accent-tint); transform: scale(1.01); }
+.oc-drop[data-disabled] .oc-drop__button { opacity: 0.5; cursor: not-allowed; }
+.oc-drop__icon { width: 24px; height: 24px; fill: none; stroke: var(--oc-text-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 300ms var(--oc-ease); }
+.oc-drop[data-over] .oc-drop__icon { transform: translateY(-3px); stroke: var(--oc-accent); }
+.oc-drop__title { font-size: var(--oc-text-md); font-weight: 500; }
+.oc-drop__title u { text-decoration-color: var(--oc-line-strong); text-underline-offset: 3px; }
+.oc-drop__hint { font-size: var(--oc-text-sm); color: var(--oc-text-3); }
+.oc-drop__error { margin: 8px 0 0; font-size: var(--oc-text-sm); color: var(--oc-danger); }
+.oc-attach {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 240px; padding: 5px 8px 5px 5px;
+  border-radius: 10px; background: var(--oc-surface-2); box-shadow: inset 0 0 0 1px var(--oc-line); font-family: var(--oc-font);
+}
+.oc-attach__thumb, .oc-attach__ext { flex: none; width: 30px; height: 30px; border-radius: 7px; object-fit: cover; }
+.oc-attach__ext { display: grid; place-items: center; background: var(--oc-surface); box-shadow: inset 0 0 0 1px var(--oc-line); font: 700 9px var(--oc-font); color: var(--oc-text-2); letter-spacing: 0.04em; }
+.oc-attach[data-uploading] .oc-attach__ext, .oc-attach[data-uploading] .oc-attach__thumb { mask: conic-gradient(#000 calc(var(--progress) * 1turn), rgb(0 0 0 / 0.25) 0); }
+.oc-attach__text { display: grid; min-width: 0; }
+.oc-attach__name { font-size: var(--oc-text-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-attach__size { font-size: 11px; color: var(--oc-text-3); }
+.oc-attach__remove { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--oc-text-3); cursor: pointer; }
+.oc-attach__remove:hover { background: var(--oc-highlight); color: var(--oc-text); }

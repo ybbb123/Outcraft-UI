@@ -3,6 +3,8 @@ import { CopyChip } from "@/components/CopyButton";
 import { Hero } from "@/components/Hero";
 import { Icon } from "@/components/Icon";
 import { Plate } from "@/components/Plate";
+import { HomeKit } from "@/components/kit/HomeKit";
+import { kit } from "@outcraft/kit/meta";
 import { MCP_URL } from "@/lib/site";
 
 const guarantees = [
@@ -13,7 +15,7 @@ const guarantees = [
   { title: "Cleans up after itself", body: "Every texture, buffer and program is tracked and released on unmount. The lab page proves the count returns to zero." },
   { title: "One context for many", body: "Small instances share a single WebGL context, so a gallery of live works doesn’t hit the browser’s context limit." },
   { title: "SSR-safe, typed", body: "Nothing touches the DOM at import time. Params are typed from the same schema that drives the Studio." },
-  { title: "Yours to change", body: "Installed as readable source in your repo, shadcn-style, MIT licensed. No black-box runtime." },
+  { title: "Yours to change", body: "One command writes readable source into your repo. MIT licensed, no runtime dependencies, nothing to eject from." },
 ];
 
 const agentExample = `{
@@ -21,7 +23,7 @@ const agentExample = `{
   "arguments": { "intent": "dark, luxurious hero for a music launch" }
 }
 → ferrofluid · preset "pulse"
-  install: npx shadcn add …/r/ferrofluid.json
+  install: npx outcraft add ferrofluid
   params:  { "pulse": 96, "strength": 1.2, "rimA": "#315bff" }
   notes:   "Place headlines in the top third, where the
             background is darkest."`;
@@ -51,6 +53,8 @@ export default function Home() {
         <Plate slug="portal-transition" hint="Click anywhere to open a portal" />
       </div>
 
+      <HomeKit count={kit.length} />
+
       <section className="section wrap" aria-labelledby="ship-title">
         <div className="section__head">
           <h2 id="ship-title" className="reveal">Built to ship, not to demo.</h2>
@@ -76,7 +80,7 @@ export default function Home() {
           <div className="agent__code">
             <CopyChip text={`claude mcp add --transport http outcraft-ui ${MCP_URL}`} label="Copy Claude Code command">claude mcp add --transport http outcraft-ui {MCP_URL.replace("https://", "")}</CopyChip>
             <CopyChip text={`codex mcp add outcraft-ui --url ${MCP_URL}`} label="Copy Codex command">codex mcp add outcraft-ui --url {MCP_URL.replace("https://", "")}</CopyChip>
-            <pre className="code" aria-label="Example MCP exchange (illustrative)"><code>{agentExample}</code></pre>
+            <pre tabIndex={0} className="code" aria-label="Example MCP exchange (illustrative)"><code>{agentExample}</code></pre>
           </div>
         </div>
       </section>

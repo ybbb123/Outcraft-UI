@@ -1,0 +1,34 @@
+.oc-slider {
+  --oc-slider: 0;
+  position: relative;
+  display: flex; align-items: center;
+  height: 28px; touch-action: none; cursor: pointer;
+  font-family: var(--oc-font);
+}
+.oc-slider[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+.oc-slider__track { position: relative; flex: 1; height: 4px; border-radius: 999px; background: var(--oc-surface-3); overflow: hidden; }
+.oc-slider__fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--oc-slider)); background: var(--oc-ink); border-radius: inherit; }
+:where([dir="rtl"]) .oc-slider__fill { transform-origin: right; }
+.oc-slider__thumb {
+  position: absolute; top: 50%; left: calc(var(--oc-slider) * 100%);
+  width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px var(--oc-line-strong), 0 1px 3px rgb(0 0 0 / 0.2), 0 4px 10px rgb(0 0 0 / 0.08);
+  outline: none;
+  transition: transform 200ms var(--oc-ease), box-shadow 160ms var(--oc-ease);
+}
+:where([dir="rtl"]) .oc-slider__thumb { left: auto; right: calc(var(--oc-slider) * 100%); margin: -9px -9px 0 0; }
+.oc-slider:hover .oc-slider__thumb { transform: scale(1.08); }
+.oc-slider[data-dragging] .oc-slider__thumb { transform: scale(1.18); cursor: grabbing; }
+.oc-slider__thumb:focus-visible { box-shadow: 0 0 0 1px var(--oc-line-strong), 0 0 0 4px color-mix(in oklab, var(--oc-accent) 35%, transparent); }
+.oc-slider__value {
+  position: absolute; bottom: calc(100% + 10px); left: 50%;
+  padding: 3px 7px; border-radius: 6px;
+  font: 500 11px/1.2 var(--oc-font); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--oc-on-ink); background: var(--oc-ink);
+  opacity: 0; transform: translate(-50%, 4px) scale(0.9);
+  transition: opacity 140ms var(--oc-ease), transform 200ms var(--oc-ease);
+  pointer-events: none;
+}
+.oc-slider[data-dragging] .oc-slider__value, .oc-slider__thumb:focus-visible .oc-slider__value { opacity: 1; transform: translate(-50%, 0) scale(1); }
+@media (prefers-reduced-motion: reduce) { .oc-slider__thumb, .oc-slider__value { transition: none; } }

@@ -1,0 +1,29 @@
+.oc-timeline { margin: 0; padding: 0; list-style: none; font-family: var(--oc-font); }
+.oc-timeline__step { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+.oc-timeline__step:last-child { padding-bottom: 0; }
+/* Rail segment to the next node; filled once this step is done. */
+.oc-timeline__step:not(:last-child)::before {
+  content: ""; position: absolute; left: 6.5px; top: 18px; bottom: 2px; width: 1.5px; border-radius: 1px;
+  background: linear-gradient(var(--oc-ink), var(--oc-ink)) top / 100% var(--fill, 0%) no-repeat, var(--oc-line-strong);
+  transition: --fill 400ms var(--oc-ease), background-size 500ms var(--oc-ease);
+}
+.oc-timeline__step[data-status="done"]:not(:last-child)::before { background-size: 100% 100%, auto; }
+.oc-timeline__node {
+  position: relative; flex: none; width: 15px; height: 15px; margin-top: 3px; border-radius: 50%;
+  background: var(--oc-surface); box-shadow: inset 0 0 0 1.5px var(--oc-line-strong);
+  transition: background-color 260ms var(--oc-ease), box-shadow 260ms;
+}
+.oc-timeline__step[data-status="running"] .oc-timeline__node { box-shadow: inset 0 0 0 4.5px var(--oc-accent); }
+.oc-timeline__step[data-status="running"] .oc-timeline__node::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--oc-accent); animation: oc-node 1.6s var(--oc-ease) infinite; }
+@keyframes oc-node { from { transform: scale(1); opacity: 0.45; } to { transform: scale(2.4); opacity: 0; } }
+.oc-timeline__step[data-status="done"] .oc-timeline__node { background: var(--oc-ink); box-shadow: none; }
+.oc-timeline__step[data-status="done"] .oc-timeline__node::before { content: ""; position: absolute; left: 4.5px; top: 3px; width: 3.5px; height: 6.5px; border: solid var(--oc-on-ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.oc-timeline__step[data-status="error"] .oc-timeline__node { background: var(--oc-danger); box-shadow: none; }
+.oc-timeline__step[data-status="skipped"] .oc-timeline__node { box-shadow: inset 0 0 0 1.5px var(--oc-line); }
+.oc-timeline__text { min-width: 0; flex: 1; }
+.oc-timeline__title { display: flex; gap: 8px; align-items: baseline; font-size: var(--oc-text-md); font-weight: 500; color: var(--oc-text); line-height: 1.45; }
+.oc-timeline__step[data-status="pending"] .oc-timeline__title, .oc-timeline__step[data-status="skipped"] .oc-timeline__title { color: var(--oc-text-3); }
+.oc-timeline__step[data-status="skipped"] .oc-timeline__title { text-decoration: line-through; }
+.oc-timeline__time { margin-inline-start: auto; font-size: var(--oc-text-sm); font-weight: 400; color: var(--oc-text-3); font-variant-numeric: tabular-nums; }
+.oc-timeline__detail { margin-top: 2px; font-size: var(--oc-text-sm); color: var(--oc-text-2); line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .oc-timeline__node::after { animation: none !important; } }

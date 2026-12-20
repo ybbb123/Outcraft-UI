@@ -5,7 +5,9 @@ export const REPO_URL = "https://github.com/ybbb123/Outcraft-UI";
 export const MCP_URL = `${SITE_URL}/mcp`;
 
 export const registryUrl = (slug: string) => `${SITE_URL}/r/${slug}.json`;
-export const installCommand = (slug: string) => `npx shadcn@latest add ${registryUrl(slug)}`;
+/** What a person types. The registry item for any name lives at registryUrl(name). */
+export const installCommand = (slug: string) => `npx outcraft@latest add ${slug}`;
+export const shortInstall = (slug: string) => `npx outcraft add ${slug}`;
 export const componentName = (o: Original<any>) => o.name.replace(/\s+/g, "");
 export const studioHref = (slug: string, preset?: string) => `/originals/${slug}${preset ? `?preset=${encodeURIComponent(preset)}` : ""}`;
 
