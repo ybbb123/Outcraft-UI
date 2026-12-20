@@ -66,11 +66,13 @@ export function OriginalCanvas<S extends Schema>(props: OriginalProps<S>) {
       ref={host}
       className={className}
       style={{ overflow: "hidden", ...style }}
-      role={label ? "img" : undefined}
-      aria-label={label}
+      role={label && !original.dom ? "img" : undefined}
+      aria-label={original.dom ? undefined : label}
       data-outcraft-host={original.slug}
     >
-      {children ? <div style={{ position: "relative", zIndex: 1, height: "100%", pointerEvents: "none" }}>{children}</div> : null}
+      {children ? (
+        <div data-outcraft-content="" style={{ position: "relative", zIndex: 1, height: "100%", pointerEvents: original.dom ? undefined : "none" }}>{children}</div>
+      ) : null}
     </div>
   );
 }

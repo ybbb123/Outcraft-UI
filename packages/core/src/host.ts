@@ -67,6 +67,8 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
   canvas.setAttribute("aria-hidden", "true");
   canvas.dataset.outcraft = original.slug;
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;";
+  if (original.dom === "over") canvas.style.cssText += "z-index:3;pointer-events:none;";
+  else if (original.dom === "under") canvas.style.cssText += "z-index:0;pointer-events:none;";
   if (getComputedStyle(element).position === "static") element.style.position = "relative";
   element.appendChild(canvas);
 

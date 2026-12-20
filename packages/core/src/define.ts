@@ -95,6 +95,13 @@ export interface OriginalDefinition<S extends Schema> {
   reducedMotion: "static" | "slow";
   /** CSS `background` used when WebGL2 is unavailable. */
   fallback: string;
+  /**
+   * Effects that work on real page elements placed inside the host.
+   * `over`: the canvas draws above the elements (cursors, overlays) and lets pointer events through.
+   * `under`: the canvas is a backdrop and the elements stay interactive above it.
+   * Omit for self-contained canvases.
+   */
+  dom?: "over" | "under";
   guidance: Guidance;
   setup(ctx: Context, params: ParamsOf<S>): Instance<S>;
 }

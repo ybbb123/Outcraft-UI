@@ -66,7 +66,8 @@ class Runtime {
     }
     if (any) {
       this.govern(delta);
-      this.raf = requestAnimationFrame(this.loop);
+      // A task may have called wake() during its tick; never schedule twice.
+      if (!this.raf) this.raf = requestAnimationFrame(this.loop);
     }
   };
 
