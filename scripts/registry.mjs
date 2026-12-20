@@ -8,7 +8,8 @@
 //   apps/web/public/r/kit.json            Kit catalogue (keyboard maps, a11y notes, examples, sizes)
 //   apps/web/public/r/preset.schema.json  JSON Schema for exported presets
 //   apps/web/public/llms.txt              LLM-readable index
-//   packages/mcp/data/{originals,kit}.json  bundled for the MCP server
+//   apps/web/public/r/theme.json          Kit design tokens (light, dark, scale)
+//   packages/mcp/data/{originals,kit,items,theme}.json  bundled for the MCP server
 //
 // Item files keep their source imports (`@outcraft/core`, `../select`). The CLI
 // rewrites `@outcraft/<runtime>` to the user's lib alias when it writes them.
@@ -113,7 +114,9 @@ function llms(originals, kitCatalogue) {
     "",
     "Install anything with `npx outcraft@latest add <name>` (run `npx outcraft@latest init` once first). Originals land in `components/outcraft/<slug>`, Kit components in `components/outcraft/kit/<name>`, the shared runtime in `lib/outcraft`. Originals fill their parent: give the parent a size, and keep real text in the DOM because canvases are decorative and aria-hidden. Kit components are themed by `--oc-*` CSS custom properties; set `data-oc-theme=\"dark\"` on an ancestor for dark mode.",
     "",
-    `MCP server (streamable HTTP): ${SITE}/mcp. Tools: suggest_originals, list_originals, get_original, get_preset, list_kit, get_kit_component, plus the archive tools search_components, get_component, get_install_plan, list_libraries.`,
+    `MCP server (streamable HTTP): ${SITE}/mcp. Start with compose (a page brief becomes a section plan with the Original and Kit components for each section and one install command) or suggest (one goal). Then get_item for any item's schema, guidance or keyboard map, get_preset for ready params, get_theme to turn a brand colour into Kit tokens, and add to receive the exact files the CLI would write when you cannot run a shell. Also list_originals, get_original, list_kit, get_kit_component, suggest_originals, and the archive tools search_components, get_component, get_install_plan, list_libraries.`,
+    "",
+    "Originals marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold, Field Lines) animate the real elements you put inside them and then hand them back, so text stays selectable and links work. With no children they show a built-in demo.",
     "",
     "## Originals",
     "",
@@ -141,9 +144,33 @@ function llms(originals, kitCatalogue) {
   lines.push("## Optional", "",
     `- [Originals catalogue](${SITE}/r/originals.json): schemas, presets, guidance and measured sizes`,
     `- [Kit catalogue](${SITE}/r/kit.json): keyboard maps, accessibility notes, examples and measured sizes`,
+    `- [Kit theme tokens](${SITE}/r/theme.json): light, dark and scale custom properties`,
     `- [Docs](${SITE}/docs)`,
     `- [Archive of third-party components](${SITE}/archive): frozen, searchable through the MCP`, "");
   return lines.join("\n");
+}
+
+/** The Kit's design tokens, read from base.css: light, dark and the shared scale. */
+function themeTokens(css) {
+  const block = selector => {
+    const start = css.indexOf(selector);
+    if (start < 0) throw new Error(`base.css has no ${selector} block`);
+    const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+    return Object.fromEntries([...body.matchAll(/(--oc-[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  };
+  return {
+    version: 1,
+    attribute: "data-oc-theme",
+    modes: ["light", "dark", "auto"],
+    light: block(':root, [data-oc-theme="light"]'),
+    dark: block('[data-oc-theme="dark"] {'),
+    scale: block(":root {\n  --oc-font"),
+    notes: [
+      "Every Kit component reads only these custom properties, so a theme is a block of values.",
+      "Set data-oc-theme=\"dark\" on any ancestor for dark, or \"auto\" to follow the system.",
+      "Override on :root (or any subtree) to rebrand; --oc-accent drives focus rings, selection and primary buttons.",
+    ],
+  };
 }
 
 const itemSchema = {
@@ -180,7 +207,9 @@ async function main() {
   await mkdir(out, { recursive: true });
   await mkdir(tmp, { recursive: true });
   const index = [];
+  const bundled = {};
   const write = async it => {
+    bundled[it.name] = it;
     await writeFile(join(out, `${it.name}.json`), JSON.stringify(it, null, 2));
     index.push({ name: it.name, kind: it.kind, title: it.title, description: it.description, requires: it.requires, ...(it.meta.category ? { category: it.meta.category } : {}) });
   };
@@ -260,10 +289,28 @@ async function main() {
     $schema: "http://json-schema.org/draft-07/schema#", title: "Outcraft preset", type: "object", required: ["original", "params"],
     properties: { original: { enum: originalsCatalogue.map(o => o.slug) }, version: { type: "string" }, params: { type: "object" } },
   }, null, 2));
+  await writeFile(join(out, "config.schema.json"), JSON.stringify({
+    $schema: "http://json-schema.org/draft-07/schema#", title: "outcraft.json", type: "object", required: ["paths"],
+    properties: {
+      framework: { enum: ["next", "vite", "react-router", "react", "unknown"] },
+      paths: {
+        type: "object", required: ["components", "lib"],
+        properties: { components: { type: "string", description: "Folder for Originals and Kit components." }, lib: { type: "string", description: "Folder for the shared runtime." } },
+      },
+      aliases: { type: "object", properties: { components: { type: "string" }, lib: { type: "string" } }, description: "Import aliases, such as @/lib/outcraft. Empty for relative imports." },
+      rsc: { type: "boolean", description: "Keep \"use client\" directives (Next.js App Router)." },
+      registry: { type: "string", description: "Registry base URL or folder. Defaults to the public registry." },
+    },
+  }, null, 2));
   await writeFile(join(root, "apps/web/public/llms.txt"), llms(originalsCatalogue, kitCatalogue));
   await mkdir(join(root, "packages/mcp/data"), { recursive: true });
   await writeFile(join(root, "packages/mcp/data/originals.json"), JSON.stringify({ version: 1, site: SITE, originals: originalsCatalogue }));
   await writeFile(join(root, "packages/mcp/data/kit.json"), JSON.stringify({ version: 1, site: SITE, kit: kitCatalogue }));
+  // Every item with its files, so the MCP `add` tool answers offline with exactly what the CLI would write.
+  await writeFile(join(root, "packages/mcp/data/items.json"), JSON.stringify({ version: VERSION, site: SITE, items: bundled }));
+  const theme = themeTokens(await read("packages/kit/src/base.css"));
+  await writeFile(join(out, "theme.json"), JSON.stringify(theme, null, 2));
+  await writeFile(join(root, "packages/mcp/data/theme.json"), JSON.stringify(theme));
 
   console.log(`runtime: ${Object.entries(runtimeSizes).map(([k, v]) => `${k} ${kb(v)}`).join(", ")} (gzip)`);
   for (const o of originalsCatalogue) console.log(`original ${o.slug.padEnd(18)} ${kb(o.size.gzip)}${o.size.withinBudget ? "" : "  OVER BUDGET"}`);

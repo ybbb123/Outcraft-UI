@@ -44,7 +44,7 @@ void main() {
   // Woven texture: a fine cross-hatch modulating the print.
   float weave = 0.94 + 0.06 * sin(vUv.x * 900.0) * sin(vUv.y * 600.0);
   vec3 l = normalize(vec3(-0.4, 0.6, 0.8));
-  float diff = max(dot(n, l), 0.0) * 0.75 + 0.35;
+  float diff = max(dot(n, l), 0.0) * 0.62 + 0.46;
   // Anisotropic satin sheen along the folds.
   vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
   float spec = pow(max(dot(n, h), 0.0), 18.0) * uSheen;
@@ -90,7 +90,10 @@ export const clothBanner = defineOriginal({
     let params: Params = initial;
     const program = gl.program(VERTEX, FRAGMENT);
     const subj = subject(ctx);
-    const sync = () => subj.sync(params.image, `${params.subject}|${params.text}`, () => poster(params.subject, 1400, 900, { text: params.text, seed: 8 }));
+    const sync = () => subj.sync(params.image, `${params.subject}|${params.text}`, () => poster(params.subject, 1400, 900, params.subject === "type"
+      // Natural canvas with ink-to-cobalt type: reads on dark and light pages alike.
+      ? { text: params.text, seed: 8, palette: ["#efe9dd", "#101010", "#315bff", "#101010"] }
+      : { text: params.text, seed: 1 }));
     sync();
 
     const N = COLS * ROWS;

@@ -24,7 +24,7 @@ export function Plate({ slug, light = false, hint }: { slug: string; light?: boo
       </div>
       <div className="label reveal">
         <div className="label__title">
-          <h2 id={`${slug}-title`}>{original.name}</h2>
+          <h3 id={`${slug}-title`}>{original.name}</h3>
           <p>{original.tagline}</p>
         </div>
         <div className="label__body">
