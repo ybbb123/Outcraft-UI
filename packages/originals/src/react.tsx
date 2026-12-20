@@ -1,5 +1,6 @@
 "use client";
 import { createOriginalComponent } from "@outcraft/react";
+import { pageFlythrough } from "./page-flythrough";
 import { agenticBuild } from "./agentic-build";
 import { spiralGallery } from "./spiral-gallery";
 import { liquidCursorReveal } from "./liquid-cursor-reveal";
@@ -27,3 +28,4 @@ export const ThermalLens = createOriginalComponent(thermalLens);
 export const LiquidCursorReveal = createOriginalComponent(liquidCursorReveal);
 export const SpiralGallery = createOriginalComponent(spiralGallery);
 export const AgenticBuild = createOriginalComponent(agenticBuild);
+export const PageFlythrough = createOriginalComponent(pageFlythrough);
