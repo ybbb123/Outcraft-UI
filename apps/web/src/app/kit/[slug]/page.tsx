@@ -6,7 +6,7 @@ import { CopyButton, CopyChip } from "@/components/CopyButton";
 import { Icon } from "@/components/Icon";
 import { KitStage } from "@/components/kit/KitStage";
 import { formatKB, kitBySlug, kitCategories, kitEntries } from "@/lib/kit";
-import { installCommand, shortInstall } from "@/lib/site";
+import { MCP_URL, installCommand, registryUrl, shortInstall } from "@/lib/site";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -29,6 +29,15 @@ export default async function KitItem({ params }: { params: Promise<{ slug: stri
   const siblings = k.requires.filter(r => all.some(e => e.slug === r));
   const importLine = `import { ${k.exports.filter(x => /^[A-Z]/.test(x) || x === "toast").join(", ")} } from "@/components/outcraft/kit/${k.slug}";`;
 
+  const agentPrompt = [
+    `Add the Outcraft Kit ${k.name} to this project.`,
+    `1. Run \`${installCommand(k.slug)}\` (it writes source into components/outcraft/kit/${k.slug} and its kit-core runtime; nothing else to install).`,
+    `2. Use it like this:\n${importLine}\n\n${k.example}`,
+    k.keyboard ? `3. Keep the keyboard behaviour intact: ${k.keyboard.map(([keys, does]) => `${keys} ${does.toLowerCase()}`).join("; ")}.` : null,
+    `Accessibility it already handles: ${k.a11y.join("; ")}.`,
+    `Theme it with --oc-* CSS variables, not by editing its CSS. Registry item: ${registryUrl(k.slug)}. Outcraft MCP (get_kit_component "${k.slug}"): ${MCP_URL}`,
+  ].filter(Boolean).join("\n\n");
+
   return (
     <div className="kit-doc wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/kit">Kit</Link><span aria-hidden="true">/</span><span>{category}</span></nav>
@@ -38,6 +47,7 @@ export default async function KitItem({ params }: { params: Promise<{ slug: stri
         <p className="kit-doc__craft">{k.craft}</p>
         <div className="kit-doc__actions">
           <CopyChip light text={installCommand(k.slug)} label="Copy install command">{shortInstall(k.slug)}</CopyChip>
+          <CopyButton text={agentPrompt} label="Copy agent prompt" className="btn btn--sm btn--ghost" />
           <Link className="btn btn--sm btn--ghost" href="/kit/remix">Theme it <Icon name="arrow" /></Link>
         </div>
       </header>

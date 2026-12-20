@@ -270,7 +270,7 @@ code, kbd, pre { font-family: var(--font-mono); font-size: 0.92em; }
 }
 .search svg { width: 18px; height: 18px; color: var(--stone); flex: none; }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; font-size: 1rem; }
-.search input::placeholder { color: var(--stone-2); }
+.search input::placeholder { color: var(--stone); }
 .search:focus-within { box-shadow: 0 0 0 2px var(--cobalt); }
 
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mat); padding: 0 var(--mat); }
@@ -363,6 +363,7 @@ code, kbd, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .prose h2:first-child { margin-top: 0; }
 .prose h3 { font-size: 1.1rem; letter-spacing: -0.015em; margin: 32px 0 10px; }
 .prose p, .prose ul, .prose ol { margin: 0 0 16px; color: var(--graphite); }
+.prose > p, .prose > ul, .prose > ol { max-width: 60ch; }
 .prose li { margin: 6px 0; }
 .prose :not(pre) > code { padding: 0.15em 0.4em; border-radius: 6px; background: var(--mist); font-size: 0.86em; }
 .prose .code { margin: 0 0 20px; }
