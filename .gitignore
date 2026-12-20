@@ -4,3 +4,9 @@ dist/
 .env*
 .DS_Store
 data/.sync-*
+.next/
+out/
+*.tsbuildinfo
+apps/web/public/r/
+apps/web/public/llms.txt
+apps/web/src/generated/

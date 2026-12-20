@@ -1,0 +1,297 @@
+import { defineOriginal, luminance, p, rgb, type ParamsOf } from "@outcraft/core";
+import { HASH, HEADER, NOISE, type Geometry, type PingPong, type Texture } from "@outcraft/gl";
+import { fillFromRaster, fillShape, rasterImage, rasterText, type Frame2D } from "../_shared/sample";
+
+const schema = {
+  shape: p.select("text", ["text", "sphere", "ring", "galaxy", "image"] as const, { label: "Shape", group: "Form" }),
+  text: p.text("Outcraft / Good isn't / good enough.", { label: "Text", group: "Form", maxLength: 120, description: "Phrases separated by “/” cycle automatically. Use \\n for a line break." }),
+  image: p.image("", { label: "Image", group: "Form", description: "Image URL for the image shape (sampled by brightness)." }),
+  interval: p.number(4.5, { min: 1.5, max: 15, step: 0.1, unit: "s", label: "Phrase interval", group: "Form" }),
+  font: p.select("sans", ["sans", "serif", "mono"] as const, { label: "Font", group: "Form" }),
+  size: p.number(1, { min: 0.3, max: 1.4, step: 0.01, label: "Form size", group: "Form" }),
+  offsetY: p.number(0, { min: -0.8, max: 0.8, step: 0.01, label: "Vertical offset", group: "Form", description: "Shift the form up (+) or down (−), e.g. to clear a headline." }),
+  count: p.number(160000, { min: 10000, max: 400000, step: 10000, label: "Particles", group: "Particles", description: "Capped by the device tier (low 50k, medium 140k, high 300k)." }),
+  pointSize: p.number(1.6, { min: 0.5, max: 6, step: 0.1, label: "Point size", group: "Particles" }),
+  colorA: p.color("#f5f5f5", { label: "Colour A", group: "Look" }),
+  colorB: p.color("#315bff", { label: "Colour B", group: "Look" }),
+  hot: p.color("#9fd0ff", { label: "Motion glow", group: "Look", description: "Colour particles shift toward while moving fast." }),
+  background: p.color("#050507", { label: "Background", group: "Look" }),
+  transparent: p.boolean(false, { label: "Transparent", group: "Look" }),
+  morphSpeed: p.number(5, { min: 0.5, max: 20, step: 0.1, label: "Morph speed", group: "Motion" }),
+  turbulence: p.number(0.35, { min: 0, max: 3, step: 0.01, label: "Turbulence", group: "Motion" }),
+  repel: p.number(1.2, { min: 0, max: 5, step: 0.05, label: "Cursor force", group: "Motion" }),
+  depth: p.number(0.35, { min: 0, max: 1, step: 0.01, label: "Parallax", group: "Motion", description: "How much the cloud turns toward the cursor." }),
+};
+type Params = ParamsOf<typeof schema>;
+
+const LIMIT = { low: 50000, medium: 140000, high: 300000 } as const;
+const FONTS = { sans: "Geist, Inter, ui-sans-serif, system-ui, sans-serif", serif: "'Instrument Serif', 'Times New Roman', serif", mono: "'Geist Mono', ui-monospace, monospace" } as const;
+const CAM = 4, FOCAL = 2.4;
+
+const SIM_VERTEX = /* glsl */ `#version 300 es
+in vec2 position; out vec2 vUv;
+void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }`;
+
+const VELOCITY = `${HEADER}${HASH}${NOISE}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPos, uVel, uTarget;
+uniform float uDt, uTime, uStiffness, uTurbulence, uBurst, uRepel, uPointerActive, uSize, uOffset;
+uniform vec2 uPointer;
+void main() {
+  vec4 pos = texture(uPos, vUv);
+  vec3 v = texture(uVel, vUv).xyz;
+  vec4 target = texture(uTarget, vUv);
+  target.xyz = target.xyz * uSize + vec3(0.0, uOffset, 0.0);
+  float seed = target.w;
+  vec3 to = target.xyz - pos.xyz;
+  // Staggered stiffness makes morphs cascade instead of snapping in unison.
+  float k = uStiffness * (0.35 + 0.65 * seed) * mix(1.0, 0.12, smoothstep(0.15, 0.5, uBurst));
+  vec3 acc = to * k * k * 0.5 - v * k * 1.1;
+  float swirl = uTurbulence * (0.25 + 2.5 * uBurst) * (0.6 + seed * 0.8);
+  acc += curl(pos.xyz * 0.55 + vec3(0.0, 0.0, uTime * 0.08)) * swirl;
+  vec2 d = pos.xy - uPointer;
+  float r2 = dot(d, d);
+  float push = uRepel * uPointerActive * exp(-r2 / 0.12);
+  acc.xy += normalize(d + 1e-5) * push * 14.0;
+  acc.z += push * 6.0 * (seed - 0.5);
+  // Dispersal: each particle has its own escape direction while a morph is in flight.
+  vec3 dir = hash33(vec3(vUv * 4096.0, seed * 97.0)) - 0.5;
+  acc += dir * uBurst * uBurst * 26.0;
+  v += acc * uDt;
+  o = vec4(v, 1.0);
+}`;
+
+const POSITION = `${HEADER}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPos, uVel; uniform float uDt;
+void main() {
+  vec4 pos = texture(uPos, vUv);
+  o = vec4(pos.xyz + texture(uVel, vUv).xyz * uDt, pos.w);
+}`;
+
+const RENDER_VERTEX = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uPos, uVel, uTarget;
+uniform int uSide;
+uniform float uAspect, uPointSize, uDpr, uRotX, uRotY;
+uniform vec3 uA, uB, uHot;
+out vec3 vColor; out float vAlpha;
+void main() {
+  ivec2 c = ivec2(gl_VertexID % uSide, gl_VertexID / uSide);
+  vec3 p = texelFetch(uPos, c, 0).xyz;
+  vec3 v = texelFetch(uVel, c, 0).xyz;
+  float seed = texelFetch(uTarget, c, 0).w;
+  float cy = cos(uRotY), sy = sin(uRotY), cx = cos(uRotX), sx = sin(uRotX);
+  p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+  p = vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);
+  float w = ${CAM.toFixed(1)} - p.z;
+  gl_Position = vec4(p.x * ${FOCAL.toFixed(2)} / uAspect, p.y * ${FOCAL.toFixed(2)}, 0.0, w);
+  float speed = length(v);
+  gl_PointSize = max(1.0, uPointSize * uDpr * (${CAM.toFixed(1)} / w) * (0.6 + seed * 0.8));
+  vec3 base = mix(uA, uB, smoothstep(0.15, 0.95, seed * 0.6 + (p.y + 1.6) * 0.18));
+  vColor = mix(base, uHot, clamp(speed * 0.35, 0.0, 1.0));
+  vAlpha = 0.55 + 0.45 * seed;
+}`;
+
+const RENDER_FRAGMENT = `${HEADER}
+in vec3 vColor; in float vAlpha; out vec4 o;
+uniform float uIntensity;
+void main() {
+  vec2 q = gl_PointCoord - 0.5;
+  float d = dot(q, q);
+  if (d > 0.25) discard;
+  float a = smoothstep(0.25, 0.0, d) * vAlpha * uIntensity;
+  o = vec4(vColor * a, a);
+}`;
+
+export const particleMorph = defineOriginal({
+  slug: "particle-morph",
+  name: "Particle Morph",
+  tagline: "Hundreds of thousands of particles that become your words.",
+  description:
+    "A GPGPU particle system. Positions and velocities live in float textures and are integrated entirely on the GPU, with springs toward a target cloud, curl-noise turbulence and a cursor force field. Targets are sampled from text, images or procedural forms, and phrases cascade from one to the next.",
+  medium: "WebGL2 · GPGPU float textures · curl noise · springs",
+  version: "1.0.0",
+  tags: {
+    mood: ["cinematic", "futuristic", "elegant", "cosmic"],
+    capability: ["gpgpu", "particles", "3d", "typography"],
+    interaction: ["cursor", "touch", "click", "ambient"],
+    use: ["hero headline", "brand moment", "product launch", "loading state", "data story"],
+  },
+  cost: "high",
+  schema,
+  presets: {
+    monolith: {},
+    cobalt: { colorA: "#315bff", colorB: "#8fb3ff", hot: "#ffffff", background: "#02030a" },
+    galaxy: { shape: "galaxy", colorA: "#ffd7a8", colorB: "#6a7dff", hot: "#ffffff", turbulence: 0.2, pointSize: 1.3, depth: 0.6 },
+    planet: { shape: "sphere", colorA: "#b9f3ff", colorB: "#315bff", turbulence: 0.15, depth: 0.8 },
+    paper: { background: "#f4f2ee", colorA: "#101010", colorB: "#315bff", hot: "#d6482f", pointSize: 1.4 },
+    halo: { shape: "ring", colorA: "#ffffff", colorB: "#ff6bd6", hot: "#ffd36b", depth: 0.7 },
+  },
+  reducedMotion: "slow",
+  fallback: "radial-gradient(60% 50% at 50% 50%, #315bff33, transparent 70%), #050507",
+  guidance: {
+    summary: "A GPU particle cloud that morphs between headlines, shapes and images.",
+    use: ["Hero headlines that need a memorable entrance", "Cycling taglines or product names", "Abstract 3D brand forms (sphere, ring, galaxy)"],
+    avoid: ["Long sentences (more than ~16 characters per line gets thin)", "Text that must be selectable or SEO-indexed — render a real heading for that and mark the canvas decorative", "Low-end mobile as the only content (use the low tier)"],
+    notes: [
+      "Put the real headline in the DOM (visually hidden or as a caption); the canvas is aria-hidden.",
+      "Fonts must be loaded before mount for exact glyph shapes; Geist is the default and falls back to system sans.",
+      "Particle count is capped per device tier automatically; set count lower for small cards.",
+      "On light backgrounds the blend mode switches automatically from additive to normal.",
+    ],
+  },
+  setup(ctx, initial) {
+    const { gl } = ctx;
+    if (!gl.caps.floatTargets) throw new Error("Particle Morph requires float render targets");
+    const raw = gl.gl;
+    let params: Params = initial;
+    const velocityProgram = gl.program(SIM_VERTEX, VELOCITY);
+    const positionProgram = gl.program(SIM_VERTEX, POSITION);
+    const renderProgram = gl.program(RENDER_VERTEX, RENDER_FRAGMENT);
+
+    let side = 0, count = 0;
+    let pos: PingPong | null = null, vel: PingPong | null = null;
+    let target: Texture | null = null;
+    let points: Geometry | null = null;
+    let data = new Float32Array(0);
+    let width = 1, height = 1, dpr = 1;
+    let frameBox: Frame2D = { halfW: 1, halfH: 1 };
+    let phrase = 0, phraseClock = 0, burst = 1, dirty = true, lastPresses = 0;
+    let rotX = 0, rotY = 0, image: HTMLImageElement | null = null, imageSrc = "";
+    const pointer = new Float32Array(2);
+
+    function allocate() {
+      const wanted = Math.min(params.count, LIMIT[ctx.quality]);
+      const nextSide = Math.ceil(Math.sqrt(wanted));
+      if (nextSide === side) return;
+      side = nextSide;
+      count = side * side;
+      pos?.dispose(); vel?.dispose(); target?.dispose(); points?.dispose();
+      pos = gl.pingPong(side, side, { float: true, filter: "nearest" });
+      vel = gl.pingPong(side, side, { float: true, filter: "nearest" });
+      target = gl.texture({ float: true, filter: "nearest", width: side, height: side });
+      data = new Float32Array(count * 4);
+      // Start as a loose nebula so the first morph is an entrance.
+      for (let i = 0; i < count; i++) {
+        const r = 2.2 * Math.cbrt(ctx.random()), t = ctx.random() * Math.PI * 2, u = ctx.random() * 2 - 1, s = Math.sqrt(1 - u * u);
+        data[i * 4] = r * s * Math.cos(t) * 1.4; data[i * 4 + 1] = r * s * Math.sin(t); data[i * 4 + 2] = r * u; data[i * 4 + 3] = ctx.random();
+      }
+      const seedTex = gl.texture({ float: true, filter: "nearest", width: side, height: side });
+      seedTex.upload(data, side, side);
+      // Copy seed positions into the position ping-pong by rendering it through the position pass with zero velocity.
+      gl.pass(positionProgram, pos.write, { uPos: seedTex, uVel: vel.read, uDt: 0 });
+      pos.swap();
+      seedTex.dispose();
+      points = gl.geometry([], count, raw.POINTS);
+      dirty = true;
+      burst = 1;
+    }
+
+    function phrases() {
+      return params.text.split("/").map(s => s.trim()).filter(Boolean);
+    }
+
+    function rebuildTarget() {
+      if (!target) return;
+      dirty = false;
+      if (params.shape === "text") {
+        const list = phrases();
+        const text = list.length ? list[phrase % list.length]! : " ";
+        fillFromRaster(rasterText(text, FONTS[params.font]), frameBox, count, data, ctx.random, 0.84);
+      } else if (params.shape === "image" && image) {
+        fillFromRaster(rasterImage(image), frameBox, count, data, ctx.random, 0.86, 0.2);
+      } else {
+        fillShape(params.shape === "image" ? "sphere" : params.shape, frameBox, count, data, ctx.random);
+      }
+      target.upload(data, side, side);
+    }
+
+    function syncImage() {
+      if (params.image === imageSrc) return;
+      imageSrc = params.image;
+      image = null;
+      if (!imageSrc) return;
+      ctx.loadImage(imageSrc).then(img => {
+        if (imageSrc !== params.image) return;
+        image = img; dirty = true; burst = 1; ctx.invalidate();
+      }).catch(() => {});
+    }
+    syncImage();
+
+    // Re-rasterise once webfonts arrive so glyphs match the page.
+    let fontsReady = false;
+    document.fonts?.ready.then(() => { fontsReady = true; dirty = true; ctx.invalidate(); });
+
+    return {
+      resize(w, h, ratio) {
+        width = w; height = h; dpr = ratio;
+        const halfH = CAM / FOCAL;
+        const next = { halfW: halfH * (w / h), halfH };
+        if (Math.abs(next.halfW - frameBox.halfW) / frameBox.halfW > 0.04) dirty = true;
+        frameBox = next;
+        allocate();
+      },
+      update(next, changed) {
+        params = next;
+        if (changed.includes("count")) allocate();
+        if (changed.includes("image")) syncImage();
+        if (changed.some(k => k === "shape" || k === "text" || k === "font")) { phrase = 0; phraseClock = 0; dirty = true; burst = Math.max(burst, 0.6); }
+      },
+      frame(frame) {
+        if (!pos || !vel || !target || !points) return;
+        if (dirty) rebuildTarget();
+        const dt = Math.min(frame.delta, 1 / 30);
+        const ptr = frame.pointer;
+
+        if (params.shape === "text" && phrases().length > 1 && dt > 0) {
+          phraseClock += dt;
+          if (phraseClock > params.interval) { phraseClock = 0; phrase++; dirty = true; burst = Math.max(burst, 0.55); }
+        }
+        if (ptr.presses !== lastPresses) { lastPresses = ptr.presses; burst = 1; }
+        burst = Math.max(0, burst - dt * 0.75);
+
+        // Parallax: ease the cloud toward the pointer, idle drift otherwise.
+        const tx = ptr.inside ? (ptr.y - 0.5) * -0.6 * params.depth : Math.sin(frame.time * 0.21) * 0.08 * params.depth;
+        const ty = ptr.inside ? (ptr.x - 0.5) * 1.0 * params.depth : Math.sin(frame.time * 0.13) * 0.22 * params.depth;
+        const ease = 1 - Math.exp(-dt * 3);
+        rotX += (tx - rotX) * ease;
+        rotY += (ty - rotY) * ease;
+        pointer[0] = (ptr.x * 2 - 1) * frameBox.halfW;
+        pointer[1] = (ptr.y * 2 - 1) * frameBox.halfH;
+
+        if (dt > 0 || frame.index === 0) {
+          const step = dt > 0 ? dt : 1 / 60;
+          gl.pass(velocityProgram, vel.write, {
+            uPos: pos.read, uVel: vel.read, uTarget: target, uDt: step, uTime: frame.time,
+            uStiffness: params.morphSpeed, uTurbulence: params.turbulence, uBurst: burst,
+            uSize: params.size, uOffset: params.offsetY * frameBox.halfH,
+            uRepel: params.repel, uPointerActive: ptr.inside && ptr.idle < 1.5 ? 1 : 0, uPointer: pointer,
+          });
+          vel.swap();
+          gl.pass(positionProgram, pos.write, { uPos: pos.read, uVel: vel.read, uDt: step });
+          pos.swap();
+        }
+
+        ctx.output();
+        const bg = rgb(params.background);
+        if (params.transparent) gl.clear(0, 0, 0, 0); else gl.clear(bg[0], bg[1], bg[2], 1);
+        const light = !params.transparent && luminance(params.background) > 0.45;
+        raw.enable(raw.BLEND);
+        if (light) raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
+        else raw.blendFunc(raw.ONE, raw.ONE);
+        const density = Math.sqrt(140000 / count);
+        renderProgram.use().uniforms({
+          uPos: pos.read, uVel: vel.read, uTarget: target, uSide: side,
+          uAspect: width / height, uPointSize: params.pointSize, uDpr: dpr,
+          uRotX: rotX, uRotY: rotY,
+          uA: rgb(params.colorA), uB: rgb(params.colorB), uHot: rgb(params.hot),
+          uIntensity: (light ? 0.85 : 0.3) * Math.min(1.6, density),
+        });
+        points.draw();
+        raw.disable(raw.BLEND);
+        void fontsReady;
+      },
+    };
+  },
+});

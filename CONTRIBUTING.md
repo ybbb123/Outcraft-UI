@@ -1,41 +1,42 @@
 # Contributing to Outcraft UI
 
-Thank you for helping improve component discovery. Quality and provenance matter more than raw component counts.
+Outcraft ships a small number of Originals, each held to a high bar. A new Original, a better preset or a sharper shader is worth more than a long list of effects.
 
 ## Get started
 
 1. Fork and clone the repository.
 2. Use Node.js 24 and run `npm ci`.
-3. Run `npm run build`, `npm test` and `npm run dev`.
-4. Make a focused change and open a pull request against `main`.
+3. Run `npm run dev`, `npm test` and `npm run typecheck`.
+4. Make a focused change and open a pull request against `next` (or `main` once v2 has shipped).
 
 ## Where to work
 
 | Path | Responsibility |
 | --- | --- |
-| `data/sources.mjs` | Upstream source definitions |
-| `scripts/upstream.mjs` | Import adapters |
-| `lib/taxonomy.mjs` | Component classification |
-| `lib/search.mjs` | Shared search ranking |
-| `site/` | Catalogue interface and demo fixtures |
-| `api/` and `bin/` | MCP entry points |
-| `test/` | Automated checks |
+| `packages/originals/src/<slug>/` | One Original: schema, presets, guidance, engine |
+| `packages/core/` | Schema system, runtime, `mount()` |
+| `packages/gl/` | WebGL2 toolkit and GLSL chunks |
+| `packages/motion/` | Springs, easing, sequencing |
+| `packages/react/` | React adapter |
+| `packages/mcp/`, `api/` | MCP server and its Vercel function |
+| `apps/web/` | The site, Studio and quality harness |
+| `scripts/registry.mjs` | Registry, `llms.txt` and size measurement |
+| `legacy/` | The frozen v1 catalogue (see its own README) |
 
-## Adding a library or component
+## The bar for an Original
 
-Use an official feed or repository and record its license, source, version and install method. Preserve meaningful implementation variants. Do not republish restricted source, paid components or assets without permission. If a component cannot be bundled lawfully or reliably, index its upstream reference instead.
+An Original must be something a coding agent cannot produce on its own, and it must hold up in production:
 
-For a new live demo, follow the [preview requirements](docs/preview-expansion.md). Test the actual component, not an approximate recreation or an embedded documentation page. Check rendering, interaction, clipping, responsive behavior and reduced motion where relevant.
+- Holds 60 fps at the default tier on a mid-range laptop, with a lower tier for phones.
+- Allocates nothing per frame, and returns the GPU object count to zero after `dispose()` (`/lab?harness` checks this).
+- Stays within 20 KB gzipped, excluding the shared runtime (`npm run registry` prints sizes).
+- Declares reduced-motion behaviour and a CSS fallback, works with touch and keyboard, and keeps text in the DOM.
+- Ships presets that look finished on their own, and guidance that says when not to use it.
 
 ## Before opening a pull request
 
-- Run `npm run build` and `npm test`.
-- Add regression coverage for changed search, ingestion or MCP behavior.
-- For UI changes, include screenshots or a short recording and check desktop, mobile and keyboard interaction.
-- For install claims, describe the actual project fixture, versions and commands used.
-- Keep unrelated refactors and generated data churn out of the change.
-- Never include credentials, private data or unreviewed executable upstream code.
-
-The Catalogue workflow runs on pull requests. A passing CI run is required evidence, not a substitute for reviewing a visual or compatibility change.
-
-By contributing, you agree that your original contributions are licensed under the project's MIT license. Third-party material must retain its own applicable notices and terms.
+- Run `npm run typecheck`, `npm test` and `npm run build`.
+- Run `/lab?harness` locally and include the result for any engine change.
+- For visual changes, include a short recording at desktop and mobile sizes.
+- Keep unrelated refactors and generated output (`apps/web/public/r`, `llms.txt`) out of the change.
+- Never include credentials, private data or assets you do not have the right to publish.

@@ -1,4 +1,7 @@
-name: Catalogue
+name: Catalogue (Archive)
+
+# Keeps the frozen third-party catalogue fresh for the /archive page and the MCP archive tools.
+# The legacy gallery and its data still publish to GitHub Pages from legacy/.
 
 on:
   push:
@@ -19,6 +22,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: legacy
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,6 +33,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: legacy/package-lock.json
       - run: npm ci --ignore-scripts
       - name: Refresh upstream sources
         if: github.event_name != 'pull_request'
@@ -39,7 +46,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: legacy/dist
 
   deploy:
     if: github.event_name != 'pull_request'

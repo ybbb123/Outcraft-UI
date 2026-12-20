@@ -1,0 +1,9 @@
+{
+  "name": "@outcraft/mcp",
+  "version": "2.0.0-next.0",
+  "private": true,
+  "type": "module",
+  "description": "Outcraft MCP server: Originals plus the archive of third-party components.",
+  "exports": { ".": "./lib/mcp.mjs", "./originals": "./lib/originals.mjs" },
+  "bin": { "outcraft-ui-mcp": "./bin/outcraft-mcp.mjs", "ybc-ui-mcp": "./bin/outcraft-mcp.mjs" }
+}

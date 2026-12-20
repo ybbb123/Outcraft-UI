@@ -1,0 +1,12 @@
+{
+  "name": "@outcraft/archive",
+  "version": "2.0.0-next.0",
+  "private": true,
+  "description": "Search over the frozen catalogue of third-party components (the Outcraft Archive).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./search": "./src/search.mjs",
+    "./taxonomy": "./src/taxonomy.mjs"
+  }
+}
