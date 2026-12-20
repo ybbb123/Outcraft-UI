@@ -78,15 +78,19 @@ void main() {
     qp = vec2(ptr.x * pz, pz + uTravel) * 1.6;
     fog = exp(-z * 0.11);
   } else if (uMode < 1.5) {
-    q = p * 2.2;
-    qp = ptr * 2.2;
+    // Flat: density counts cells across the height.
+    q = p * 7.0;
+    qp = ptr * 7.0;
   } else {
     // Tunnel: angle around, depth along.
     float r = length(p) + 1e-3;
-    float a = atan(p.y, p.x) / 6.28318 * 12.0;
+    // A whole number of spokes after density scaling, so the seam at ±π closes cleanly.
+    float spokes = max(4.0, floor(12.0 * uDensity / 14.0 + 0.5)) * 14.0 / uDensity;
+    float a = atan(p.y, p.x) / 6.28318 * spokes;
     q = vec2(a, 1.2 / r + uTravel);
-    float pr = length(ptr) + 1e-3;
-    qp = vec2(atan(ptr.y, ptr.x) / 6.28318 * 12.0, 1.2 / pr + uTravel);
+    // atan(0, 0) is undefined (NaN on some GPUs), so nudge a centred pointer off the axis.
+    vec2 pc = length(ptr) < 1e-3 ? vec2(1e-3, 0.0) : ptr;
+    qp = vec2(atan(pc.y, pc.x) / 6.28318 * spokes, 1.2 / length(pc) + uTravel);
     fog = smoothstep(0.0, 0.35, r);
   }
 
@@ -176,7 +180,7 @@ export const warpedGrid = defineOriginal({
           uRes: res, uPointer: ptr, uTime: frame.time, uMode: MODES[params.mode], uDensity: params.density,
           uWidth: params.lineWidth * frame.dpr, uDots: params.dots, uMass: params.mass, uRipple: params.ripple,
           uDrift: params.drift, uGlow: params.glow, uPointerOn: hover, uTravel: travel,
-          uWells: mapWells(wells, params.mode, width / height, travel),
+          uWells: mapWells(wells, params.mode, width / height, travel, params.density),
           uLine: rgb(params.line), uAccent: rgb(params.accent), uBg: rgb(params.background),
         });
         gl.fullscreen();
@@ -187,13 +191,14 @@ export const warpedGrid = defineOriginal({
 
 // Wells are stored in pointer UV; convert them into the same grid space the shader warps in.
 const mapped = new Float32Array(WELLS * 4);
-function mapWells(src: Float32Array, mode: keyof typeof MODES, aspect: number, travel: number) {
+function mapWells(src: Float32Array, mode: keyof typeof MODES, aspect: number, travel: number, density: number) {
+  const spokes = (Math.max(4, Math.round((12 * density) / 14)) * 14) / density;
   for (let i = 0; i < WELLS; i++) {
     const x = (src[i * 4]! - 0.5) * aspect, y = src[i * 4 + 1]! - 0.5;
     let qx = x, qy = y;
     if (mode === "plane") { const z = 1 / Math.max(0.12 - y, 0.02); qx = x * z * 1.6; qy = (z + travel) * 1.6; }
-    else if (mode === "flat") { qx = x * 2.2; qy = y * 2.2; }
-    else { const r = Math.hypot(x, y) + 1e-3; qx = (Math.atan2(y, x) / (Math.PI * 2)) * 12; qy = 1.2 / r + travel; }
+    else if (mode === "flat") { qx = x * 7; qy = y * 7; }
+    else { const r = Math.hypot(x, y) + 1e-3; qx = (Math.atan2(y, x) / (Math.PI * 2)) * spokes; qy = 1.2 / r + travel; }
     mapped[i * 4] = qx; mapped[i * 4 + 1] = qy; mapped[i * 4 + 2] = src[i * 4 + 2]!; mapped[i * 4 + 3] = src[i * 4 + 3]!;
   }
   return mapped;

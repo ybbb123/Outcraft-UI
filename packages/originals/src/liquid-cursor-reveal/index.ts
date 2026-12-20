@@ -103,9 +103,11 @@ vec3 normalAt(vec3 p, float which) {
 }
 
 vec3 env(vec3 d) {
-  vec3 col = mix(uBg * 0.6, uBg + vec3(0.32), smoothstep(-0.4, 0.8, d.y));
-  col += vec3(1.6) * exp(-pow(length(d.xy - vec2(-0.55, 0.55)) * 3.0, 2.0)) * step(0.0, d.z);   // softbox key
-  col += vec3(0.9) * exp(-pow((d.x - 0.75) * 6.0, 2.0)) * smoothstep(-0.2, 0.6, d.y);           // strip light
+  // A photographic studio: dark floor, bright graded sky, a horizon line chrome can catch.
+  vec3 col = mix(uBg * 0.5, vec3(0.78, 0.8, 0.86), smoothstep(-0.05, 0.9, d.y));
+  col = mix(col, vec3(0.05), smoothstep(0.0, -0.25, d.y));
+  col += vec3(2.4) * exp(-pow(length(d.xy - vec2(-0.55, 0.55)) * 2.6, 2.0));                    // softbox key
+  col += vec3(1.6) * exp(-pow((d.x - 0.75) * 7.0, 2.0)) * smoothstep(-0.2, 0.6, d.y);           // strip light
   col += uAccent * 1.2 * exp(-pow((d.y + 0.05) * 10.0, 2.0)) * step(d.z, 0.2);                  // horizon glow
   return col;
 }

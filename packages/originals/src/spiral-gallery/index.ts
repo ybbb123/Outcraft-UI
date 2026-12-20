@@ -12,7 +12,7 @@ const schema = {
   radius: p.number(1.3, { min: 0.6, max: 2, step: 0.01, label: "Radius", group: "Shape" }),
   rise: p.number(0.26, { min: 0, max: 0.8, step: 0.01, label: "Rise", group: "Shape", description: "Vertical climb per work. 0 makes a flat ring." }),
   spacing: p.number(0.6, { min: 0.3, max: 1.2, step: 0.01, label: "Spacing", group: "Shape", description: "Angle between works, in radians." }),
-  cardWidth: p.number(0.6, { min: 0.2, max: 1, step: 0.01, label: "Card width", group: "Shape" }),
+  cardWidth: p.number(0.55, { min: 0.2, max: 1, step: 0.01, label: "Card width", group: "Shape" }),
   corner: p.number(0.04, { min: 0, max: 0.2, step: 0.005, label: "Corners", group: "Look" }),
   background: p.color("#0b0b0e", { label: "Background", group: "Look" }),
   fog: p.number(0.55, { min: 0, max: 1, step: 0.01, label: "Depth fade", group: "Look" }),
@@ -37,7 +37,7 @@ void main() {
   // Tilt the spiral toward the viewer, then place the camera.
   float c = cos(uTilt), s = sin(uTilt);
   p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
-  float cam = uInside > 0.5 ? 0.0 : uRadius + 2.1;
+  float cam = uInside > 0.5 ? 0.0 : uRadius + 2.6;
   float w = cam - p.z;
   float f = uInside > 0.5 ? 1.15 : 2.35;
   gl_Position = vec4(p.x * f / uAspect, p.y * f, 0.0, max(w, 0.05));

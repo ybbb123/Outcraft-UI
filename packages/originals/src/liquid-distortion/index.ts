@@ -25,9 +25,14 @@ uniform sampler2D uState;
 uniform vec2 uPointer, uPointerVel, uTexel;
 uniform float uDt, uRadius, uStrength, uDamp, uHeal, uMelt, uTime, uAspect, uActive;
 void main() {
-  vec4 here = texture(uState, vUv);
-  // Semi-Lagrangian: the field carries itself.
-  vec4 s = texture(uState, vUv - here.xy * uDt);
+  // No self-advection: on its own, without a pressure solve, velocity carrying itself forms shocks that tear the
+  // image. The field is damped and diffused in place; the curl term supplies the flowing look.
+  vec4 s = texture(uState, vUv);
+  vec4 n = texture(uState, vUv + vec2(uTexel.x, 0.0)) + texture(uState, vUv - vec2(uTexel.x, 0.0))
+         + texture(uState, vUv + vec2(0.0, uTexel.y)) + texture(uState, vUv - vec2(0.0, uTexel.y));
+  s = mix(s, n * 0.25, 0.45);
+  // Offsets drift along the local flow, which reads as liquid without the instability.
+  s.zw = mix(s.zw, texture(uState, vUv - s.xy * uDt * 0.5).zw, 0.5);
   vec2 vel = s.xy * uDamp;
   vec2 d = (vUv - uPointer) * vec2(uAspect, 1.0);
   float w = exp(-dot(d, d) / (uRadius * uRadius));
