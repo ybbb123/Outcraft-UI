@@ -25,7 +25,9 @@ function toGalleryEntry(r, store) {
     authorship:r.authorship, alternativesFor:r.alternativesFor,
     preview:{variant:r.preview.variant},
     aliases:r.aliases?.length?r.aliases.map(a=>({id:a.id})):undefined,
-    docs:r.docs, source:{manifest:r.source.manifest,raw:r.source.raw,url:r.source.url},
+    // source.raw is left to the per-library detail files: the current gallery reads
+    // it from there, and clients cached on this file predate the field.
+    docs:r.docs, source:{manifest:r.source.manifest,url:r.source.url},
     license:{id:r.license.id,url:r.license.url},
     install:{method:r.install.method,command:r.install.command,base:r.install.base,setup:["recipe","copy-demo"].includes(r.install.method)?r.install.setup:undefined,...nativePin},
     ...(r.install.method === "copy-demo" ? { files:r.files, install:r.install } : {}),
