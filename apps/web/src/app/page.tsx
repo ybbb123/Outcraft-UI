@@ -3,7 +3,10 @@ import { CopyChip } from "@/components/CopyButton";
 import { Hero } from "@/components/Hero";
 import { Icon } from "@/components/Icon";
 import { Plate } from "@/components/Plate";
-import { MCP_URL } from "@/lib/site";
+import { HomeKit } from "@/components/kit/HomeKit";
+import { kit } from "@outcraft/kit/meta";
+import { originals } from "@outcraft/originals";
+import { COST_LABEL, MCP_URL, studioHref } from "@/lib/site";
 
 const guarantees = [
   { title: "Respects reduced motion", body: "Every Original either renders a still frame or slows to a gentle drift when the visitor asks for less motion." },
@@ -13,18 +16,43 @@ const guarantees = [
   { title: "Cleans up after itself", body: "Every texture, buffer and program is tracked and released on unmount. The lab page proves the count returns to zero." },
   { title: "One context for many", body: "Small instances share a single WebGL context, so a gallery of live works doesn’t hit the browser’s context limit." },
   { title: "SSR-safe, typed", body: "Nothing touches the DOM at import time. Params are typed from the same schema that drives the Studio." },
-  { title: "Yours to change", body: "Installed as readable source in your repo, shadcn-style, MIT licensed. No black-box runtime." },
+  { title: "Yours to change", body: "One command writes readable source into your repo. MIT licensed, no runtime dependencies, nothing to eject from." },
 ];
 
 const agentExample = `{
-  "tool": "suggest_originals",
-  "arguments": { "intent": "dark, luxurious hero for a music launch" }
+  "tool": "compose",
+  "arguments": { "brief": "landing page for an AI code-review tool, calm and premium" }
 }
-→ ferrofluid · preset "pulse"
-  install: npx shadcn add …/r/ferrofluid.json
-  params:  { "pulse": 96, "strength": 1.2, "rimA": "#315bff" }
-  notes:   "Place headlines in the top third, where the
-            background is darkest."`;
+→ nav      menu, command, kbd
+  hero     warped-grid · preset "blueprint"
+  features agentic-build · your real cards, built live
+  proof    paper-fold
+  pricing  card, segmented, badge
+  install: npx outcraft add warped-grid agentic-build …`;
+
+// The home page is a gallery in chapters; every other Original is one click away in the index below.
+const chapters = [
+  {
+    id: "built-live", title: "The page builds itself.",
+    body: "Effects that work on your real markup, not a picture of it. They borrow the elements, perform, and hand them back with text still selectable.",
+    plates: [{ slug: "agentic-build", hint: "Click to rebuild" }, { slug: "page-flythrough", hint: "Arrow keys or the chapter dots" }],
+  },
+  {
+    id: "reveal", title: "Something underneath.",
+    body: "A second image, a product, a hidden layer. The visitor finds it with the cursor, or watches it resolve.",
+    plates: [{ slug: "liquid-cursor-reveal", hint: "Paint across the face" }, { slug: "dot-matrix-reveal", light: true, hint: "Move to sharpen" }],
+  },
+  {
+    id: "space", title: "Depth you can steer.",
+    body: "Galleries and worlds in real perspective, driven by scroll, drag and keys.",
+    plates: [{ slug: "spiral-gallery", hint: "Scroll or drag to travel" }],
+  },
+  {
+    id: "matter", title: "Materials that answer back.",
+    body: "Cloth, glass, liquid metal and fluid, simulated every frame and tuned to hold 60 fps on a laptop.",
+    plates: [{ slug: "ferrofluid", hint: "Move the magnet · press to surge" }, { slug: "cloth-banner", hint: "Push the cloth" }, { slug: "shatter", hint: "Click to break it" }, { slug: "fluid-canvas", hint: "Drag to paint · click to burst" }],
+  },
+] as const;
 
 export default function Home() {
   return (
@@ -34,7 +62,7 @@ export default function Home() {
       <section className="statement wrap" aria-label="What Outcraft is">
         <div className="statement__row">
           <p className="reveal">
-            Six works to start. Each one is a real GPU program: <span>a fluid solver, a particle system, a raymarcher.</span> Each is shipped as a component you can read, tune and own.
+            {originals.length} works, each a real program: <span>a fluid solver, a cloth simulation, a raymarcher, a swarm of agents building your page.</span> Each ships as a component you can read, tune and own.
           </p>
           <div className="statement__aside reveal">
             <p>Play with each piece below. Then open it in the Studio, adjust it, and take home the code, a preset or an install command.</p>
@@ -43,13 +71,39 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="works">
-        <Plate slug="fluid-canvas" hint="Drag to paint · click to burst" />
-        <Plate slug="optical-glass" light hint="Move to steer the glass" />
-        <Plate slug="elastic-type" light hint="Push, drag or click the type" />
-        <Plate slug="ferrofluid" hint="Move the magnet · press to surge" />
-        <Plate slug="portal-transition" hint="Click anywhere to open a portal" />
-      </div>
+      {chapters.map((chapter, i) => (
+        <section className="chapter" key={chapter.id} aria-labelledby={`${chapter.id}-title`}>
+          <header className="chapter__head wrap">
+            <span className="chapter__no tabular" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            <h2 id={`${chapter.id}-title`} className="reveal">{chapter.title}</h2>
+            <p className="reveal">{chapter.body}</p>
+          </header>
+          <div className="works">
+            {chapter.plates.map(plate => <Plate key={plate.slug} {...plate} />)}
+          </div>
+        </section>
+      ))}
+
+      <section className="section wrap" aria-labelledby="index-title">
+        <div className="section__head">
+          <h2 id="index-title" className="reveal">The whole collection.</h2>
+          <p className="reveal">Every Original has a Studio: tune it live, share the link, copy React, vanilla code or a prompt for your agent.</p>
+        </div>
+        <ol className="collection">
+          {originals.map((o, i) => (
+            <li key={o.slug}>
+              <Link href={studioHref(o.slug)} className="collection__item">
+                <span className="collection__no tabular" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <span className="collection__name">{o.name}</span>
+                <span className="collection__tagline">{o.tagline}</span>
+                <span className="collection__meta">{o.dom ? "DOM + GPU" : "GPU"} · {COST_LABEL[o.cost]}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <HomeKit count={kit.length} />
 
       <section className="section wrap" aria-labelledby="ship-title">
         <div className="section__head">
@@ -70,13 +124,13 @@ export default function Home() {
         <div className="agent">
           <div className="agent__copy">
             <h2 id="agent-title">Your agent knows when to use it.</h2>
-            <p>Every Original carries guidance written for coding agents: when it fits, when to avoid it, and how to layer it. Connect the MCP and ask for a mood, not a component name.</p>
+            <p>Every Original carries guidance written for coding agents: when it fits, when to avoid it, and how to layer it. Connect the MCP and hand it a whole page brief: it plans the sections, picks the effects and the Kit parts, and returns the files.</p>
             <div><Link className="btn btn--paper btn--sm" href="/docs#agents">Agent docs <Icon name="arrow" /></Link></div>
           </div>
           <div className="agent__code">
             <CopyChip text={`claude mcp add --transport http outcraft-ui ${MCP_URL}`} label="Copy Claude Code command">claude mcp add --transport http outcraft-ui {MCP_URL.replace("https://", "")}</CopyChip>
             <CopyChip text={`codex mcp add outcraft-ui --url ${MCP_URL}`} label="Copy Codex command">codex mcp add outcraft-ui --url {MCP_URL.replace("https://", "")}</CopyChip>
-            <pre className="code" aria-label="Example MCP exchange (illustrative)"><code>{agentExample}</code></pre>
+            <pre tabIndex={0} className="code" aria-label="Example MCP exchange (illustrative)"><code>{agentExample}</code></pre>
           </div>
         </div>
       </section>

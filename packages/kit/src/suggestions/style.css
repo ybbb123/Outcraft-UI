@@ -1,0 +1,17 @@
+.oc-suggest { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--oc-font); }
+@media (max-width: 640px) { .oc-suggest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; } }
+.oc-suggest__chip {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; padding: 0 14px;
+  border: 0; border-radius: 999px;
+  font: 450 var(--oc-text-md) var(--oc-font); color: var(--oc-text-2);
+  background: var(--oc-surface); box-shadow: inset 0 0 0 1px var(--oc-line-strong);
+  cursor: pointer;
+  animation: oc-suggest-in 520ms var(--oc-ease) both;
+  animation-delay: calc(var(--i) * 45ms);
+  transition: color 150ms, background-color 150ms, transform 220ms var(--oc-ease);
+}
+.oc-suggest__chip:hover { color: var(--oc-text); background: var(--oc-surface-2); }
+.oc-suggest__chip:active { transform: scale(0.97); transition-duration: 80ms; }
+@keyframes oc-suggest-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .oc-suggest__chip { animation: none; } }

@@ -1,11 +1,20 @@
 import { defineOriginal, luminance, p, rgb, type ParamsOf } from "@outcraft/core";
 import { HASH, HEADER, NOISE, type Geometry, type PingPong, type Texture } from "@outcraft/gl";
+import { fillMesh, fillObject, loadMesh, rasterPath, type Mesh, type ObjectShape } from "../_shared/objects";
 import { fillFromRaster, fillShape, rasterImage, rasterText, type Frame2D } from "../_shared/sample";
 
+const SHAPES = ["text", "sphere", "ring", "galaxy", "torus-knot", "helix", "dna", "cube", "spiral-shell", "wave", "svg", "model", "image"] as const;
+type Shape = (typeof SHAPES)[number];
+const OBJECTS = new Set<string>(["torus-knot", "helix", "dna", "cube", "spiral-shell", "wave"]);
+
 const schema = {
-  shape: p.select("text", ["text", "sphere", "ring", "galaxy", "image"] as const, { label: "Shape", group: "Form" }),
+  shape: p.select("text", SHAPES, { label: "Shape", group: "Form", description: "What the particles become. Objects are procedural 3D forms; svg uses Path, model loads an .obj or .glb." }),
+  cycle: p.boolean(false, { label: "Auto-cycle", group: "Form", description: "Morph through Sequence on its own, one form per interval. Click to skip ahead." }),
+  sequence: p.text("text, torus-knot, dna, galaxy, sphere", { label: "Sequence", group: "Form", maxLength: 200, description: "Comma-separated shapes for Auto-cycle. “text” steps through your phrases." }),
   text: p.text("Outcraft / Good isn't / good enough.", { label: "Text", group: "Form", maxLength: 120, description: "Phrases separated by “/” cycle automatically. Use \\n for a line break." }),
   image: p.image("", { label: "Image", group: "Form", description: "Image URL for the image shape (sampled by brightness)." }),
+  path: p.text("M12 2 L15 9 L22 9 L16.5 13.5 L18.5 21 L12 16.8 L5.5 21 L7.5 13.5 L2 9 L9 9 Z", { label: "SVG path", group: "Form", maxLength: 4000, description: "An SVG path “d” for the svg shape: logos, icons, glyphs." }),
+  model: p.text("", { label: "Model URL", group: "Form", maxLength: 500, description: "An .obj or .glb for the model shape. Surfaces are sampled by area; uncompressed geometry only.", advanced: true }),
   interval: p.number(4.5, { min: 1.5, max: 15, step: 0.1, unit: "s", label: "Phrase interval", group: "Form" }),
   font: p.select("sans", ["sans", "serif", "mono"] as const, { label: "Font", group: "Form" }),
   size: p.number(1, { min: 0.3, max: 1.4, step: 0.01, label: "Form size", group: "Form" }),
@@ -21,6 +30,7 @@ const schema = {
   turbulence: p.number(0.35, { min: 0, max: 3, step: 0.01, label: "Turbulence", group: "Motion" }),
   repel: p.number(1.2, { min: 0, max: 5, step: 0.05, label: "Cursor force", group: "Motion" }),
   depth: p.number(0.35, { min: 0, max: 1, step: 0.01, label: "Parallax", group: "Motion", description: "How much the cloud turns toward the cursor." }),
+  spin: p.number(0.18, { min: 0, max: 1.5, step: 0.01, label: "Spin", group: "Motion", description: "Slow turn for 3D forms (text and images stay facing you)." }),
 };
 type Params = ParamsOf<typeof schema>;
 
@@ -109,9 +119,9 @@ export const particleMorph = defineOriginal({
   name: "Particle Morph",
   tagline: "Hundreds of thousands of particles that become your words.",
   description:
-    "A GPGPU particle system. Positions and velocities live in float textures and are integrated entirely on the GPU, with springs toward a target cloud, curl-noise turbulence and a cursor force field. Targets are sampled from text, images or procedural forms, and phrases cascade from one to the next.",
+    "A GPGPU particle system. Positions and velocities live in float textures and are integrated entirely on the GPU, with springs toward a target cloud, curl-noise turbulence and a cursor force field. Targets come from text, images, SVG paths, 3D models or a library of procedural objects (torus knot, DNA, helix, cube, shell, wave), and the cloud can cycle between them on its own.",
   medium: "WebGL2 · GPGPU float textures · curl noise · springs",
-  version: "1.0.0",
+  version: "2.0.0",
   tags: {
     mood: ["cinematic", "futuristic", "elegant", "cosmic"],
     capability: ["gpgpu", "particles", "3d", "typography"],
@@ -127,18 +137,23 @@ export const particleMorph = defineOriginal({
     planet: { shape: "sphere", colorA: "#b9f3ff", colorB: "#315bff", turbulence: 0.15, depth: 0.8 },
     paper: { background: "#f4f2ee", colorA: "#101010", colorB: "#315bff", hot: "#d6482f", pointSize: 1.4 },
     halo: { shape: "ring", colorA: "#ffffff", colorB: "#ff6bd6", hot: "#ffd36b", depth: 0.7 },
+    genome: { shape: "dna", colorA: "#9ffff0", colorB: "#315bff", hot: "#ffffff", turbulence: 0.12, spin: 0.35, pointSize: 1.4 },
+    "object show": { cycle: true, sequence: "torus-knot, dna, cube, spiral-shell, galaxy, wave", interval: 4, colorA: "#ffffff", colorB: "#7c4dff", hot: "#9fd0ff", depth: 0.6 },
+    knot: { shape: "torus-knot", colorA: "#ffe3b3", colorB: "#f2600c", hot: "#ffffff", turbulence: 0.15, spin: 0.3 },
   },
   reducedMotion: "slow",
   fallback: "radial-gradient(60% 50% at 50% 50%, #315bff33, transparent 70%), #050507",
   guidance: {
     summary: "A GPU particle cloud that morphs between headlines, shapes and images.",
-    use: ["Hero headlines that need a memorable entrance", "Cycling taglines or product names", "Abstract 3D brand forms (sphere, ring, galaxy)"],
+    use: ["Hero headlines that need a memorable entrance", "Cycling taglines or product names", "Abstract 3D brand forms (torus knot, DNA, galaxy, cube)", "A logo or icon assembling itself (svg shape)", "A product model as a particle hologram (model shape)"],
     avoid: ["Long sentences (more than ~16 characters per line gets thin)", "Text that must be selectable or SEO-indexed — render a real heading for that and mark the canvas decorative", "Low-end mobile as the only content (use the low tier)"],
     notes: [
       "Put the real headline in the DOM (visually hidden or as a caption); the canvas is aria-hidden.",
       "Fonts must be loaded before mount for exact glyph shapes; Geist is the default and falls back to system sans.",
       "Particle count is capped per device tier automatically; set count lower for small cards.",
       "On light backgrounds the blend mode switches automatically from additive to normal.",
+      "Auto-cycle with a sequence like “text, dna, galaxy” turns one hero into a whole story; each click skips ahead.",
+      "Models: host the .obj/.glb on the same origin or with CORS; keep it under ~2 MB.",
     ],
   },
   setup(ctx, initial) {
@@ -158,7 +173,8 @@ export const particleMorph = defineOriginal({
     let width = 1, height = 1, dpr = 1;
     let frameBox: Frame2D = { halfW: 1, halfH: 1 };
     let phrase = 0, phraseClock = 0, burst = 1, dirty = true, lastPresses = 0;
-    let rotX = 0, rotY = 0, image: HTMLImageElement | null = null, imageSrc = "";
+    let rotX = 0, rotY = 0, spinAngle = 0, image: HTMLImageElement | null = null, imageSrc = "";
+    let mesh: Mesh | null = null, meshSrc = "", step = 0, stepClock = 0;
     const pointer = new Float32Array(2);
 
     function allocate() {
@@ -192,17 +208,32 @@ export const particleMorph = defineOriginal({
       return params.text.split("/").map(s => s.trim()).filter(Boolean);
     }
 
+    const sequence = (): Shape[] => params.sequence.split(",").map(x => x.trim()).filter((x): x is Shape => (SHAPES as readonly string[]).includes(x));
+    function currentShape(): Shape {
+      if (!params.cycle) return params.shape;
+      const list = sequence();
+      return list.length ? list[step % list.length]! : params.shape;
+    }
+
     function rebuildTarget() {
       if (!target) return;
       dirty = false;
-      if (params.shape === "text") {
+      const shape = currentShape();
+      const r = Math.min(frameBox.halfW, frameBox.halfH) * 0.72;
+      if (OBJECTS.has(shape)) {
+        fillObject(shape as ObjectShape, r, count, data, ctx.random);
+      } else if (shape === "svg") {
+        fillFromRaster(rasterPath(params.path), frameBox, count, data, ctx.random, 0.7, 0.12);
+      } else if (shape === "model") {
+        if (mesh) fillMesh(mesh, r, count, data, ctx.random); else fillShape("sphere", frameBox, count, data, ctx.random);
+      } else if (shape === "text") {
         const list = phrases();
         const text = list.length ? list[phrase % list.length]! : " ";
         fillFromRaster(rasterText(text, FONTS[params.font]), frameBox, count, data, ctx.random, 0.84);
-      } else if (params.shape === "image" && image) {
+      } else if (shape === "image" && image) {
         fillFromRaster(rasterImage(image), frameBox, count, data, ctx.random, 0.86, 0.2);
       } else {
-        fillShape(params.shape === "image" ? "sphere" : params.shape, frameBox, count, data, ctx.random);
+        fillShape(shape === "image" ? "sphere" : shape, frameBox, count, data, ctx.random);
       }
       target.upload(data, side, side);
     }
@@ -218,6 +249,18 @@ export const particleMorph = defineOriginal({
       }).catch(() => {});
     }
     syncImage();
+
+    function syncModel() {
+      if (params.model === meshSrc) return;
+      meshSrc = params.model;
+      mesh = null;
+      if (!meshSrc) return;
+      loadMesh(meshSrc).then(m => {
+        if (meshSrc !== params.model) return;
+        mesh = m; dirty = true; burst = 1; ctx.invalidate();
+      }).catch(error => console.warn("[outcraft:particle-morph]", error));
+    }
+    syncModel();
 
     // Re-rasterise once webfonts arrive so glyphs match the page.
     let fontsReady = false;
@@ -236,7 +279,10 @@ export const particleMorph = defineOriginal({
         params = next;
         if (changed.includes("count")) allocate();
         if (changed.includes("image")) syncImage();
-        if (changed.some(k => k === "shape" || k === "text" || k === "font")) { phrase = 0; phraseClock = 0; dirty = true; burst = Math.max(burst, 0.6); }
+        if (changed.includes("model")) syncModel();
+        if (changed.some(k => k === "shape" || k === "text" || k === "font" || k === "path" || k === "cycle" || k === "sequence")) {
+          phrase = 0; phraseClock = 0; step = 0; stepClock = 0; dirty = true; burst = Math.max(burst, 0.6);
+        }
       },
       frame(frame) {
         if (!pos || !vel || !target || !points) return;
@@ -244,11 +290,27 @@ export const particleMorph = defineOriginal({
         const dt = Math.min(frame.delta, 1 / 30);
         const ptr = frame.pointer;
 
-        if (params.shape === "text" && phrases().length > 1 && dt > 0) {
+        const shape = currentShape();
+        const advance = () => {
+          // In a cycle, text steps through every phrase before handing over to the next form.
+          if (shape === "text" && phrase + 1 < phrases().length) phrase++;
+          else { phrase = shape === "text" ? 0 : phrase; step++; }
+          dirty = true; burst = Math.max(burst, 0.55);
+        };
+        if (params.cycle && dt > 0) {
+          stepClock += dt;
+          if (stepClock > params.interval) { stepClock = 0; advance(); }
+        } else if (shape === "text" && phrases().length > 1 && dt > 0) {
           phraseClock += dt;
           if (phraseClock > params.interval) { phraseClock = 0; phrase++; dirty = true; burst = Math.max(burst, 0.55); }
         }
-        if (ptr.presses !== lastPresses) { lastPresses = ptr.presses; burst = 1; }
+        if (ptr.presses !== lastPresses) {
+          lastPresses = ptr.presses; burst = 1;
+          if (params.cycle) { stepClock = 0; advance(); }
+        }
+        const solid = shape !== "text" && shape !== "image" && shape !== "svg";
+        spinAngle += dt * params.spin * (solid ? 1 : 0);
+        if (!solid) spinAngle += (Math.round(spinAngle / (Math.PI * 2)) * Math.PI * 2 - spinAngle) * (1 - Math.exp(-dt * 2));
         burst = Math.max(0, burst - dt * 0.75);
 
         // Parallax: ease the cloud toward the pointer, idle drift otherwise.
@@ -284,7 +346,7 @@ export const particleMorph = defineOriginal({
         renderProgram.use().uniforms({
           uPos: pos.read, uVel: vel.read, uTarget: target, uSide: side,
           uAspect: width / height, uPointSize: params.pointSize, uDpr: dpr,
-          uRotX: rotX, uRotY: rotY,
+          uRotX: rotX, uRotY: rotY + spinAngle,
           uA: rgb(params.colorA), uB: rgb(params.colorB), uHot: rgb(params.hot),
           uIntensity: (light ? 0.85 : 0.3) * Math.min(1.6, density),
         });

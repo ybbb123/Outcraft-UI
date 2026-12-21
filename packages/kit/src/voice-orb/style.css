@@ -1,0 +1,11 @@
+.oc-orb { position: relative; display: inline-block; }
+.oc-orb__canvas { width: 100%; height: 100%; display: block; }
+/* Without WebGL2 the orb is a CSS gradient that breathes with the level. */
+.oc-orb[data-fallback] .oc-orb__canvas { display: none; }
+.oc-orb[data-fallback]::before {
+  content: ""; position: absolute; inset: 17%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--c2), var(--c1) 70%);
+  box-shadow: 0 0 40px -6px var(--c1);
+  transform: scale(calc(0.92 + var(--level) * 0.16));
+  transition: transform 120ms;
+}

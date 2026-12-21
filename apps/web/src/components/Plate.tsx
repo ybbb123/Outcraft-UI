@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { getOriginal } from "@outcraft/originals";
 import { OriginalCanvas } from "@outcraft/react";
-import { COST_LABEL, installCommand, studioHref } from "@/lib/site";
+import { COST_LABEL, installCommand, shortInstall, studioHref } from "@/lib/site";
 import { CopyChip } from "./CopyButton";
 import { Icon } from "./Icon";
 
@@ -24,7 +24,7 @@ export function Plate({ slug, light = false, hint }: { slug: string; light?: boo
       </div>
       <div className="label reveal">
         <div className="label__title">
-          <h2 id={`${slug}-title`}>{original.name}</h2>
+          <h3 id={`${slug}-title`}>{original.name}</h3>
           <p>{original.tagline}</p>
         </div>
         <div className="label__body">
@@ -46,7 +46,7 @@ export function Plate({ slug, light = false, hint }: { slug: string; light?: boo
           </dl>
           <div className="label__actions">
             <Link className="btn btn--sm" href={studioHref(slug, preset)}>Open in Studio <Icon name="arrow" /></Link>
-            <CopyChip light text={installCommand(slug)} label="Copy install command">npx shadcn add {slug}</CopyChip>
+            <CopyChip light text={installCommand(slug)} label="Copy install command">{shortInstall(slug)}</CopyChip>
           </div>
         </div>
       </div>

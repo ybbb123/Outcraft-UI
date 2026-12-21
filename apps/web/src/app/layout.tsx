@@ -4,6 +4,7 @@ import { GeistSans } from "geist/font/sans";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { SiteToaster } from "@/components/SiteToaster";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <SiteToaster />
       </body>
     </html>
   );

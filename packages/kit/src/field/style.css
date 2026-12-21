@@ -1,0 +1,52 @@
+.oc-field { display: grid; gap: 6px; font-family: var(--oc-font); }
+.oc-field__label { font-size: var(--oc-text-md); font-weight: 500; color: var(--oc-text); }
+.oc-field[data-disabled] .oc-field__label { color: var(--oc-text-3); }
+.oc-field__req { margin-left: 3px; color: var(--oc-text-3); }
+.oc-field__hint, .oc-field__error { margin: 0; font-size: var(--oc-text-sm); line-height: 1.4; color: var(--oc-text-2); }
+.oc-field__error { color: var(--oc-danger); animation: oc-field-in 220ms var(--oc-ease); }
+@keyframes oc-field-in { from { opacity: 0; transform: translateY(-3px); } }
+
+.oc-input {
+  --h: var(--oc-control-h);
+  display: flex; align-items: center; gap: 8px;
+  height: var(--h); padding: 0 10px;
+  border-radius: var(--oc-radius);
+  background: var(--oc-surface);
+  box-shadow: var(--oc-shadow-control);
+  cursor: text;
+  transition: box-shadow var(--oc-dur) var(--oc-ease), background-color var(--oc-dur);
+}
+.oc-input:hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--oc-text) 30%, transparent); }
+.oc-input:focus-within { box-shadow: inset 0 0 0 1px var(--oc-accent), 0 0 0 3px color-mix(in oklab, var(--oc-accent) 22%, transparent); }
+.oc-input.oc-focus-within:has(:focus-visible) { box-shadow: inset 0 0 0 1px var(--oc-accent), 0 0 0 3px color-mix(in oklab, var(--oc-accent) 22%, transparent); }
+.oc-input[data-invalid] { box-shadow: inset 0 0 0 1px var(--oc-danger); }
+.oc-input[data-invalid]:focus-within { box-shadow: inset 0 0 0 1px var(--oc-danger), 0 0 0 3px var(--oc-danger-tint); }
+.oc-input[data-disabled] { background: var(--oc-surface-2); cursor: not-allowed; opacity: 0.7; }
+.oc-input[data-size="sm"] { --h: 30px; }
+.oc-input[data-size="lg"] { --h: 44px; padding: 0 14px; }
+.oc-input__control {
+  flex: 1; min-width: 0; height: 100%;
+  border: 0; outline: 0; padding: 0; background: transparent;
+  font: 400 var(--oc-text-md) var(--oc-font); color: var(--oc-text);
+}
+.oc-input[data-size="lg"] .oc-input__control { font-size: var(--oc-text-lg); }
+.oc-input__control::placeholder { color: var(--oc-text-3); }
+.oc-input__affix { flex: none; display: inline-flex; color: var(--oc-text-3); font-size: var(--oc-text-md); }
+.oc-input__clear {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-right: -4px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--oc-text-3); cursor: pointer;
+  animation: oc-field-in 160ms var(--oc-ease);
+}
+.oc-input__clear:hover { background: var(--oc-highlight); color: var(--oc-text); }
+
+.oc-textarea {
+  display: block; width: 100%; min-height: 72px; resize: vertical;
+  padding: 9px 11px;
+  border: 0; border-radius: var(--oc-radius);
+  font: 400 var(--oc-text-md) / 1.5 var(--oc-font); color: var(--oc-text);
+  background: var(--oc-surface); box-shadow: var(--oc-shadow-control);
+  transition: box-shadow var(--oc-dur) var(--oc-ease);
+}
+.oc-textarea::placeholder { color: var(--oc-text-3); }
+.oc-textarea:focus, .oc-textarea.oc-focus:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--oc-accent), 0 0 0 3px color-mix(in oklab, var(--oc-accent) 22%, transparent); }
+.oc-textarea[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--oc-danger); }

@@ -1,0 +1,24 @@
+.oc-reasoning { font-family: var(--oc-font); }
+.oc-reasoning__toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0;
+  border: 0; background: none; border-radius: 6px; cursor: pointer;
+  font: 500 var(--oc-text-md) var(--oc-font); color: var(--oc-text-2);
+}
+.oc-reasoning__toggle:hover { color: var(--oc-text); }
+.oc-reasoning__chevron { width: 14px; height: 14px; transition: transform 320ms var(--oc-ease); }
+.oc-reasoning__toggle[aria-expanded="true"] .oc-reasoning__chevron { transform: rotate(180deg); }
+/* The shimmer is a moving highlight clipped to the label's glyphs. */
+.oc-reasoning[data-thinking] .oc-reasoning__label {
+  background: linear-gradient(100deg, var(--oc-text-3) 30%, var(--oc-text) 50%, var(--oc-text-3) 70%) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: oc-shimmer 1.6s linear infinite;
+}
+@keyframes oc-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.oc-reasoning__panel { overflow: hidden; }
+.oc-reasoning__body {
+  margin: 6px 0 4px; padding: 2px 0 2px 14px;
+  border-inline-start: 2px solid var(--oc-line-strong);
+  font-size: var(--oc-text-md); line-height: 1.6; color: var(--oc-text-2);
+  white-space: pre-wrap;
+}
+@media (prefers-reduced-motion: reduce) { .oc-reasoning[data-thinking] .oc-reasoning__label { animation: none; color: var(--oc-text-2); background: none; } }

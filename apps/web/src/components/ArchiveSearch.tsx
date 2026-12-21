@@ -63,7 +63,7 @@ export function ArchiveSearch() {
         <>
           <p style={{ color: "var(--stone)", fontSize: "0.9rem", marginBottom: 12 }} aria-live="polite">
             {result.correctedQuery ? <>Showing results for “{result.correctedQuery}”. </> : null}
-            {result.total.toLocaleString("en")} {query ? "matches" : "components"}
+            {result.total.toLocaleString("en")} {query ? "matches" : "entries, variants grouped"}
           </p>
           <ul className="results">
             {result.hits.map(({ row, variants }) => (

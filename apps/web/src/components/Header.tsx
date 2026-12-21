@@ -3,9 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { REPO_URL } from "@/lib/site";
 import { GitHubMark } from "./Icon";
+import { SiteCommand } from "./SiteCommand";
 
 const links = [
   { href: "/originals", label: "Originals", keep: true },
+  { href: "/kit", label: "Kit", keep: true },
   { href: "/docs", label: "Docs", keep: true },
   { href: "/archive", label: "Archive", keep: false, quiet: true },
 ];
@@ -23,6 +25,7 @@ export function Header() {
             {l.label}
           </Link>
         ))}
+        <SiteCommand />
         <a href={REPO_URL} className="nav__gh nav__keep" aria-label="Outcraft UI on GitHub"><GitHubMark /></a>
       </nav>
     </header>

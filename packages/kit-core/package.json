@@ -1,0 +1,11 @@
+{
+  "name": "@outcraft/kit-core",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "description": "Headless behaviour for Outcraft Kit: focus, layers, positioning, presence springs, list navigation.",
+  "exports": { ".": "./src/index.ts" },
+  "peerDependencies": { "react": ">=18", "react-dom": ">=18" },
+  "dependencies": { "@outcraft/motion": "*" }
+}

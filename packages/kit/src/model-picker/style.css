@@ -1,0 +1,2 @@
+.oc-model { width: auto; }
+.oc-model__mark { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; font: 700 10px/1 var(--oc-font); color: var(--oc-on-ink); background: var(--oc-ink); }

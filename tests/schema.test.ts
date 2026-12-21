@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { coerce, decodeParams, defaults, diff, encodeParams, p, resolve } from "../packages/core/src/schema";
 import { originals } from "../packages/originals/src/index";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const schema = {
   amount: p.number(0.5, { min: 0, max: 1, step: 0.1 }),
@@ -37,10 +42,25 @@ describe("schema", () => {
 });
 
 describe("originals", () => {
-  it("are six, with unique slugs", () => {
-    expect(originals).toHaveLength(6);
-    expect(new Set(originals.map(o => o.slug)).size).toBe(6);
+  it("are the 21 Originals, with unique slugs and component names", () => {
+    expect(originals.map(o => o.slug).sort()).toEqual([
+      "agentic-build", "cloth-banner", "dot-matrix-reveal", "elastic-type", "ferrofluid", "field-lines", "fluid-canvas",
+      "ink-bleed-type", "liquid-cursor-reveal", "liquid-distortion", "optical-glass", "page-flythrough", "paper-fold",
+      "particle-morph", "pixel-sort-transition", "portal-transition", "shatter", "slit-scan-scroll", "spiral-gallery",
+      "thermal-lens", "warped-grid",
+    ]);
+    const names = originals.map(o => o.name.replace(/[^A-Za-z0-9]+/g, ""));
+    expect(new Set(names).size).toBe(originals.length);
+    for (const n of names) expect(n).toMatch(/^[A-Z][A-Za-z0-9]+$/);
   });
+
+  for (const o of originals) {
+    it(`${o.slug}: GLSL avoids reserved words`, () => {
+      // Words GLSL ES 3.0 reserves that read like ordinary names; using one fails compilation at runtime only.
+      const reserved = /\b(?:float|vec[234]|int|bool|void)\s+(active|input|output|filter|sample|common|partition|half|fixed|interface|union|namespace|cast|template|this|goto|inline|noinline|volatile|public|static|extern|external|long|short|double|unsigned|sizeof|typedef|superp|resource|patch|subroutine)\b/;
+      expect(readFileSync(join(root, "packages/originals/src", o.slug, "index.ts"), "utf8")).not.toMatch(reserved);
+    });
+  }
 
   for (const o of originals) {
     it(`${o.slug}: presets only use schema keys and survive coercion`, () => {

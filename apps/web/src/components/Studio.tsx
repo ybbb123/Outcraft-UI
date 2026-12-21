@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { decodeParams, defaults, diff, encodeParams, type Controller, type Param, type Schema } from "@outcraft/core";
 import { getOriginal } from "@outcraft/originals";
+import { Select } from "@outcraft/kit";
 import { OriginalCanvas } from "@outcraft/react";
 import { COST_DETAIL, componentName, installCommand, SITE_URL } from "@/lib/site";
 import { CopyButton, useCopy } from "./CopyButton";
@@ -10,7 +11,8 @@ import { Icon } from "./Icon";
 
 type Values = Record<string, unknown>;
 type Tab = "react" | "vanilla" | "preset" | "agent";
-const titleCase = (s: string) => s.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase()).trim();
+const ACRONYMS = new Set(["dna", "svg", "rgb", "obj", "glb"]);
+const titleCase = (s: string) => ACRONYMS.has(s) ? s.toUpperCase() : s.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase()).trim();
 
 export function Studio({ slug }: { slug: string }) {
   const original = getOriginal(slug)!;
@@ -150,7 +152,7 @@ export function Studio({ slug }: { slug: string }) {
               </button>
             ))}
           </div>
-          <pre className="code code--light" role="tabpanel"><code>{code}</code></pre>
+          <pre tabIndex={0} className="code code--light" role="tabpanel"><code>{code}</code></pre>
           <div className="export__actions">
             <CopyButton text={installCommand(slug)} label="Install command" className="btn btn--sm btn--ghost" />
             <CopyButton text={code} label={tab === "agent" ? "Copy prompt" : "Copy code"} className="btn btn--sm btn--cobalt" />
@@ -202,9 +204,14 @@ function Control({ id, param, value, onChange }: { id: string; param: Param; val
       return (
         <div className="control" title={param.description}>
           <div className="control__row"><span id={`${inputId}-l`}>{label}</span></div>
-          <div className="segmented" role="group" aria-labelledby={`${inputId}-l`}>
-            {param.options.map(o => <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>{titleCase(o)}</button>)}
-          </div>
+          {param.options.length > 5 ? (
+            <Select aria-label={label} size="sm" className="control__select" value={String(value)} onValueChange={onChange}
+              options={param.options.map(o => ({ value: o, label: titleCase(o).replace(/-(\w)/g, (_, c: string) => ` ${c.toUpperCase()}`) }))} />
+          ) : (
+            <div className="segmented" role="group" aria-labelledby={`${inputId}-l`}>
+              {param.options.map(o => <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>{titleCase(o)}</button>)}
+            </div>
+          )}
           {help}
         </div>
       );

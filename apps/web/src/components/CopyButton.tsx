@@ -36,7 +36,8 @@ export function useCopy() {
 export function CopyChip({ text, label, light = false, children }: { text: string; label?: string; light?: boolean; children?: ReactNode }) {
   const { copied, copy } = useCopy();
   return (
-    <button type="button" className={`chip${light ? " chip--light" : ""}`} onClick={() => copy(text)} aria-label={`${label ?? "Copy command"}: ${text}`}>
+    <button type="button" className={`chip${light ? " chip--light" : ""}`} onClick={() => copy(text)} title={text}>
+      <span className="sr-only">{label ?? "Copy command"}: </span>
       <span className="chip__text">{children ?? text}</span>
       <span className="chip__icon"><Icon name={copied ? "check" : "copy"} /></span>
       <span className="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>

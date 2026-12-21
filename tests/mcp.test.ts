@@ -32,17 +32,17 @@ beforeAll(async () => {
 });
 
 describe("mcp", () => {
-  it("keeps every legacy tool and adds the Originals tools", async () => {
+  it("keeps every legacy tool and adds the Originals and Kit tools", async () => {
     const { tools } = await client.listTools();
     const names = tools.map(t => t.name).sort();
-    expect(names).toEqual(["get_component", "get_install_plan", "get_original", "get_preset", "list_libraries", "list_originals", "search_components", "suggest_originals"]);
+    expect(names).toEqual(["add", "compose", "get_component", "get_install_plan", "get_item", "get_kit_component", "get_original", "get_preset", "get_theme", "list_kit", "list_libraries", "list_originals", "search_components", "suggest", "suggest_originals"]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
   });
 
-  it("lists six Originals with install commands", async () => {
+  it("lists every Original with install commands", async () => {
     const { structuredContent } = await call("list_originals");
-    expect(structuredContent.originals).toHaveLength(6);
-    for (const o of structuredContent.originals) expect(o.install).toMatch(/^npx shadcn@latest add https:\/\/.+\/r\/[a-z-]+\.json$/);
+    expect(structuredContent.originals.length).toBeGreaterThanOrEqual(21);
+    for (const o of structuredContent.originals) expect(o.install).toMatch(/^npx outcraft@latest add [a-z-]+$/);
   });
 
   it("suggests a sensible Original for an intent", async () => {
@@ -67,5 +67,80 @@ describe("mcp", () => {
     expect(search.structuredContent.items[0].id).toBe("demo/date-picker");
     const libs = await call("list_libraries");
     expect(libs.structuredContent.libraries[0].id).toBe("demo");
+  });
+});
+
+describe("kit tools", () => {
+  it("finds the dropdown and returns its install and keyboard map", async () => {
+    const found = await call("list_kit", { query: "dropdown" });
+    expect(found.structuredContent.results[0].slug).toBe("select");
+    const sc = (await call("get_kit_component", { slug: "select" })).structuredContent;
+    expect(sc.install).toBe("npx outcraft@latest add select");
+    expect(sc.keyboard.length).toBeGreaterThan(3);
+    expect((await call("list_kit", { category: "ai" })).structuredContent.kit).toHaveLength(12);
+  });
+});
+
+describe("v3 tools", () => {
+  it("suggests Originals and Kit side by side", async () => {
+    const sc = (await call("suggest", { intent: "dropdown with search" })).structuredContent;
+    expect(sc.kit[0].slug).toBe("select");
+    const live = (await call("suggest", { intent: "cursors building the page live like an agent", kind: "original", limit: 1 })).structuredContent;
+    expect(live.originals[0].slug).toBe("agentic-build");
+    expect(live.kit).toBeUndefined();
+  });
+
+  it("gets any item with what it installs", async () => {
+    const original = (await call("get_item", { name: "spiral-gallery" })).structuredContent;
+    expect(original.kind).toBe("original");
+    expect(original.installs).toEqual(["gl", "core", "motion", "react", "spiral-gallery"]);
+    expect(Object.keys(original.schema).length).toBeGreaterThan(3);
+    const select = (await call("get_item", { name: "select" })).structuredContent;
+    expect(select.keyboard.length).toBeGreaterThan(3);
+    expect(select.installs).toContain("kit-base");
+    expect((await call("get_item", { name: "selct" })).isError).toBe(true);
+  });
+
+  it("rebrands the theme with readable derived tokens", async () => {
+    const sc = (await call("get_theme", { accent: "#ffcc00", radius: 12 })).structuredContent;
+    expect(sc.tokens.light["--oc-accent"]).toBe("#ffcc00");
+    expect(sc.tokens.light["--oc-on-accent"]).toBe("#101010");
+    expect(sc.tokens.light["--oc-accent-ink"]).not.toBe("#ffcc00");
+    expect(sc.tokens.scale["--oc-radius"]).toBe("12px");
+    expect(sc.css).toContain('[data-oc-theme="dark"]');
+    expect(sc.warnings.length).toBe(1);
+    expect((await call("get_theme", { accent: "blue" })).isError).toBe(true);
+  });
+
+  it("returns the files the CLI would write, imports rewritten", async () => {
+    const sc = (await call("add", { names: ["select"], framework: "vite", alias: "" })).structuredContent;
+    expect(sc.command).toBe("npx outcraft@latest add select");
+    expect(sc.installs).toEqual(["motion", "kit-core", "kit-base", "field", "select"]);
+    const select = sc.files.find((f: any) => f.path === "src/components/outcraft/kit/select/index.tsx");
+    expect(select.content).toContain('from "../../../../lib/outcraft/kit-core"');
+    expect(select.content).not.toMatch(/^"use client"/);
+    expect(JSON.parse(sc.config.content).framework).toBe("vite");
+    const skip = (await call("add", { names: ["shatter"], skip: ["core", "gl", "motion", "react"] })).structuredContent;
+    expect(skip.files.every((f: any) => f.path.startsWith("src/components/outcraft/"))).toBe(true);
+    expect(skip.files[0].content).toContain('"@/lib/outcraft/core"');
+    expect(new Set(skip.files.map((f: any) => f.path)).size).toBe(skip.files.length);
+  });
+
+  it("composes a page with one heavy effect at most", async () => {
+    const page = (await call("compose", { brief: "landing page for an AI code review tool, calm and premium" })).structuredContent;
+    const roles = page.sections.map((s: any) => s.role);
+    expect(roles[0]).toBe("nav");
+    expect(roles).toContain("hero");
+    expect(roles).toContain("pricing");
+    expect(roles).not.toContain("chat");
+    const effects = page.sections.filter((s: any) => s.original);
+    expect(effects.length).toBeGreaterThan(0);
+    expect(effects.length).toBeLessThanOrEqual(3);
+    expect(effects.filter((s: any) => s.original.cost === "high").length).toBeLessThanOrEqual(1);
+    expect(page.install).toMatch(/^npx outcraft@latest add /);
+    const lost = (await call("compose", { brief: "playful 404 page" })).structuredContent;
+    expect(lost.sections.map((s: any) => s.role)).toEqual(["nav", "error"]);
+    const app = (await call("compose", { brief: "AI chat assistant app" })).structuredContent;
+    expect(app.sections.find((s: any) => s.role === "chat").kit).toContain("prompt-input");
   });
 });

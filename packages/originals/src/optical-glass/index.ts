@@ -202,10 +202,11 @@ export const opticalGlass = defineOriginal({
         lines.forEach((line, i) => c.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * lh));
         c.font = `500 ${Math.max(10, h / 60)}px ${FONT_STACKS.mono}`;
         c.globalAlpha = 0.55;
+        c.textBaseline = "top";
         c.textAlign = "left";
-        c.fillText("OUTCRAFT / OPTICAL GLASS — n = 1.52", w * 0.04, h * 0.95);
+        c.fillText("OUTCRAFT / OPTICAL GLASS — n = 1.52", w * 0.04, h * 0.05);
         c.textAlign = "right";
-        c.fillText("REFRACTION · DISPERSION · CAUSTICS", w * 0.96, h * 0.95);
+        c.fillText("REFRACTION · DISPERSION · CAUSTICS", w * 0.96, h * 0.05);
         c.globalAlpha = 1;
       }
       scene.upload(canvas);

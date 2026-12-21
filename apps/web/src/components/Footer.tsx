@@ -3,16 +3,31 @@ import { originals } from "@outcraft/originals";
 import { MCP_URL, REPO_URL } from "@/lib/site";
 import { Icon } from "./Icon";
 
+const FEATURED = ["agentic-build", "liquid-cursor-reveal", "page-flythrough", "spiral-gallery", "particle-morph", "fluid-canvas", "ferrofluid"];
+
 export function Footer() {
   return (
     <footer className="footer">
       <div className="footer__inner">
         <div className="footer__top">
-          <img className="footer__lockup" src="/brand/lockup-light.svg" alt="Outcraft — Good isn’t good enough." width={520} height={130} />
+          <img className="footer__lockup" src="/brand/lockup-ink.svg" alt="Outcraft — Good isn’t good enough." width={520} height={137} />
           <div className="footer__cols">
             <div>
               <h3>Originals</h3>
-              <ul>{originals.map(o => <li key={o.slug}><Link href={`/originals/${o.slug}`}>{o.name}</Link></li>)}</ul>
+              <ul>
+                {FEATURED.map(slug => originals.find(o => o.slug === slug)).filter(o => o !== undefined).map(o => <li key={o.slug}><Link href={`/originals/${o.slug}`}>{o.name}</Link></li>)}
+                <li><Link href="/originals">All {originals.length} Originals</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Kit</h3>
+              <ul>
+                <li><Link href="/kit">All components</Link></li>
+                <li><Link href="/kit#kit-ai">AI interfaces</Link></li>
+                <li><Link href="/kit/select">Select</Link></li>
+                <li><Link href="/kit/command">Command palette</Link></li>
+                <li><Link href="/kit/remix">Remix the theme</Link></li>
+              </ul>
             </div>
             <div>
               <h3>Build</h3>

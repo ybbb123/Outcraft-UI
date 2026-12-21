@@ -1,0 +1,27 @@
+.oc-sheet-root { position: fixed; inset: 0; z-index: 1100; }
+.oc-sheet-root[data-state="closed"] { pointer-events: none; }
+.oc-sheet__scrim { position: absolute; inset: 0; background: var(--oc-scrim); opacity: var(--oc-p, 1); }
+.oc-sheet {
+  --oc-drag: 0px;
+  position: absolute;
+  display: flex; flex-direction: column;
+  font: 400 var(--oc-text-md) / 1.5 var(--oc-font);
+  color: var(--oc-text); background: var(--oc-surface);
+  box-shadow: var(--oc-shadow-panel);
+  outline: none;
+  touch-action: none;
+  transition: translate 420ms var(--oc-ease);
+}
+.oc-sheet[data-dragging] { transition: none; cursor: grabbing; }
+.oc-sheet-root[data-side="right"] .oc-sheet { top: 8px; right: 8px; bottom: 8px; width: min(420px, calc(100vw - 16px)); border-radius: var(--oc-radius-lg); transform: translateX(calc((1 - var(--oc-p, 1)) * 110%)); translate: var(--oc-drag) 0; }
+.oc-sheet-root[data-side="left"] .oc-sheet { top: 8px; left: 8px; bottom: 8px; width: min(420px, calc(100vw - 16px)); border-radius: var(--oc-radius-lg); transform: translateX(calc((1 - var(--oc-p, 1)) * -110%)); translate: var(--oc-drag) 0; }
+.oc-sheet-root[data-side="bottom"] .oc-sheet { left: 0; right: 0; bottom: 0; max-height: 88dvh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); transform: translateY(calc((1 - var(--oc-p, 1)) * 105%)); translate: 0 var(--oc-drag); }
+.oc-sheet__handle { width: 36px; height: 4px; margin: 8px auto 0; border-radius: 99px; background: var(--oc-line-strong); }
+.oc-sheet__header { display: grid; gap: 4px; padding: 22px 56px 12px 24px; }
+.oc-sheet__title { margin: 0; font: 600 1.0625rem/1.3 var(--oc-font); letter-spacing: -0.015em; }
+.oc-sheet__desc { margin: 0; color: var(--oc-text-2); }
+.oc-sheet__body { flex: 1; overflow: auto; padding: 4px 24px 16px; touch-action: pan-y; }
+.oc-sheet__footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px 20px; border-top: 1px solid var(--oc-line); }
+.oc-sheet__close { position: absolute; top: 16px; right: 14px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--oc-text-3); cursor: pointer; }
+.oc-sheet__close:hover { background: var(--oc-highlight); color: var(--oc-text); }
+@media (prefers-reduced-motion: reduce) { .oc-sheet { transform: none !important; opacity: var(--oc-p, 1); } }

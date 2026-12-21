@@ -1,0 +1,31 @@
+@import "../dialog/style.css";
+.oc-command-root { position: fixed; inset: 0; z-index: 1150; display: flex; justify-content: center; align-items: flex-start; padding: min(14vh, 140px) 16px 16px; }
+.oc-command-root[data-state="closed"] { pointer-events: none; }
+.oc-command {
+  position: relative;
+  display: flex; flex-direction: column;
+  width: min(640px, 100%); max-height: min(520px, 76dvh);
+  overflow: hidden;
+  font: 400 var(--oc-text-md) / 1.35 var(--oc-font); color: var(--oc-text);
+  background: var(--oc-surface);
+  border-radius: 18px;
+  box-shadow: var(--oc-shadow-panel), var(--oc-sheen);
+  opacity: var(--oc-p, 1);
+  transform: scale(calc(0.97 + 0.03 * var(--oc-p, 1)));
+  transform-origin: top center;
+}
+.oc-command__search { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--oc-line); }
+.oc-command__search-icon { flex: none; width: 18px; height: 18px; color: var(--oc-text-3); }
+.oc-command__input { flex: 1; min-width: 0; height: 56px; border: 0; outline: 0; background: transparent; font: 400 1.0625rem var(--oc-font); color: var(--oc-text); }
+.oc-command__input::placeholder { color: var(--oc-text-3); }
+.oc-command__esc, .oc-command__footer kbd {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 6px; font: 500 11px var(--oc-font); color: var(--oc-text-2);
+  background: var(--oc-surface-2); box-shadow: inset 0 -1px 0 var(--oc-line-strong), inset 0 0 0 1px var(--oc-line);
+}
+.oc-command__list { flex: 1; overflow: auto; padding: 6px 8px 8px; overscroll-behavior: contain; scrollbar-width: thin; }
+.oc-command__item { min-height: 40px; }
+.oc-command__hint { color: var(--oc-text-3); }
+.oc-command__footer { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--oc-line); color: var(--oc-text-3); font-size: 12px; }
+.oc-command__footer span { display: inline-flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .oc-command { transform: none; } }

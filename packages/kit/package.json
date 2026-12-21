@@ -1,0 +1,16 @@
+{
+  "name": "@outcraft/kit",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": ["**/*.css"],
+  "description": "Outcraft Kit: premium, accessible React components with spring motion and zero runtime dependencies.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./base.css": "./src/base.css",
+    "./*": "./src/*/index.tsx"
+  },
+  "peerDependencies": { "react": ">=18", "react-dom": ">=18" },
+  "dependencies": { "@outcraft/kit-core": "*", "@outcraft/motion": "*" }
+}
