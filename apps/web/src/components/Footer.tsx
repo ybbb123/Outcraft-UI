@@ -3,6 +3,8 @@ import { originals } from "@outcraft/originals";
 import { MCP_URL, REPO_URL } from "@/lib/site";
 import { Icon } from "./Icon";
 
+const FEATURED = ["agentic-build", "liquid-cursor-reveal", "page-flythrough", "spiral-gallery", "particle-morph", "fluid-canvas", "ferrofluid"];
+
 export function Footer() {
   return (
     <footer className="footer">
@@ -12,7 +14,10 @@ export function Footer() {
           <div className="footer__cols">
             <div>
               <h3>Originals</h3>
-              <ul>{originals.map(o => <li key={o.slug}><Link href={`/originals/${o.slug}`}>{o.name}</Link></li>)}</ul>
+              <ul>
+                {FEATURED.map(slug => originals.find(o => o.slug === slug)).filter(o => o !== undefined).map(o => <li key={o.slug}><Link href={`/originals/${o.slug}`}>{o.name}</Link></li>)}
+                <li><Link href="/originals">All {originals.length} Originals</Link></li>
+              </ul>
             </div>
             <div>
               <h3>Kit</h3>

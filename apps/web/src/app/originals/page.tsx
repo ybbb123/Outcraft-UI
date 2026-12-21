@@ -3,7 +3,7 @@ import { Explore } from "@/components/Explore";
 
 export const metadata: Metadata = {
   title: "Originals",
-  description: "Six GPU-grade components, each tunable, shareable and yours to own. Browse them live.",
+  description: "Twenty-one real-time effects, each tunable, shareable and yours to own. Browse them live.",
 };
 
 export default function Page() {

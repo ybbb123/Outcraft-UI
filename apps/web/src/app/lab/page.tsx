@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  * /lab?harness[&cycles=N] quality harness: fps + mount/update/dispose leak test for every Original.
  * The harness result is exposed as window.__outcraftProfile for automated runs.
  */
-type Row = { slug: string; fps: number; p95FrameMs: number; liveDuring: number; leaked: number; cycles: number; error?: string };
+type Row = { slug: string; fps: number; p95FrameMs: number; liveDuring: number; leaked: number; domLeft: number; cycles: number; error?: string };
 
 const total = (s: ReturnType<typeof globalStats>) => s.textures + s.targets + s.programs + s.buffers + s.geometries;
 const frames = (n: number) => new Promise<number[]>(done => {
@@ -40,10 +40,13 @@ function Harness({ cycles }: { cycles: number }) {
       for (const original of originals) {
         setStatus(`Profiling ${original.name}…`);
         const baseline = total(globalStats());
-        const row: Row = { slug: original.slug, fps: 0, p95FrameMs: 0, liveDuring: 0, leaked: 0, cycles };
+        const row: Row = { slug: original.slug, fps: 0, p95FrameMs: 0, liveDuring: 0, leaked: 0, domLeft: 0, cycles };
+        // DOM-driven Originals borrow and restyle elements; after dispose the host must be exactly as it was.
+        const snapshot = () => `${host.current!.getAttribute("style") ?? ""}|${host.current!.innerHTML}`;
+        const before = snapshot();
         try {
           for (let i = 0; i < cycles; i++) {
-            const c = mount(host.current!, original, { context: "dedicated", quality: "high" });
+            const c = mount(host.current!, original, { context: "dedicated", quality: "high", onError: e => { row.error ??= String(e); } });
             await frames(i === 0 ? 150 : 3).then(times => {
               if (i !== 0) return;
               const sample = times.slice(30).sort((a, b) => a - b);
@@ -57,6 +60,7 @@ function Harness({ cycles }: { cycles: number }) {
           }
           await frames(2);
           row.leaked = total(globalStats()) - baseline;
+          if (snapshot() !== before) row.domLeft = host.current!.querySelectorAll("*").length || 1;
         } catch (e) {
           row.error = String(e);
         }
@@ -65,7 +69,7 @@ function Harness({ cycles }: { cycles: number }) {
       }
       const profile = { at: new Date().toISOString(), userAgent: navigator.userAgent, dpr: devicePixelRatio, cycles, originals: results };
       (window as unknown as { __outcraftProfile: unknown }).__outcraftProfile = profile;
-      setStatus(results.every(r => r.leaked === 0 && !r.error) ? "Done. No leaks." : "Done. Problems found.");
+      setStatus(results.every(r => r.leaked === 0 && r.domLeft === 0 && !r.error) ? "Done. No leaks." : "Done. Problems found.");
     })();
   }, [cycles]);
 
@@ -75,13 +79,14 @@ function Harness({ cycles }: { cycles: number }) {
       <p style={{ color: "var(--stone)", marginBottom: 24 }} aria-live="polite">{status}</p>
       <div ref={host} style={{ position: "relative", width: 960, maxWidth: "100%", aspectRatio: "16 / 9", borderRadius: 14, overflow: "hidden", background: "var(--plate)" }} />
       <table className="prose" style={{ marginTop: 24, maxWidth: "none", width: "100%", borderCollapse: "collapse" }}>
-        <thead><tr>{["Original", "FPS", "p95 frame", "Live GPU objects", "Leaked after " + cycles + " cycles"].map(h => <th key={h} style={{ textAlign: "left", padding: "8px 12px 8px 0" }}>{h}</th>)}</tr></thead>
+        <thead><tr>{["Original", "FPS", "p95 frame", "Live GPU objects", "Leaked after " + cycles + " cycles", "DOM left behind"].map(h => <th key={h} style={{ textAlign: "left", padding: "8px 12px 8px 0" }}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.slug}>
               <td style={{ padding: "8px 12px 8px 0" }}>{r.slug}</td>
               <td>{r.fps}</td><td>{r.p95FrameMs} ms</td><td>{r.liveDuring}</td>
               <td style={{ color: r.leaked || r.error ? "#c62828" : undefined }}>{r.error ?? r.leaked}</td>
+              <td style={{ color: r.domLeft ? "#c62828" : undefined }}>{r.domLeft}</td>
             </tr>
           ))}
         </tbody>

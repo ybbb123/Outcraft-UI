@@ -6,7 +6,7 @@
     </picture>
   </a>
   <h1>Components AI can’t write.</h1>
-  <p>Real-time GPU works (particles, fluids, glass, ferrofluid, kinetic type, shader transitions) packaged as React components you own, tune in a Studio and hand to your coding agent. Plus the Kit: 35 accessible, spring-animated components for everything around them, AI interfaces included.</p>
+  <p>Twenty-one real-time effects (cursor swarms that build your page, 3D fly-throughs, liquid reveals, particles, fluids, glass, cloth, shatter) packaged as React components you own, tune in a Studio and hand to your coding agent. Plus the Kit: 35 accessible, spring-animated components for everything around them, AI interfaces included.</p>
   <p>
     <a href="https://ybc-ui-components.vercel.app/"><strong>See them live →</strong></a> ·
     <a href="https://ybc-ui-components.vercel.app/docs">Docs</a> ·
@@ -26,9 +26,26 @@ Outcraft does that work once, properly, and gives you the source.
 
 ## The Originals
 
+Twenty-one of them. The four marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold, Field Lines) animate your real markup and hand it back, so text stays selectable and links keep working.
+
 | | What it is | Try it |
 |---|---|---|
-| **Particle Morph** | Up to 300k GPU particles that form your words, shapes or images and scatter on touch. | [Studio](https://ybc-ui-components.vercel.app/originals/particle-morph) |
+| **Agentic Build** | A swarm of named cursors builds your real page in front of you: marquees, snap guides, typed headlines. | [Studio](https://ybc-ui-components.vercel.app/originals/agentic-build) |
+| **Liquid Cursor Reveal** | Paint a liquid trail across a face and find the chrome helmet underneath, or any two images of yours. | [Studio](https://ybc-ui-components.vercel.app/originals/liquid-cursor-reveal) |
+| **Page Fly-through** | Your real sections hung in 3D space; the camera flies chapter to chapter. | [Studio](https://ybc-ui-components.vercel.app/originals/page-flythrough) |
+| **Spiral Gallery** | Your work curving through space on an endless, scroll-driven 3D spiral. | [Studio](https://ybc-ui-components.vercel.app/originals/spiral-gallery) |
+| **Dot Matrix Reveal** | A grid of glowing dots that sharpens into the real product screenshot. | [Studio](https://ybc-ui-components.vercel.app/originals/dot-matrix-reveal) |
+| **Liquid Distortion** | Drag through any picture and it flows like liquid, with chromatic edges. | [Studio](https://ybc-ui-components.vercel.app/originals/liquid-distortion) |
+| **Particle Morph** | Up to 300k GPU particles that form your words, shapes, 3D objects or images, cycling on their own. | [Studio](https://ybc-ui-components.vercel.app/originals/particle-morph) |
+| **Warped Grid** | A field of lines that bends around your cursor like spacetime: flat, tunnel or blueprint. | [Studio](https://ybc-ui-components.vercel.app/originals/warped-grid) |
+| **Thermal Lens** | A heat camera you hold over the page; it warms where it lingers and shows a hidden layer. | [Studio](https://ybc-ui-components.vercel.app/originals/thermal-lens) |
+| **Slit-Scan Scroll** | Every row of the picture lives a moment in the past; scroll and motion smear through time. | [Studio](https://ybc-ui-components.vercel.app/originals/slit-scan-scroll) |
+| **Paper Fold** | Real sections arrive folded like a map and open crease by crease, text still selectable. | [Studio](https://ybc-ui-components.vercel.app/originals/paper-fold) |
+| **Ink Bleed Type** | Type written in wet ink that creeps along the paper fibres and dries at the edges. | [Studio](https://ybc-ui-components.vercel.app/originals/ink-bleed-type) |
+| **Shatter** | Click and the picture cracks into glass, hangs in the air, and mends. | [Studio](https://ybc-ui-components.vercel.app/originals/shatter) |
+| **Cloth Banner** | Your print on simulated cloth, moving in the wind and swaying from your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/cloth-banner) |
+| **Pixel Sort Transition** | Images melt into sorted streaks of light, then condense into the next. | [Studio](https://ybc-ui-components.vercel.app/originals/pixel-sort-transition) |
+| **Field Lines** | Your page elements become electric charges; the field between them is drawn live. | [Studio](https://ybc-ui-components.vercel.app/originals/field-lines) |
 | **Fluid Canvas** | Real stable-fluids simulation: paint with the cursor, reveal content, or distort an image. | [Studio](https://ybc-ui-components.vercel.app/originals/fluid-canvas) |
 | **Optical Glass** | Refraction, dispersion, frost, iridescence and caustics over whatever sits behind it. | [Studio](https://ybc-ui-components.vercel.app/originals/optical-glass) |
 | **Elastic Type** | Headlines on a spring-mass mesh: push, drag and shock-wave them. | [Studio](https://ybc-ui-components.vercel.app/originals/elastic-type) |
@@ -79,12 +96,12 @@ npx outcraft@latest add select command toast
 - **One animation loop, one shared WebGL context.** Put a dozen Originals on a page; off-screen ones cost nothing.
 - **Adaptive quality.** Device tiers cap particle counts and ray-march steps, and a frame-time governor trades resolution for frame rate before you notice.
 - **Leak-free by test.** Every GPU object is counted. The [quality harness](https://ybc-ui-components.vercel.app/lab?harness) mounts, updates and disposes each Original repeatedly and checks the count returns to zero.
-- **Small.** Each Original is 4–6 KB gzipped; the shared runtime is about 11 KB. Measured on every build by `npm run registry`.
+- **Small.** Each Original is 3–10 KB gzipped (budget: 20 KB); the shared runtime is about 13 KB. Measured on every build by `npm run registry`.
 - **Accessible and resilient.** Reduced motion is honoured per Original, keyboard arrows drive the pointer, lost GPU contexts are restored, and browsers without WebGL2 get a CSS rendition.
 
 ## For coding agents
 
-Outcraft speaks MCP. Your agent can ask for “a calm, premium hero for a fintech landing page”, get a ranked Original with a preset, and install it.
+Outcraft speaks MCP. Your agent can hand it a whole brief (“landing page for an AI code-review tool, calm and premium”) and get back a section plan, the Original and Kit components for each section, a matching theme and the files to write.
 
 ```bash
 claude mcp add --transport http outcraft-ui https://ybc-ui-components.vercel.app/mcp
@@ -106,10 +123,13 @@ Prefer stdio? `codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/O
 
 | Tool | Does |
 |---|---|
-| `suggest_originals` | Ranks Originals for a design intent and picks a preset. |
-| `list_originals` / `get_original` | Tags, cost, sizes, full schema, presets, usage and do/don’t guidance. |
+| `compose` | Turns a page brief into a section plan: each section's job, its Original (or none, on purpose), its Kit components, one install command. |
+| `suggest` | Ranks Originals and Kit components for one goal. |
+| `get_item` | Any item: full schema or props, presets, guidance, keyboard map, what it installs. |
 | `get_preset` | One preset resolved into ready-to-use props. |
-| `list_kit` / `get_kit_component` | Kit components by category or need, with install command, keyboard map, accessibility notes and an example. |
+| `get_theme` | Kit tokens as JSON and CSS, rebranded from an accent colour with contrast-checked tints. |
+| `add` | The exact files `npx outcraft add` would write, for agents without a shell. |
+| `list_originals`, `get_original`, `list_kit`, `get_kit_component`, `suggest_originals` | The v2 tools, still answered. |
 | `search_components`, `get_component`, `get_install_plan`, `list_libraries` | The Archive (below), unchanged from v1. |
 
 Agents without MCP can read [`llms.txt`](https://ybc-ui-components.vercel.app/llms.txt). There is also an agent skill in [`skills/outcraft`](skills/outcraft/SKILL.md).
@@ -124,9 +144,9 @@ Outcraft started as a catalogue of other libraries’ components. That catalogue
 packages/
   gl/         typed WebGL2 toolkit and GLSL chunks (noise, colour, SDF)
   motion/     springs, easing, sequencing, scroll progress
-  core/       schema system, runtime (scheduler, shared context, quality governor), mount()
+  core/       schema system, runtime (scheduler, shared context, quality governor), mount(), DOM bridge
   react/      <OriginalCanvas> and createOriginalComponent()
-  originals/  the six Originals
+  originals/  the twenty-one Originals
   kit-core/   headless behaviour for the Kit: positioning, layers, focus, presence springs, lists
   kit/        the Kit components (one folder each) and their catalogue
   cli/        the outcraft CLI (init, add, list, diff, update, preset)

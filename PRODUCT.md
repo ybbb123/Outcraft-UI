@@ -19,12 +19,12 @@ Outcraft does not help AI build what it already can. It ships what an agent othe
 
 ## Operating Context
 - Developers browse the site, play with a live Original, tweak it in the Studio, then copy an install command (`npx outcraft add <slug>`), React code or a preset.
-- Agents call the MCP (`list_originals`, `get_original`, `suggest_originals`) or read `llms.txt` and the agent skill.
+- Agents call the MCP (`compose` for a page brief, `suggest`, `get_item`, `get_preset`, `get_theme`, `add`) or read `llms.txt` and the agent skill.
 - The previous third-party catalogue (3,000+ components) stays available as an archive and through the existing MCP tools.
 
 ## Capabilities and Constraints
 - Stack: npm workspaces monorepo; TypeScript runtime (`@outcraft/core`, `gl`, `motion`, `react`); WebGL2 baseline; Next.js static export on Vercel; MCP as a Vercel function at `/mcp`.
-- Six flagship Originals at launch: Particle Morph, Fluid Canvas, Optical Glass, Elastic Type, Portal Transition, Ferrofluid.
+- Twenty-one Originals: the six launch works (Particle Morph, Fluid Canvas, Optical Glass, Elastic Type, Portal Transition, Ferrofluid) plus wave 2 (Agentic Build, Liquid Cursor Reveal, Page Fly-through, Spiral Gallery, Dot Matrix Reveal, Liquid Distortion, Warped Grid, Thermal Lens, Slit-Scan Scroll, Paper Fold, Ink Bleed Type, Shatter, Cloth Banner, Pixel Sort Transition, Field Lines). Four are DOM-driven: they animate the page's real elements and hand them back.
 - Every Original honours reduced motion, has a no-WebGL CSS fallback, pauses off-screen, adapts resolution to frame time, and releases its GPU resources.
 - Existing URLs, the `/mcp` endpoint, `ybc-ui-mcp` alias and legacy component IDs must keep working.
 - Undecided: npm scope publication, custom domain, community marketplace.
@@ -36,7 +36,7 @@ Outcraft does not help AI build what it already can. It ships what an agent othe
 - Voice: describe exactly what someone can do ("Try it", "Copy install command"); never overstate; distinguish originals from third-party work.
 
 ## Evidence on Hand
-- Six working Originals in `packages/originals/src/*`, rendered live in the browser (the demos are the proof).
+- Twenty-one working Originals in `packages/originals/src/*`, rendered live in the browser (the demos are the proof).
 - No testimonials, user counts, star counts or benchmarks exist yet; do not invent any. Performance numbers may only come from the in-browser quality harness.
 
 ## Product Principles

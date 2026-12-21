@@ -22,11 +22,11 @@ export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero__work">
-        <OriginalCanvas original={particleMorph} context="dedicated" params={{ text: "Outcraft / Good isn’t / good enough.", ...layout }} />
+        <OriginalCanvas original={particleMorph} context="dedicated" params={{ text: "Outcraft / Good isn’t / good enough.", cycle: true, sequence: "text, torus-knot, dna, galaxy", interval: 4.5, ...layout }} />
         <div className="hero__copy">
           <div className="hero__lede">
             <h1 id="hero-title">Components AI can’t write.</h1>
-            <p>Real-time GPU works (particles, fluids, glass, ferrofluid) packaged as components you own, tune in the browser and hand to your coding agent.</p>
+            <p>Real-time effects (cursor swarms that build your page, liquid reveals, 3D fly-throughs, particles, cloth and glass) packaged as components you own, tune in the browser and hand to your coding agent.</p>
             <div className="hero__actions">
               <Link className="btn btn--cobalt" href="/originals">Explore the Originals <Icon name="arrow" /></Link>
               <CopyChip text={installCommand("particle-morph")} label="Copy install command">{shortInstall("particle-morph")}</CopyChip>
@@ -34,7 +34,7 @@ export function Hero() {
           </div>
           <p className="hero__label">
             <strong>Particle Morph</strong>
-            Up to 300,000 GPU particles<br />Move, press or wait
+            Up to 300,000 GPU particles<br />Words, then objects · press to skip
           </p>
         </div>
       </div>
