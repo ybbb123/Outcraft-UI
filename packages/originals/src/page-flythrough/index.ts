@@ -1,140 +1,291 @@
-import { bridge, defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
-import { FULLSCREEN_VERTEX, HASH, HEADER } from "@outcraft/gl";
+import { bridge, defineOriginal, layoutBox, p, rgb, type ParamsOf } from "@outcraft/core";
+import { HEADER, HASH, cssMatrix, frame as frameMatrix, m4, multiply, perspective, rotationX, v3, view, type Geometry, type V3 } from "@outcraft/gl";
 
 const schema = {
-  drive: p.select("tour", ["tour", "scroll", "wheel"] as const, { label: "Drive", group: "Camera", description: "tour: glides from section to section on its own. scroll: page scroll flies the camera (make the host tall, e.g. 400vh). wheel: the wheel or trackpad over the section flies it." }),
-  path: p.select("zigzag", ["straight", "zigzag", "spiral"] as const, { label: "Path", group: "Camera" }),
-  spacing: p.number(1400, { min: 600, max: 3000, step: 50, label: "Depth between sections", group: "Camera", description: "In CSS pixels along the z axis." }),
-  perspective: p.number(900, { min: 400, max: 2000, step: 10, label: "Lens", group: "Camera", description: "CSS perspective; lower is wider and more dramatic." }),
-  dwell: p.number(2.4, { min: 0.5, max: 8, step: 0.1, label: "Dwell", group: "Tour", description: "Seconds spent on each section." }),
-  travel: p.number(1.3, { min: 0.4, max: 4, step: 0.05, label: "Travel", group: "Tour", description: "Seconds to fly between sections." }),
-  tilt: p.number(0.5, { min: 0, max: 1.5, step: 0.01, label: "Cursor tilt", group: "Camera" }),
-  stars: p.number(1, { min: 0, max: 2, step: 0.01, label: "Star field", group: "Space" }),
-  streak: p.number(1, { min: 0, max: 3, step: 0.01, label: "Warp streaks", group: "Space", description: "How far stars stretch with camera speed." }),
-  background: p.color("#06060a", { label: "Space", group: "Space" }),
-  glow: p.color("#315bff", { label: "Nebula", group: "Space" }),
-  rail: p.boolean(true, { label: "Chapter rail", group: "Space" }),
+  drive: p.select("tour", ["tour", "scroll", "wheel"] as const, { label: "Drive", group: "Camera", description: "tour: glides from chapter to chapter on its own. scroll: page scroll drives the camera (wrap the Original in a tall element, e.g. 500vh, and make the Original itself sticky and 100vh). wheel: the wheel or trackpad over the section drives it." }),
+  path: p.select("sweep", ["sweep", "serpent", "straight"] as const, { label: "Road", group: "Camera", description: "sweep: long banked curves that rise and fall. serpent: tighter switchbacks. straight: one long runway." }),
+  spacing: p.number(1900, { min: 1000, max: 4000, step: 50, label: "Chapter distance", group: "Camera", description: "Road length between chapters, in CSS pixels." }),
+  lens: p.number(1100, { min: 600, max: 2000, step: 10, label: "Lens", group: "Camera", description: "CSS perspective. Panels arrive at exactly 1:1 size, so text stays crisp at any lens." }),
+  pitch: p.number(16, { min: 0, max: 40, step: 0.5, unit: "°", label: "Look down", group: "Camera", description: "Camera angle onto the road at each chapter. Panels lean back to match, so they still land face-on and crisp." }),
+  crane: p.number(1, { min: 0, max: 2, step: 0.01, label: "Crane", group: "Camera", description: "How high the camera lifts and looks down at the road between chapters." }),
+  dwell: p.number(3, { min: 0.5, max: 10, step: 0.1, label: "Dwell", group: "Tour", description: "Seconds spent at each chapter." }),
+  travel: p.number(2.2, { min: 0.6, max: 5, step: 0.05, label: "Travel", group: "Tour", description: "Seconds to fly between chapters." }),
+  tilt: p.number(0.6, { min: 0, max: 1.5, step: 0.01, label: "Cursor look", group: "Camera" }),
+  colors: p.text("#315bff, #7b3dff, #ff5a2e, #0f9d6b, #b02cd6, #1f7cff", { label: "Chapter colours", group: "Road", maxLength: 200, description: "Comma-separated hex colours, one per chapter (cycled). A section's own data-oc-color wins." }),
+  background: p.color("#050507", { label: "Space", group: "Road" }),
+  lines: p.color("#ffffff", { label: "Linework", group: "Scenery" }),
+  scenery: p.number(0.55, { min: 0, max: 1, step: 0.01, label: "Wireframe city", group: "Scenery", description: "Strength of the line-drawn architecture along the road." }),
+  markings: p.number(0.6, { min: 0, max: 1, step: 0.01, label: "Road markings", group: "Road" }),
+  notes: p.boolean(true, { label: "Annotations", group: "Panels", description: "Elements with data-oc-note=\"…\" get a label and a leader line beside their panel." }),
+  nav: p.boolean(true, { label: "Chapter index", group: "Panels" }),
 };
 type Params = ParamsOf<typeof schema>;
 
-const FRAGMENT = `${HEADER}${HASH}
-in vec2 vUv; out vec4 o;
-uniform vec2 uRes, uPan; uniform float uCam, uVel, uStars, uStreak, uTime;
-uniform vec3 uBg, uGlow;
-
-// One depth layer of stars: a jittered point per cell, stretched radially by camera speed.
-float layer(vec2 uv, float seed, float stretch) {
-  vec2 base = floor(uv);
-  vec2 dir = normalize(uv + 1e-4), perp = vec2(-dir.y, dir.x);
-  float sum = 0.0;
-  // Neighbouring cells too, so glows and streaks cross cell borders without seams.
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 cell = base + vec2(i, j);
-    vec3 h = hash33(vec3(cell, seed));
-    if (h.z < 0.72) continue;
-    vec2 d = uv - (cell + 0.5 + (h.xy - 0.5) * 0.7);
-    vec2 q = vec2(dot(d, perp), dot(d, dir) / (1.0 + stretch));
-    float r2 = dot(q, q);
-    sum += (0.0009 / (r2 + 0.0004)) * (h.z - 0.72) * 3.0 * smoothstep(1.2, 0.3, sqrt(r2));
-  }
-  return sum;
+/** The road: a periodic centre line with a banked frame. Mirrored exactly in GLSL below. */
+const PATH_GLSL = /* glsl */ `
+uniform float uW, uAx, uAy, uBank;
+vec3 pathP(float s) { return vec3(uAx * (sin(uW * s) + 0.3 * sin(2.0 * uW * s + 1.3)), uAy * sin(uW * s + 0.6), -s); }
+vec3 pathD(float s) { return vec3(uAx * uW * (cos(uW * s) + 0.6 * cos(2.0 * uW * s + 1.3)), uAy * uW * cos(uW * s + 0.6), -1.0); }
+void basis(float s, out vec3 T, out vec3 R, out vec3 U) {
+  T = normalize(pathD(s));
+  R = normalize(cross(T, vec3(0.0, 1.0, 0.0)));
+  U = cross(R, T);
+  float r = clamp(-uAx * uW * uW * (sin(uW * s) + 1.2 * sin(2.0 * uW * s + 1.3)) * uBank, -0.3, 0.3);
+  vec3 R2 = R * cos(r) + U * sin(r);
+  U = cross(R2, T); R = R2;
 }
+`;
 
+const ROAD_VERTEX = `${HEADER}${PATH_GLSL}
+in vec2 position;
+uniform mat4 uProj, uView; uniform float uS0, uSpan, uHalf;
+out float vS; out float vV; out float vDist;
 void main() {
-  vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) - uPan * 0.15;
-  vec3 col = uBg;
-  // Nebula: a soft glow that drifts with the path.
-  float neb = exp(-dot(p - vec2(0.25, -0.1), p - vec2(0.25, -0.1)) * 2.2) + 0.6 * exp(-dot(p + vec2(0.4, 0.2), p + vec2(0.4, 0.2)) * 3.0);
-  col += uGlow * neb * 0.09;
-  float stretch = min(abs(uVel) * uStreak * 6.0, 24.0);
-  float s = 0.0;
-  const float L = 5.0;
-  for (float i = 0.0; i < L; i++) {
-    float depth = fract(i / L + uCam * 0.35);
-    float scale = mix(26.0, 1.2, depth);
-    float fade = smoothstep(0.0, 0.25, depth) * smoothstep(1.0, 0.85, depth);
-    s += layer(p * scale, i * 17.13, stretch * depth) * fade;
-  }
-  col += vec3(0.85, 0.9, 1.0) * s * uStars;
-  col *= 1.0 - 0.45 * dot(vUv - 0.5, vUv - 0.5);
-  o = vec4(col + (hash12(vUv * uRes + uTime) - 0.5) / 255.0, 1.0);
+  float s = uS0 + uSpan * position.x * position.x;
+  vec3 T, R, U; basis(s, T, R, U);
+  vec3 p = pathP(s) + R * position.y * uHalf;
+  vec4 v = uView * vec4(p, 1.0);
+  vS = s; vV = position.y; vDist = -v.z;
+  gl_Position = uProj * v;
 }`;
 
+const ROAD_FRAGMENT = `${HEADER}${HASH}
+in float vS; in float vV; in float vDist; out vec4 o;
+uniform vec3 uCols[8]; uniform float uN, uSpacing, uHalf, uFar, uMarks;
+vec3 chapter(float c) {
+  float i = floor(c), f = fract(c);
+  int a = int(mod(i, uN)), b = int(mod(i + 1.0, uN));
+  return mix(uCols[a], uCols[b], smoothstep(0.45, 0.85, f));
+}
+float hair(float d, float w) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + fwidth(d) * 1.2, abs(d)); }
+void main() {
+  vec3 col = chapter(vS / uSpacing);
+  float lat = vV * uHalf;
+  // Paper-like surface: lighter towards the centre, a soft sheen down the middle.
+  col *= mix(0.78, 1.04, 1.0 - vV * vV);
+  float m = 0.0;
+  m += hair(abs(vV) - 0.985, 0.01) * 0.9;                                   // edge hairlines
+  m += hair(abs(vV) - 0.94, 0.004) * step(0.5, fract(vS / 46.0)) * 0.55;    // dashed inner edge
+  float tick = hair(fract(vS / 240.0) - 0.5, 0.004) * step(0.9, abs(vV));    // measurement ticks
+  float major = hair(fract(vS / 1200.0) - 0.5, 0.0012) * step(0.8, abs(vV));
+  m += tick * 0.6 + major * 0.9;
+  m += hair(fract(lat / 160.0 + 0.5) - 0.5, 0.012) * 0.09;                   // faint lanes
+  m += hair(fract(vS / 160.0) - 0.5, 0.012) * 0.07;
+  col = mix(col, vec3(1.0), clamp(m * uMarks, 0.0, 1.0) * 0.65);
+  float fog = smoothstep(uFar * 0.35, uFar, vDist) ;
+  float a = (1.0 - fog) * smoothstep(20.0, 160.0, vDist);
+  o = vec4(col * a + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, a);
+}`;
+
+const LINE_VERTEX = `${HEADER}${PATH_GLSL}
+in vec4 position; // anchor s, lateral, up, along
+uniform mat4 uProj, uView; uniform float uShift;
+out float vDist;
+void main() {
+  float s = position.x + uShift;
+  vec3 T, R, U; basis(s, T, R, U);
+  vec3 up = vec3(0.0, 1.0, 0.0);
+  vec3 p = pathP(s) + normalize(vec3(R.x, 0.0, R.z)) * position.y + up * position.z + T * position.w;
+  vec4 v = uView * vec4(p, 1.0);
+  vDist = -v.z;
+  gl_Position = uProj * v;
+}`;
+
+const LINE_FRAGMENT = `${HEADER}
+in float vDist; out vec4 o;
+uniform vec3 uLine; uniform float uAlpha, uFar;
+void main() {
+  float a = uAlpha * (1.0 - smoothstep(uFar * 0.3, uFar, vDist)) * smoothstep(40.0, 400.0, vDist);
+  o = vec4(uLine * a, a);
+}`;
+
+const SKY_FRAGMENT = `${HEADER}${HASH}
+in vec2 vUv; out vec4 o;
+uniform vec3 uBg, uTint;
+void main() {
+  vec3 col = uBg + uTint * 0.07 * smoothstep(0.1, 1.0, vUv.y) + uTint * 0.05 * exp(-pow((vUv.y - 0.45) * 5.0, 2.0));
+  o = vec4(col + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
+}`;
+
+const SKY_VERTEX = `${HEADER}
+in vec2 position; out vec2 vUv;
+void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }`;
+
+/** Deterministic line-drawn architecture for one period of road, as (s, lateral, up, along) vertex pairs. */
+function buildScenery(period: number, half: number, rand: () => number): Float32Array {
+  const out: number[] = [];
+  const seg = (s: number, a: V3, b: V3) => out.push(s, a[0], a[1], a[2], s, b[0], b[1], b[2]);
+  const box = (s: number, x: number, y: number, z: number, w: number, h: number, d: number, floors: number) => {
+    const xs = [x - w / 2, x + w / 2], zs = [z - d / 2, z + d / 2];
+    for (const a of xs) for (const c of zs) seg(s, [a, y, c], [a, y + h, c]);
+    for (let f = 0; f <= floors; f++) {
+      const yy = y + (h * f) / floors;
+      seg(s, [xs[0]!, yy, zs[0]!], [xs[1]!, yy, zs[0]!]); seg(s, [xs[1]!, yy, zs[0]!], [xs[1]!, yy, zs[1]!]);
+      seg(s, [xs[1]!, yy, zs[1]!], [xs[0]!, yy, zs[1]!]); seg(s, [xs[0]!, yy, zs[1]!], [xs[0]!, yy, zs[0]!]);
+    }
+  };
+  const lattice = (s: number, x: number, y: number, z: number, r: number, h: number, sides: number, rings: number, twist: number) => {
+    for (let k = 0; k <= rings; k++) {
+      const yy = y + (h * k) / rings, rr = r * (1 - 0.35 * (k / rings));
+      for (let i = 0; i < sides; i++) {
+        const a0 = (i / sides) * Math.PI * 2 + k * twist, a1 = ((i + 1) / sides) * Math.PI * 2 + k * twist;
+        seg(s, [x + Math.cos(a0) * rr, yy, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, yy, z + Math.sin(a1) * rr]);
+        if (k < rings) {
+          const r2 = r * (1 - 0.35 * ((k + 1) / rings)), a2 = a0 + twist;
+          seg(s, [x + Math.cos(a0) * rr, yy, z + Math.sin(a0) * rr], [x + Math.cos(a2) * r2, y + (h * (k + 1)) / rings, z + Math.sin(a2) * r2]);
+        }
+      }
+    }
+  };
+  const dome = (s: number, x: number, y: number, z: number, r: number) => {
+    for (let la = 1; la <= 5; la++) {
+      const t = (la / 6) * (Math.PI / 2), rr = Math.cos(t) * r, yy = y + Math.sin(t) * r;
+      for (let i = 0; i < 18; i++) {
+        const a0 = (i / 18) * Math.PI * 2, a1 = ((i + 1) / 18) * Math.PI * 2;
+        seg(s, [x + Math.cos(a0) * rr, yy, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, yy, z + Math.sin(a1) * rr]);
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      for (let la = 0; la < 6; la++) {
+        const t0 = (la / 6) * (Math.PI / 2), t1 = ((la + 1) / 6) * (Math.PI / 2);
+        seg(s, [x + Math.cos(a) * Math.cos(t0) * r, y + Math.sin(t0) * r, z + Math.sin(a) * Math.cos(t0) * r], [x + Math.cos(a) * Math.cos(t1) * r, y + Math.sin(t1) * r, z + Math.sin(a) * Math.cos(t1) * r]);
+      }
+    }
+  };
+  const mast = (s: number, x: number, y: number, z: number, h: number) => {
+    seg(s, [x, y, z], [x, y + h, z]);
+    for (let k = 1; k < 6; k++) { const yy = y + (h * k) / 6, w = 60 * (1 - k / 7); seg(s, [x - w, yy, z], [x + w, yy, z]); }
+    seg(s, [x - 120, y, z], [x, y + h * 0.6, z]); seg(s, [x + 120, y, z], [x, y + h * 0.6, z]);
+  };
+  const count = Math.round(period / 520);
+  for (let k = 0; k < count; k++) {
+    for (const side of [-1, 1]) {
+      if (rand() < 0.22) continue;
+      const s = (k / count) * period + rand() * 300;
+      const x = side * (half + 260 + rand() * 1400);
+      const y = -160 - rand() * 380;
+      const kind = rand();
+      if (kind < 0.42) box(s, x, y, 0, 180 + rand() * 340, 400 + rand() * 1500, 180 + rand() * 340, 4 + Math.floor(rand() * 12));
+      else if (kind < 0.62) lattice(s, x, y, 0, 120 + rand() * 180, 700 + rand() * 900, 6 + Math.floor(rand() * 4), 6 + Math.floor(rand() * 6), 0.18 + rand() * 0.3);
+      else if (kind < 0.78) dome(s, x, y, 0, 220 + rand() * 300);
+      else if (kind < 0.9) { box(s, x, y, 0, 520, 160, 520, 1); box(s, x, y + 160, 0, 360, 160, 360, 1); box(s, x, y + 320, 0, 200, 260, 200, 3); }
+      else mast(s, x, y, 0, 1100 + rand() * 900);
+    }
+  }
+  return new Float32Array(out);
+}
+
 function demoMarkup() {
-  const font = "font-family:var(--font-sans, ui-sans-serif, system-ui, sans-serif);";
-  const card = "background:rgba(14,14,20,.88);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:clamp(22px,4vw,44px);color:#f4f4f6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.45);";
-  const eyebrow = "font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#8fa6ff";
+  const sans = "font-family:var(--font-sans, ui-sans-serif, system-ui, sans-serif);";
+  const panel = `${sans}box-sizing:border-box;width:min(880px, 82%);background:#fbfbfa;color:#101010;border-radius:22px;padding:clamp(20px,3.4vw,38px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 40px 120px rgba(0,0,0,.35);`;
+  const kicker = "font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#6b6b6b";
+  const h = "margin:12px 0 0;font-size:clamp(28px,4.4vw,56px);line-height:.98;letter-spacing:-.035em;font-weight:650";
+  const body = "margin:14px 0 0;color:#555;font-size:15px;line-height:1.5;max-width:46ch";
+  const tile = (bg: string, label: string, note = "") => `<div ${note ? `data-oc-note="${note}"` : ""} style="border-radius:14px;overflow:hidden;background:#fff;border:1px solid #ececec"><div style="aspect-ratio:4/3;background:${bg}"></div><div style="padding:10px 12px;font-size:13px;color:#333">${label}</div></div>`;
+  const btn = (label: string, primary: boolean, note = "") => `<a href="#" ${note ? `data-oc-note="${note}"` : ""} style="display:inline-block;text-decoration:none;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:500;${primary ? "background:#101010;color:#fff" : "background:#efefef;color:#101010"}">${label}</a>`;
   return `
-<section data-oc-demo data-oc-part style="${font}${card}">
-  <div style="${eyebrow}">Chapter 01 · Arrive</div>
-  <h2 style="margin:14px 0 0;font-size:clamp(30px,5vw,64px);line-height:1;letter-spacing:-.035em;font-weight:600">Fly through the work.</h2>
-  <p style="margin:16px 0 0;color:rgba(244,244,246,.64);font-size:16px;line-height:1.5;max-width:44ch">Every section of this page is real HTML, placed in 3D. Links and buttons work when you arrive.</p>
+<section data-oc-demo data-oc-title="Arrive" style="${panel}">
+  <div style="${kicker}">01 · Arrive</div>
+  <h2 style="${h}">A page you travel through.</h2>
+  <p style="${body}">Every panel on this road is live HTML. It stands up as you arrive, and you can click it, select it and tab through it.</p>
+  <div style="margin-top:22px;display:flex;gap:10px">${btn("Start the tour", true, "Real link, not a picture")}${btn("Skip ahead", false)}</div>
 </section>
-<section data-oc-demo data-oc-part style="${font}${card}">
-  <div style="${eyebrow}">Chapter 02 · Proof</div>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px">
-    ${[["3.2M", "frames rendered"], ["60 fps", "on a phone"], ["0 kB", "of video"]].map(([a, b]) => `<div><div style="font-size:clamp(26px,4vw,48px);font-weight:600;letter-spacing:-.03em">${a}</div><div style="color:rgba(244,244,246,.6);font-size:14px;margin-top:4px">${b}</div></div>`).join("")}
+<section data-oc-demo data-oc-title="Compose" style="${panel}">
+  <div style="${kicker}">02 · Compose</div>
+  <h2 style="${h}">Lay out chapters, not slides.</h2>
+  <div style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+    ${tile("linear-gradient(135deg,#7b3dff,#ff5a2e)", "Hero frames", "Any markup you like")}
+    ${tile("radial-gradient(circle at 30% 30%,#ffd37a,#ff5a2e 60%,#3a0f05)", "Product detail")}
+    ${tile("linear-gradient(160deg,#0f9d6b,#0a2e3f)", "Field notes", "Images load lazily")}
   </div>
 </section>
-<section data-oc-demo data-oc-part style="${font}${card}">
-  <div style="${eyebrow}">Chapter 03 · Voice</div>
-  <blockquote style="margin:16px 0 0;font-size:clamp(22px,3.2vw,40px);line-height:1.15;letter-spacing:-.02em">“It felt less like scrolling a page and more like travelling through one.”</blockquote>
-  <div style="margin-top:16px;color:rgba(244,244,246,.6);font-size:14px">A visitor, somewhere</div>
+<section data-oc-demo data-oc-title="Annotate" style="${panel}">
+  <div style="${kicker}">03 · Annotate</div>
+  <h2 style="${h}">Point at what matters.</h2>
+  <p style="${body}" data-oc-note="data-oc-note draws this label">Mark any element with a note and a leader line runs from it to a label beside the panel, in the same 3D space.</p>
+  <ul style="margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:14px;color:#333">
+    <li>Chapter colour on the road</li><li>Crisp text at arrival</li><li>Keyboard and wheel</li><li data-oc-note="Respects reduced motion">Flat page fallback</li>
+  </ul>
 </section>
-<section data-oc-demo data-oc-part style="${font}${card}text-align:center">
-  <div style="${eyebrow}">Chapter 04 · Land</div>
-  <h2 style="margin:14px 0 0;font-size:clamp(30px,5vw,60px);line-height:1;letter-spacing:-.035em;font-weight:600">Land here.</h2>
-  <a href="#" style="display:inline-block;margin-top:22px;background:#315bff;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:500">Get started</a>
+<section data-oc-demo data-oc-title="Tune" style="${panel}">
+  <div style="${kicker}">04 · Tune</div>
+  <h2 style="${h}">One road, many moods.</h2>
+  <p style="${body}">Change the curve, the lens, the crane and the colours. The road, the scenery and your panels share one camera.</p>
+  <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">${["#315bff", "#7b3dff", "#ff5a2e", "#0f9d6b", "#b02cd6"].map(c => `<span style="width:34px;height:34px;border-radius:50%;background:${c}"></span>`).join("")}</div>
+</section>
+<section data-oc-demo data-oc-title="Land" style="${panel}text-align:center">
+  <div style="${kicker}">05 · Land</div>
+  <h2 style="${h}">Bring your own sections.</h2>
+  <p style="${body};margin-left:auto;margin-right:auto">Place them inside the Original. Each one becomes a chapter.</p>
+  <div style="margin-top:22px">${btn("Copy install command", true, "Clickable at arrival")}</div>
 </section>`;
 }
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
+const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+const smoothstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function parseColors(list: string): string[] {
+  const out = list.split(",").map(s => s.trim()).filter(s => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s));
+  return out.length ? out : ["#315bff"];
+}
 
 export const pageFlythrough = defineOriginal({
   slug: "page-flythrough",
   name: "Page Fly-through",
-  tagline: "Your sections, hung in space. The camera flies from one to the next.",
+  tagline: "Your sections stand up on a road through space, and the camera drives you from one to the next.",
   description:
-    "Each section of your page becomes a panel placed along a path in real 3D space. Page scroll, the wheel or an automatic tour flies the camera through them, the panel you arrive at becomes interactive, and a GPU star field stretches into warp streaks with the camera's speed. It is your real DOM throughout: text stays selectable and links keep working.",
-  medium: "CSS 3D transforms on real sections · WebGL star field with velocity streaks",
-  version: "1.0.0",
+    "A banked, curving road runs through a line-drawn city, its surface washed in each chapter's colour. Your real sections lie flat on it in the distance and stand up as the camera arrives, landing at exactly 1:1 so text stays crisp and every link works. Between chapters the camera cranes up to show the road ahead. Leader-line annotations and a chapter index come from plain data attributes. Road and HTML share one camera matrix, so they never drift.",
+  medium: "CSS matrix3d on real sections · WebGL road and line scenery sharing one camera",
+  version: "2.0.0",
   tags: {
-    mood: ["cinematic", "futuristic", "immersive", "bold"],
+    mood: ["cinematic", "editorial", "immersive", "bold"],
     capability: ["dom", "3d", "scroll", "storytelling"],
     interaction: ["scroll", "wheel", "keyboard", "ambient"],
-    use: ["launch page", "story section", "case study", "portfolio", "event site"],
+    use: ["launch page", "product release", "story section", "case study", "event site"],
   },
-  cost: "low",
+  cost: "medium",
   dom: "under",
   schema,
   presets: {
-    tour: {},
-    straight: { path: "straight", tilt: 0.2 },
-    spiral: { path: "spiral", perspective: 700, streak: 1.6 },
+    road: {},
     "scroll story": { drive: "scroll" },
-    calm: { stars: 0.4, streak: 0.3, travel: 2.2, glow: "#8a6cff" },
+    serpent: { path: "serpent", crane: 1.3, colors: "#ff5a2e, #b02cd6, #315bff, #0f9d6b" },
+    runway: { path: "straight", crane: 0.6, scenery: 0.8 },
+    mono: { colors: "#1b1b1f, #26262c, #202026", markings: 0.9, scenery: 0.7 },
+    daylight: { background: "#e9e9e6", lines: "#1a1a1a", scenery: 0.5, colors: "#315bff, #ff5a2e, #0f9d6b" },
   },
   reducedMotion: "static",
-  fallback: "radial-gradient(60% 60% at 60% 45%, #14162a, #06060a)",
-  // Without WebGL: the first chapter, flat and centred.
+  fallback: "linear-gradient(180deg, #050507 0%, #0b1240 100%)",
   fallbackDemo: () => `<div style="position:absolute;inset:0;display:grid;place-items:center;padding:6%">${demoMarkup().split("</section>")[0]}</section></div>`,
   guidance: {
-    summary: "Places real page sections along a 3D path and flies the camera through them, over a warp-speed star field.",
-    use: ["A story or launch section with 3–6 chapters", "Case studies told as a journey", "Event and product reveal pages"],
-    avoid: ["Long-form reading (keep each section short)", "More than about 8 sections", "Forms that need sustained attention mid-flight"],
+    summary: "Real page sections standing on a curving 3D road; the camera drives from chapter to chapter, with line-drawn scenery and annotations.",
+    use: ["Product launches and release notes told as chapters", "Feature tours with 3–8 sections", "Case studies and event pages"],
+    avoid: ["Long-form reading inside a panel", "More than about 10 chapters", "Pages that must work without JavaScript (the sections still render, just flat)"],
     notes: [
-      "Each direct child (or each [data-oc-part]) becomes one panel. Keep panels card-sized.",
-      "drive: scroll pins the stage while the host scrolls past: give the host a tall height such as 400vh.",
-      "Only the panel you have arrived at receives pointer events; arrow keys and the chapter rail move between panels.",
+      "Each direct child (or each [data-oc-part]) becomes one chapter panel. Keep panels card-sized (width ≤ 900px). Light panels read best on the coloured road.",
+      "data-oc-title names a chapter in the index; data-oc-color sets its road colour; data-oc-note on any element inside adds a leader-line annotation.",
+      "drive: scroll: wrap the Original in a tall track (e.g. <div style=\"height:500vh\">) and make the Original position: sticky; top: 0; height: 100vh. The track's scroll drives the camera.",
+      "Panels arrive at 1:1 scale facing the camera, so text is crisp; in flight they are live DOM in CSS 3D.",
       "Reduced motion: the sections fall back to normal document flow.",
     ],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
+    const raw = gl.gl;
     let params: Params = initial;
     const host = ctx.element;
-    const program = gl.program(FULLSCREEN_VERTEX, FRAGMENT);
     const content = host.querySelector<HTMLElement>("[data-outcraft-content]") ?? host;
+
+    const road = gl.program(ROAD_VERTEX, ROAD_FRAGMENT);
+    const lineProgram = gl.program(LINE_VERTEX, LINE_FRAGMENT);
+    const sky = gl.program(SKY_VERTEX, SKY_FRAGMENT);
+    const SEGMENTS = 320;
+    const strip = new Float32Array((SEGMENTS + 1) * 4);
+    for (let i = 0; i <= SEGMENTS; i++) { const u = i / SEGMENTS; strip.set([u, -1, u, 1], i * 4); }
+    const roadGeometry = gl.geometry([{ location: 0, data: strip, size: 2 }], (SEGMENTS + 1) * 2, raw.TRIANGLE_STRIP);
+    let scenery: Geometry | null = null;
+    let sceneryKey = "";
 
     let demo: HTMLElement[] = [];
     const ownChildren = () => [...content.children].filter(c => c instanceof HTMLElement && c.tagName !== "CANVAS" && !c.hasAttribute("data-oc-overlay") && !c.hasAttribute("data-oc-demo"));
@@ -146,63 +297,145 @@ export const pageFlythrough = defineOriginal({
     }
     const dom = bridge(host);
 
-    const rail = document.createElement("div");
-    rail.setAttribute("data-oc-overlay", "");
-    rail.style.cssText = "position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:4";
-    host.appendChild(rail);
+    const nav = document.createElement("nav");
+    nav.setAttribute("data-oc-overlay", "");
+    nav.setAttribute("aria-label", "Chapters");
+    nav.style.cssText = "position:absolute;left:clamp(14px,2.4vw,28px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:4;font:500 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase";
+    host.appendChild(nav);
 
-    let cam = 0, base = 0, camVel = 0, index = 0, phaseT = 0, panX = 0, panY = 0, built = -1, wheelTarget = 0, staticMode = false;
-    const res = new Float32Array(2), pan = new Float32Array(2);
+    interface Panel { el: HTMLElement; overlay: HTMLElement | null; w: number; h: number; }
+    let panels: Panel[] = [];
+    let built = -1, staticMode = false;
+    let c = 0, cTarget = 0, phaseT = 0, panX = 0, panY = 0;
+    const GUTTER = 240;
 
-    const pathAt = (s: number, w: number, h: number) => {
-      if (params.path === "straight") return { x: 0, y: 0, rz: 0 };
-      if (params.path === "zigzag") {
-        const k = Math.sin((s * Math.PI) / 2 + Math.PI / 2);
-        return { x: k * w * 0.16, y: Math.sin(s * 1.3) * h * 0.04, rz: -k * 2.5 };
-      }
-      const a = s * 1.05;
-      return { x: Math.cos(a) * w * 0.2, y: Math.sin(a) * h * 0.14, rz: (s * 9) % 360 };
+    // Path parameters (shared with the shaders).
+    let W = 1, H = 1, n = 1, L = 1, w = 1, Ax = 0, Ay = 0, bank = 0, half = 600;
+    const pathP = (s: number): V3 => [Ax * (Math.sin(w * s) + 0.3 * Math.sin(2 * w * s + 1.3)), Ay * Math.sin(w * s + 0.6), -s];
+    const basis = (s: number) => {
+      const T = v3.norm([Ax * w * (Math.cos(w * s) + 0.6 * Math.cos(2 * w * s + 1.3)), Ay * w * Math.cos(w * s + 0.6), -1]);
+      let R = v3.norm(v3.cross(T, [0, 1, 0]));
+      let U = v3.cross(R, T);
+      const r = Math.min(0.3, Math.max(-0.3, -Ax * w * w * (Math.sin(w * s) + 1.2 * Math.sin(2 * w * s + 1.3)) * bank));
+      R = v3.add(v3.scale(R, Math.cos(r)), v3.scale(U, Math.sin(r)));
+      U = v3.cross(R, T);
+      return { T, R, U };
     };
+
+    function configure() {
+      W = Math.max(1, dom.width); H = Math.max(1, dom.height);
+      n = Math.max(1, panels.length);
+      L = n * params.spacing;
+      const k = params.path === "serpent" ? Math.max(1, n) : Math.max(1, Math.round(n / 2));
+      w = (Math.PI * 2 * k) / L;
+      const scale = params.path === "straight" ? 0 : params.path === "serpent" ? 0.55 : 1;
+      Ax = Math.max(W, 900) * 0.42 * scale;
+      Ay = Math.max(H, 700) * 0.22 * scale;
+      bank = Ax > 0 ? 0.14 / (Ax * w * w * 2.2) : 0;
+      half = Math.max(...panels.map(pn => pn.w), 600) * 0.6 + 60;
+      const key = `${L}|${half}`;
+      if (key !== sceneryKey) {
+        sceneryKey = key;
+        scenery?.dispose();
+        let seed = 1337;
+        const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+        const data = buildScenery(L, half, rand);
+        scenery = gl.geometry([{ location: 0, data, size: 4 }], data.length / 4, raw.LINES);
+      }
+    }
 
     function layout() {
       const items = dom.items;
       if (items.length === built) return;
       built = items.length;
-      dom.style(content, { transform: "none", "transform-style": "preserve-3d", perspective: `${params.perspective}px`, position: "absolute", inset: "0" });
-      for (const item of items) {
+      for (const pn of panels) pn.overlay?.remove();
+      dom.style(content, {
+        position: "absolute", inset: "0", overflow: "hidden", transform: "none",
+        perspective: `${params.lens}px`, "perspective-origin": "50% 50%", "transform-style": "preserve-3d",
+      });
+      panels = items.map(item => {
         dom.style(item.el, {
-          position: "absolute", left: "50%", top: "50%", margin: "0",
-          width: item.el.style.width || "min(860px, 84%)", "box-sizing": "border-box",
-          "will-change": "transform, opacity", "backface-visibility": "hidden", "transform-origin": "50% 50%",
-          // Registered so restore() hands back the author's own values; written every frame below.
+          position: "absolute", left: "50%", top: "50%", margin: "0", width: item.el.style.width || "min(880px, 82%)",
+          "box-sizing": "border-box", "transform-origin": "0 0", "will-change": "transform, opacity", "backface-visibility": "hidden",
           transform: "none", opacity: "0", visibility: "hidden", "pointer-events": "none", "z-index": "0",
         });
-      }
-      rail.textContent = "";
-      if (params.rail) {
-        items.forEach((_, i) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.setAttribute("aria-label", `Go to section ${i + 1}`);
-          b.style.cssText = "width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.3);cursor:pointer;transition:height .3s ease,background .3s ease";
-          b.addEventListener("click", () => go(i - (((index % items.length) + items.length) % items.length)));
-          rail.appendChild(b);
+        return { el: item.el, overlay: null, w: item.el.offsetWidth, h: item.el.offsetHeight };
+      });
+      buildNotes();
+      buildNav();
+      configure();
+    }
+
+    function buildNotes() {
+      for (const pn of panels) {
+        pn.overlay?.remove();
+        pn.overlay = null;
+        if (!params.notes) continue;
+        const notes = [...pn.el.querySelectorAll<HTMLElement>("[data-oc-note]")];
+        if (!notes.length) continue;
+        const ov = document.createElement("div");
+        ov.setAttribute("data-oc-overlay", "");
+        ov.setAttribute("aria-hidden", "true");
+        const ow = pn.w + GUTTER * 2;
+        ov.style.cssText = `position:absolute;left:50%;top:50%;width:${ow}px;height:${pn.h}px;transform-origin:0 0;pointer-events:none;opacity:0;font:500 12px/1.3 var(--font-sans, ui-sans-serif, system-ui, sans-serif);color:#fff;backface-visibility:hidden`;
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", String(ow)); svg.setAttribute("height", String(pn.h));
+        svg.style.cssText = "position:absolute;inset:0;overflow:visible";
+        ov.appendChild(svg);
+        notes.forEach((el, i) => {
+          const b = layoutBox(el, pn.el);
+          const side = params.nav || b.x + b.w / 2 > pn.w * 0.4 ? 1 : -1;
+          void i;
+          const ax = GUTTER + (side > 0 ? b.x + b.w : b.x), ay = b.y + Math.min(b.h / 2, 18);
+          const lx = side > 0 ? GUTTER + pn.w + 36 : GUTTER - 36, ly = Math.max(10, Math.min(pn.h - 10, ay - 26 + (i % 3) * 14));
+          const path = document.createElementNS(svgNS, "path");
+          path.setAttribute("d", `M${ax} ${ay} L${ax + side * 18} ${ly} L${lx} ${ly}`);
+          path.setAttribute("fill", "none"); path.setAttribute("stroke", "rgba(255,255,255,.75)"); path.setAttribute("stroke-width", "1");
+          const dot = document.createElementNS(svgNS, "circle");
+          dot.setAttribute("cx", String(ax)); dot.setAttribute("cy", String(ay)); dot.setAttribute("r", "2.5"); dot.setAttribute("fill", "#fff");
+          svg.append(path, dot);
+          const label = document.createElement("div");
+          label.textContent = el.getAttribute("data-oc-note");
+          label.style.cssText = `position:absolute;top:${ly - 9}px;${side > 0 ? `left:${lx + 6}px` : `right:${ow - lx + 6}px;text-align:right`};width:${GUTTER - 52}px;text-shadow:0 1px 8px rgba(0,0,0,.35)`;
+          ov.appendChild(label);
         });
+        content.appendChild(ov);
+        pn.overlay = ov;
       }
     }
+
+    const titleOf = (el: HTMLElement, i: number) => el.getAttribute("data-oc-title") ?? el.querySelector("h1,h2,h3")?.textContent?.trim().slice(0, 28) ?? `Chapter ${i + 1}`;
+    function buildNav() {
+      nav.textContent = "";
+      if (!params.nav) return;
+      panels.forEach((pn, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = titleOf(pn.el, i);
+        b.style.cssText = "all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.42);transition:color .25s ease";
+        const tick = document.createElement("span");
+        tick.style.cssText = "display:inline-block;width:6px;height:1px;background:currentColor;transition:width .3s cubic-bezier(.2,.8,.2,1)";
+        b.prepend(tick);
+        b.addEventListener("click", () => go(i - mod(Math.round(c), n)));
+        nav.appendChild(b);
+      });
+    }
+
+    const mod = (a: number, m: number) => ((a % m) + m) % m;
 
     function toStatic() {
       staticMode = true;
+      for (const pn of panels) { pn.overlay?.remove(); pn.el.removeAttribute("inert"); }
+      panels = [];
       dom.restore();
-      rail.textContent = "";
+      nav.textContent = "";
       built = -1;
     }
 
-    // Move by a number of panels: the tour wraps forever, the other drives stop at the ends.
     function go(by: number) {
-      const n = dom.items.length, S = params.spacing;
-      if (params.drive === "tour") { base = Math.round(cam / S + by) * S; phaseT = 0; cam = Math.min(cam, base); return; }
-      wheelTarget = Math.min((n - 1) * S, Math.max(0, Math.round(cam / S + by) * S));
+      if (params.drive === "tour") { cTarget = Math.round(c) + by; phaseT = 0; return; }
+      cTarget = Math.min(n - 1, Math.max(0, Math.round(cTarget) + by));
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "PageDown") go(1);
@@ -210,106 +443,176 @@ export const pageFlythrough = defineOriginal({
       else return;
       e.preventDefault();
     };
+    let wheelAcc = 0;
     const onWheel = (e: WheelEvent) => {
-      if (params.drive !== "wheel") return;
-      const max = Math.max(0, dom.items.length - 1) * params.spacing;
-      const next = Math.min(max, Math.max(0, wheelTarget + e.deltaY * 2.2));
-      // Let the page scroll on once the camera reaches either end.
-      if (next === wheelTarget) return;
+      if (params.drive !== "wheel" || staticMode) return;
+      const next = Math.min(n - 1, Math.max(0, cTarget + e.deltaY / 900));
+      if (next === cTarget) return;
       e.preventDefault();
-      wheelTarget = next;
+      wheelAcc = 0.25;
+      cTarget = next;
     };
     host.addEventListener("keydown", onKey);
     host.addEventListener("wheel", onWheel, { passive: false });
 
+    const proj = m4(), viewM = m4(), model = m4(), rot = m4(), tmp = m4();
+    const cols = new Float32Array(24);
+    const res = { cam: [0, 0, 0] as V3 };
+
+    // Rest pose for chapter `i` (unbounded index; the road repeats every n chapters).
+    const panelS = (i: number) => i * params.spacing;
+    const heightOf = (i: number) => panels[mod(i, n)]?.h ?? 400;
+    const LIFT = 26;
+    const rest = (i: number) => {
+      const s = panelS(i);
+      const { T, U } = basis(s);
+      const phi = (params.pitch * Math.PI) / 180, h = heightOf(i);
+      const centre = v3.add(v3.addScaled(pathP(s), U, LIFT), v3.add(v3.scale(U, Math.cos(phi) * h / 2), v3.scale(T, Math.sin(phi) * h / 2)));
+      const dir = v3.sub(v3.scale(T, Math.cos(phi)), v3.scale(U, Math.sin(phi)));
+      const up = v3.add(v3.scale(U, Math.cos(phi)), v3.scale(T, Math.sin(phi)));
+      const eye = v3.addScaled(centre, dir, -params.lens);
+      const sb = s - params.lens * Math.cos(phi);
+      const b = basis(sb);
+      const hc = v3.dot(v3.sub(eye, pathP(sb)), b.U);
+      const onPath = v3.addScaled(pathP(sb), b.U, hc);
+      return { eye, dir, up, err: v3.sub(eye, onPath), hc };
+    };
+
     return {
       update(next, changed) {
+        const prev = params;
         params = next;
-        if (changed.some(k => k === "perspective" || k === "rail")) { built = -1; }
-        if (changed.includes("drive")) { cam = base = wheelTarget = 0; phaseT = 0; }
+        if (changed.some(k => k === "lens" || k === "nav" || k === "notes")) built = -1;
+        if (changed.some(k => k === "path" || k === "spacing")) configure();
+        if (changed.includes("drive") && prev.drive !== next.drive) { c = cTarget = 0; phaseT = 0; }
       },
       frame(frame) {
         const dt = Math.min(frame.delta, 1 / 20);
         if (ctx.reducedMotion) { if (!staticMode) toStatic(); }
         else { staticMode = false; layout(); }
-        const items = dom.items, n = items.length;
-        const W = dom.width, H = dom.height, S = params.spacing;
-        const prev = cam;
 
-        if (!staticMode && n > 0) {
+        if (!staticMode && panels.length) {
+          if (dom.width !== W || dom.height !== H) { for (const pn of panels) { pn.w = pn.el.offsetWidth; pn.h = pn.el.offsetHeight; } configure(); buildNotes(); }
+          // Advance the camera.
           if (params.drive === "tour") {
             phaseT += dt;
+            const base = Math.round(cTarget);
             if (phaseT > params.dwell) {
               const f = Math.min(1, (phaseT - params.dwell) / params.travel);
-              cam = base + smooth(f) * S;
-              if (f >= 1) { base += S; cam = base; phaseT = 0; }
-            } else {
-              cam += (base - cam) * (1 - Math.exp(-dt * 6));
-            }
-            index = Math.round(cam / S);
+              c = base + smoother(f);
+              if (f >= 1) { cTarget = base + 1; c = cTarget; phaseT = 0; }
+            } else c += (base - c) * (1 - Math.exp(-dt * 5));
           } else if (params.drive === "scroll") {
-            const r = host.getBoundingClientRect(), vh = window.innerHeight || 1;
+            const track = host.closest<HTMLElement>("[data-oc-track]") ?? host.parentElement ?? host;
+            const r = track.getBoundingClientRect(), vh = window.innerHeight || 1;
             const t = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
-            // Keep the stage pinned while the tall host scrolls by.
-            dom.style(content, { position: "sticky", top: "0", height: `${Math.min(vh, r.height)}px` });
-            cam += (t * (n - 1) * S - cam) * (1 - Math.exp(-dt * 8));
-            index = Math.round(cam / S);
+            cTarget = t * (n - 1);
+            c += (cTarget - c) * (1 - Math.exp(-dt * 6));
           } else {
-            cam += (wheelTarget - cam) * (1 - Math.exp(-dt * 7));
-            index = Math.round(cam / S);
+            wheelAcc = Math.max(0, wheelAcc - dt);
+            // After the wheel settles, glide to the nearest chapter.
+            const goal = wheelAcc > 0 ? cTarget : Math.round(cTarget);
+            if (wheelAcc === 0) cTarget = goal;
+            c += (goal - c) * (1 - Math.exp(-dt * 4));
           }
 
-          camVel += ((cam - prev) / Math.max(dt, 1e-3) / S - camVel) * (1 - Math.exp(-dt * 10));
+          // Camera pose: exact rest poses at chapters, the road (and a crane) in between.
+          const i0 = Math.floor(c), f = c - i0, e = smoother(f), bump = Math.sin(Math.PI * f);
+          const r0 = rest(i0), r1 = rest(i0 + 1);
+          const sc = panelS(i0) + (panelS(i0 + 1) - panelS(i0)) * f - params.lens * Math.cos((params.pitch * Math.PI) / 180);
+          const b = basis(sc);
+          const hc = r0.hc + (r1.hc - r0.hc) * e;
+          let eye = v3.addScaled(pathP(sc), b.U, hc + bump * H * 0.55 * params.crane);
+          eye = v3.add(eye, v3.lerp(r0.err, r1.err, e));
+          let dir = v3.norm(v3.lerp(r0.dir, r1.dir, e));
+          dir = v3.norm(v3.addScaled(dir, b.U, -0.42 * bump * params.crane));
           const pt = frame.pointer;
           const tx = pt.inside ? (pt.x - 0.5) * params.tilt : 0, ty = pt.inside ? (pt.y - 0.5) * params.tilt : 0;
-          panX += (tx - panX) * (1 - Math.exp(-dt * 4)); panY += (ty - panY) * (1 - Math.exp(-dt * 4));
+          panX += (tx - panX) * (1 - Math.exp(-dt * 3)); panY += (ty - panY) * (1 - Math.exp(-dt * 3));
+          dir = v3.norm(v3.add(dir, v3.add(v3.scale(b.R, panX * 0.09), v3.scale(b.U, panY * 0.06))));
+          const up = v3.norm(v3.lerp(r0.up, r1.up, e));
+          view(viewM, eye, dir, up);
+          res.cam = eye;
+          const far = params.spacing * 3.6;
+          perspective(proj, (2 * params.lens) / H, W / H, 10, far * 1.4);
 
-          const s = cam / S;
-          const at = pathAt(s, W, H);
-          content.style.setProperty("transform", `rotateX(${(-panY * 6).toFixed(2)}deg) rotateY(${(panX * 8).toFixed(2)}deg)`);
+          // Panels.
           const loop = params.drive === "tour";
-          items.forEach((item, i) => {
-            // In the tour every panel sits at its slot in an endless loop of n panels.
-            let ahead = i * S - cam;
-            if (loop) ahead = ((((ahead + 0.5 * S) % (n * S)) + n * S) % (n * S)) - 0.5 * S;
-            const zi = cam + ahead;
-            const pi = pathAt(zi / S, W, H);
-            const a = ahead / S;
-            // Full strength at the focus plane; fades as it passes the camera and with distance.
-            const near = Math.min(1, Math.max(0, (a + 0.3) / 0.3));
-            const far = Math.min(1, Math.max(0, (3.2 - a) / 2.6)) * (a > 0.05 ? 0.85 : 1);
-            const op = Math.min(near, far);
-            item.el.style.setProperty("transform", `translate(-50%, -50%) translate3d(${(pi.x - at.x).toFixed(1)}px, ${(pi.y - at.y).toFixed(1)}px, ${(-ahead).toFixed(1)}px) rotateZ(${(pi.rz - at.rz).toFixed(2)}deg)`);
-            item.el.style.setProperty("opacity", op.toFixed(3));
-            // Explicit depth order: some browsers flatten 3D contexts (backdrop filters, overflow) and fall back to DOM order.
-            item.el.style.setProperty("z-index", String(1000 - Math.round(ahead / 10)));
-            item.el.style.setProperty("visibility", op < 0.01 ? "hidden" : "visible");
-            const active = Math.abs(a) < 0.25;
-            item.el.style.setProperty("pointer-events", active ? "auto" : "none");
-            if (active) item.el.removeAttribute("inert"); else item.el.setAttribute("inert", "");
+          const active = mod(Math.round(c), n);
+          panels.forEach((pn, j) => {
+            const idx = loop ? j + n * Math.ceil((c - 0.6 - j) / n) : j;
+            const a = idx - c;
+            const s = panelS(idx);
+            const { T, R, U } = basis(s);
+            const stand = 1 - smoothstep(0.12, 1.5, a);
+            frameMatrix(model, R, U, v3.scale(T, -1), v3.addScaled(pathP(s), U, LIFT * stand));
+            const lean = (params.pitch * Math.PI) / 180;
+            multiply(model, model, rotationX(rot, -((1 - stand) * (Math.PI / 2) * 0.96 + stand * lean)));
+            const vis = a < -0.45 || a > 3.4 ? 0 : Math.min(smoothstep(-0.45, -0.12, a), smoothstep(3.4, 2.2, a));
+            const m = cssMatrix(viewM, model, params.lens);
+            const st = pn.el.style;
+            st.setProperty("transform", `${m} translate(-50%, -100%)`);
+            st.setProperty("opacity", vis.toFixed(3));
+            st.setProperty("visibility", vis < 0.01 ? "hidden" : "visible");
+            // Depth order by distance to the camera.
+            const d = v3.len(v3.sub(pathP(s), eye));
+            st.setProperty("z-index", String(Math.max(1, 100000 - Math.round(d / 4))));
+            const live = vis > 0.6 && stand > 0.85;
+            st.setProperty("pointer-events", live ? "auto" : "none");
+            if (Math.abs(a) < 0.5) pn.el.removeAttribute("inert"); else pn.el.setAttribute("inert", "");
+            if (pn.overlay) {
+              const ov = pn.overlay.style;
+              const show = vis * smoothstep(0.55, 0.12, Math.abs(a)) * stand;
+              ov.setProperty("transform", `${m} translate3d(-50%, -100%, 1px)`);
+              ov.setProperty("opacity", show.toFixed(3));
+              ov.setProperty("z-index", String(Math.max(1, 100001 - Math.round(d / 4))));
+              ov.setProperty("visibility", show < 0.01 ? "hidden" : "visible");
+            }
           });
-          [...rail.children].forEach((b, i) => {
-            const on = i === ((index % n) + n) % n;
-            (b as HTMLElement).style.height = on ? "22px" : "8px";
-            (b as HTMLElement).style.background = on ? "#fff" : "rgba(255,255,255,.3)";
+          nav.style.display = W < 860 ? "none" : "flex";
+          [...nav.children].forEach((el, i) => {
+            const on = i === active;
+            (el as HTMLElement).style.color = on ? "#fff" : "rgba(255,255,255,.42)";
+            ((el as HTMLElement).firstElementChild as HTMLElement).style.width = on ? "18px" : "6px";
+            if (on) el.setAttribute("aria-current", "step"); else el.removeAttribute("aria-current");
           });
+
+          // Chapter colours.
+          const list = panels.map((pn, j) => pn.el.getAttribute("data-oc-color") ?? parseColors(params.colors)[j % parseColors(params.colors).length]!);
+          for (let k = 0; k < 8; k++) cols.set(rgb(list[k % list.length]!), k * 3);
         }
 
-        res[0] = frame.width; res[1] = frame.height;
-        pan[0] = panX; pan[1] = panY;
         ctx.output();
-        program.use().uniforms({
-          uRes: res, uPan: pan, uCam: cam / S, uVel: staticMode ? 0 : camVel, uStars: params.stars, uStreak: params.streak,
-          uTime: frame.time, uBg: rgb(params.background), uGlow: rgb(params.glow),
-        });
+        const bg = rgb(params.background);
+        const tint = staticMode || !panels.length ? bg : cols.subarray(mod(Math.round(c), n) * 3, mod(Math.round(c), n) * 3 + 3);
+        sky.use().uniforms({ uBg: bg, uTint: tint });
         gl.fullscreen();
+        if (staticMode || !panels.length) return;
+
+        const pathUniforms = { uW: w, uAx: Ax, uAy: Ay, uBank: bank, uProj: proj, uView: viewM };
+        const far = params.spacing * 3.6;
+        raw.enable(raw.BLEND);
+        raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
+        const camS = c * params.spacing - params.lens;
+        road.use().uniforms({ ...pathUniforms, uS0: camS - 200, uSpan: far + 400, uHalf: half, uCols: cols, uN: Math.min(8, n), uSpacing: params.spacing, uFar: far, uMarks: params.markings });
+        roadGeometry.draw();
+        if (scenery && params.scenery > 0) {
+          lineProgram.use().uniforms({ ...pathUniforms, uLine: rgb(params.lines), uAlpha: params.scenery * 0.6, uFar: far * 1.2 });
+          const k0 = Math.floor((camS - 600) / L);
+          for (let k = k0; k <= k0 + Math.ceil((far * 1.3) / L) + 1; k++) {
+            lineProgram.uniforms({ uShift: k * L });
+            scenery.draw();
+          }
+        }
+        raw.disable(raw.BLEND);
+        void tmp;
       },
       dispose() {
         host.removeEventListener("keydown", onKey);
         host.removeEventListener("wheel", onWheel);
-        for (const item of dom.items) item.el.removeAttribute("inert");
+        for (const pn of panels) { pn.overlay?.remove(); pn.el.removeAttribute("inert"); }
         dom.dispose();
-        rail.remove();
+        nav.remove();
         for (const el of demo) el.remove();
       },
     };
