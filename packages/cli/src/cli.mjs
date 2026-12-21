@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { CONFIG, detect, loadConfig, target, transform } from "./project.mjs";
-import { DEFAULT_REGISTRY, createRegistry } from "./registry.mjs";
+import { DEFAULT_REGISTRY, canonical, createRegistry } from "./registry.mjs";
 
 const VERSION = "0.1.0";
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -122,7 +122,7 @@ async function plan(ctx, names) {
 
 async function add(ctx, names) {
   if (!names.length) throw new Error("Name what to add, e.g. `npx outcraft add select`. Run `npx outcraft list` to see everything.");
-  const { items, writes } = await plan(ctx, names);
+  const { config, items, writes } = await plan(ctx, names);
   const { io, flags, cwd } = ctx;
   const written = [], kept = [];
   for (const w of writes) {
@@ -131,7 +131,7 @@ async function add(ctx, names) {
     if (!flags.dryRun) { await mkdir(dirname(w.dest), { recursive: true }); await writeFile(w.dest, w.content); }
     written.push(w);
   }
-  const requested = new Set(names);
+  const requested = new Set(names.map(canonical));
   io.log("");
   for (const item of items) {
     const files = written.filter(w => w.item === item.name);
@@ -145,7 +145,7 @@ async function add(ctx, names) {
     io.log(c.dim("  Run `npx outcraft diff` to compare, or add --overwrite to replace them."));
   }
   if (flags.dryRun) io.log(c.dim("\n  Dry run: nothing was written."));
-  const usage = items.filter(i => requested.has(i.name)).map(i => i.meta?.usage ?? i.meta?.example).filter(Boolean);
+  const usage = items.filter(i => requested.has(i.name)).map(i => i.meta?.usage ?? i.meta?.example).filter(Boolean).map(u => usageFor(u, config));
   if (usage.length && !flags.dryRun) io.log(`\n  ${c.bold("Use it")}\n${usage.map(u => u.split("\n").map(l => `    ${c.blue(l)}`).join("\n")).join("\n\n")}`);
   io.log("");
   return 0;
@@ -222,4 +222,11 @@ async function preset({ registry, io }, [slug, name]) {
   if (!params) throw new Error(`${entry.name} has no preset "${name}". It has: ${names.join(", ")}.`);
   io.log(JSON.stringify({ original: slug, version: entry.version, params }, null, 2));
   return 0;
+}
+
+/** Usage snippets are written for `@/components/outcraft`; match the project's own alias or path. */
+function usageFor(snippet, config) {
+  const base = config?.aliases?.components
+    ?? `./${String(config?.paths?.components ?? "components/outcraft").replace(/^src\//, "")}`;
+  return snippet.replaceAll("@/components/outcraft", base);
 }

@@ -25,6 +25,18 @@ export function suggest(intent, { kind = "any", limit = 3, maxCost } = {}) {
 
 // ── get_item ─────────────────────────────────────────────────────────────
 
+/** Everyday names for Kit items, so "dropdown" finds select. */
+export const SYNONYMS = {
+  dropdown: "select", "drop-down": "select", picker: "select",
+  "command-palette": "command", cmdk: "command", palette: "command",
+  modal: "dialog", drawer: "sheet", "bottom-sheet": "sheet",
+  toggle: "switch", notification: "toast", snackbar: "toast",
+  autocomplete: "combobox", "context": "context-menu", "dropdown-menu": "menu",
+  tag: "badge", chip: "badge", collapsible: "accordion", "radio-group": "radio",
+  "chat-input": "prompt-input", composer: "prompt-input", chat: "message-thread",
+};
+export const canonical = name => SYNONYMS[String(name).toLowerCase()] ?? name;
+
 /** Items to install for `names`, requirements first, each once. */
 export function resolve(names) {
   const order = [], seen = new Set(), visiting = new Set();
@@ -39,7 +51,7 @@ export function resolve(names) {
     seen.add(name);
     order.push(item);
   };
-  for (const name of names) visit(name);
+  for (const name of names) visit(canonical(name));
   return order;
 }
 
@@ -65,6 +77,7 @@ function distance(a, b) {
 
 /** One item of any kind, with what installing it brings along. */
 export function getItem(name) {
+  name = canonical(name);
   const item = items[name];
   if (!item) return { error: unknown(name) };
   const plan = resolve([name]);
@@ -179,6 +192,7 @@ function transform(content, file, dest, config) {
 export function add(names, { framework = "next", src = true, alias = "@", skip = [] } = {}) {
   if (!FRAMEWORKS.includes(framework)) return { error: `framework must be one of ${FRAMEWORKS.join(", ")}.` };
   let plan;
+  names = names.map(canonical);
   try { plan = resolve(names); } catch (error) { return { error: error.message }; }
   const config = projectConfig({ framework, src, alias });
   const skipped = new Set(skip);

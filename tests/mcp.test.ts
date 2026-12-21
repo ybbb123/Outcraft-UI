@@ -82,6 +82,12 @@ describe("kit tools", () => {
 });
 
 describe("v3 tools", () => {
+  it("add and get_item accept everyday names", async () => {
+    const added = (await call("add", { names: ["dropdown"] })).structuredContent;
+    expect(added.files.some((f: { path: string }) => f.path.endsWith("kit/select/index.tsx"))).toBe(true);
+    expect((await call("get_item", { name: "modal" })).structuredContent.slug).toBe("dialog");
+  });
+
   it("suggests Originals and Kit side by side", async () => {
     const sc = (await call("suggest", { intent: "dropdown with search" })).structuredContent;
     expect(sc.kit[0].slug).toBe("select");
