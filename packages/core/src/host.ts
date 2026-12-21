@@ -107,11 +107,22 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
     showFallback();
   };
 
+  let fallbackDemo: HTMLElement | null = null;
   function showFallback() {
     canvas.style.display = "none";
     element.style.background = original.fallback;
     element.dataset.outcraftFallback = "";
+    const content = element.querySelector<HTMLElement>("[data-outcraft-content]") ?? element;
+    const own = [...content.children].some(c => c !== canvas && c instanceof HTMLElement && !c.hasAttribute("data-oc-demo") && !c.hasAttribute("data-oc-overlay"));
+    if (original.fallbackDemo && !own && !fallbackDemo) {
+      fallbackDemo = document.createElement("div");
+      fallbackDemo.setAttribute("data-oc-demo", "");
+      fallbackDemo.style.cssText = "position:absolute;inset:0;overflow:hidden";
+      fallbackDemo.innerHTML = original.fallbackDemo();
+      content.appendChild(fallbackDemo);
+    }
   }
+  const removeFallbackDemo = () => { fallbackDemo?.remove(); fallbackDemo = null; };
 
   function computeSize() {
     dpr = Math.min(window.devicePixelRatio || 1, maxDpr) * runtime.scale;
@@ -391,6 +402,7 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
       teardownGL();
       lose?.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove();
+      removeFallbackDemo();
       delete element.dataset.outcraftFallback;
     },
   };
@@ -404,7 +416,7 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
       preset: noop, play: noop, pause: noop, playing: false, render: noop,
       snapshot: () => Promise.resolve(null),
       stats: () => ({ textures: 0, targets: 0, programs: 0, buffers: 0, geometries: 0 }),
-      dispose() { canvas.remove(); element.style.background = ""; delete element.dataset.outcraftFallback; },
+      dispose() { canvas.remove(); removeFallbackDemo(); element.style.background = ""; delete element.dataset.outcraftFallback; },
     };
   }
 }

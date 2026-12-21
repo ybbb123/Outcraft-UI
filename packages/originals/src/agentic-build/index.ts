@@ -152,6 +152,8 @@ export const agenticBuild = defineOriginal({
   },
   reducedMotion: "static",
   fallback: "transparent",
+  // Without WebGL the built-in demo page still shows, fully built, so the host is never empty.
+  fallbackDemo: () => demoMarkup("dark"),
   guidance: {
     summary: "Animates real page elements being built by multiple AI agent cursors (marquee, size labels, typing).",
     use: ["Heroes for AI, agent and builder products", "A 'how it works' section that shows work happening", "Launch pages and demos"],

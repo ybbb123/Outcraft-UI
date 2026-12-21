@@ -116,6 +116,8 @@ export const pageFlythrough = defineOriginal({
   },
   reducedMotion: "static",
   fallback: "radial-gradient(60% 60% at 60% 45%, #14162a, #06060a)",
+  // Without WebGL: the first chapter, flat and centred.
+  fallbackDemo: () => `<div style="position:absolute;inset:0;display:grid;place-items:center;padding:6%">${demoMarkup().split("</section>")[0]}</section></div>`,
   guidance: {
     summary: "Places real page sections along a 3D path and flies the camera through them, over a warp-speed star field.",
     use: ["A story or launch section with 3–6 chapters", "Case studies told as a journey", "Event and product reveal pages"],

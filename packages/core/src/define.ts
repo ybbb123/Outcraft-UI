@@ -96,6 +96,12 @@ export interface OriginalDefinition<S extends Schema> {
   /** CSS `background` used when WebGL2 is unavailable. */
   fallback: string;
   /**
+   * HTML shown over the fallback when WebGL2 is unavailable and the host holds no
+   * content of its own: DOM-driven Originals use it for their built-in demo, so an
+   * empty host never becomes a blank box. Static markup only.
+   */
+  fallbackDemo?: () => string;
+  /**
    * Effects that work on real page elements placed inside the host.
    * `over`: the canvas draws above the elements (cursors, overlays) and lets pointer events through.
    * `under`: the canvas is a backdrop and the elements stay interactive above it.

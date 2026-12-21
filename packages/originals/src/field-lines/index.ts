@@ -90,6 +90,7 @@ export const fieldLines = defineOriginal({
   },
   reducedMotion: "static",
   fallback: "radial-gradient(40% 50% at 30% 40%, #2a1410, transparent), radial-gradient(40% 50% at 70% 60%, #0f1a33, transparent), #09090c",
+  fallbackDemo: () => demoMarkup(),
   guidance: {
     summary: "Draws the electric field between page elements (data-charge=\"+\" / \"-\") and the cursor.",
     use: ["Integration or 'how it connects' sections", "Feature maps where items relate", "A living background behind a small set of chips or cards"],

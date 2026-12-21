@@ -95,6 +95,7 @@ export const paperFold = defineOriginal({
   },
   reducedMotion: "static",
   fallback: "#e6e1d6",
+  fallbackDemo: () => demoMarkup(),
   guidance: {
     summary: "Unfolds real page elements like an accordion-folded paper map, panel by panel, then hands them back.",
     use: ["Editorial and storytelling sections", "Invitations, tickets, menus and itineraries", "A crafted reveal for cards"],
