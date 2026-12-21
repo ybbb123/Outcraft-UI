@@ -1,5 +1,5 @@
 "use client";
-import { cx, fuzzy, Portal, useControllable, useDismiss, useFocusTrap, useGlide, useOcId, usePresence, useScrollLock, springs } from "@outcraft/kit-core";
+import { fuzzy, Portal, useControllable, useDismiss, useFocusTrap, useGlide, useOcId, usePresence, useScrollLock, springs } from "@outcraft/kit-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "../_shared/icons";
 import { Highlight } from "../combobox";

@@ -5,6 +5,18 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Everyday names for Kit items, so "dropdown" finds select. */
+export const SYNONYMS = {
+  dropdown: "select", "drop-down": "select", picker: "select",
+  "command-palette": "command", cmdk: "command", palette: "command",
+  modal: "dialog", drawer: "sheet", "bottom-sheet": "sheet",
+  toggle: "switch", notification: "toast", snackbar: "toast",
+  autocomplete: "combobox", "context": "context-menu", "dropdown-menu": "menu",
+  tag: "badge", chip: "badge", collapsible: "accordion", "radio-group": "radio",
+  "chat-input": "prompt-input", composer: "prompt-input", chat: "message-thread",
+};
+export const canonical = name => SYNONYMS[String(name).toLowerCase()] ?? name;
+
 export const DEFAULT_REGISTRY = "https://ybc-ui-components.vercel.app/r";
 
 export function createRegistry(base = DEFAULT_REGISTRY, cwd = process.cwd()) {
@@ -52,7 +64,7 @@ export function createRegistry(base = DEFAULT_REGISTRY, cwd = process.cwd()) {
         seen.add(name);
         order.push(item);
       };
-      for (const name of names) await visit(name);
+      for (const name of names) await visit(canonical(name));
       return order;
     },
   };

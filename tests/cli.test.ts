@@ -52,6 +52,21 @@ describe("outcraft CLI", () => {
     await expect(run("add", "selct")).rejects.toThrow(/Did you mean select/);
   });
 
+  it("accepts everyday names like dropdown", async () => {
+    await run("init");
+    await run("add", "dropdown");
+    expect(existsSync(join(dir, "src/components/outcraft/kit/select/index.tsx"))).toBe(true);
+  });
+
+  it("prints usage that matches a project without an alias", async () => {
+    writeFileSync(join(dir, "tsconfig.json"), "{}");
+    await run("init");
+    await run("add", "fluid-canvas");
+    const text = out.join("\n");
+    expect(text).toContain('from "./components/outcraft/fluid-canvas"');
+    expect(text).not.toContain("@/components");
+  });
+
   it("installs Originals with the GPU runtime", async () => {
     await run("init");
     await run("add", "ferrofluid");

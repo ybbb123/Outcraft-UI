@@ -103,7 +103,7 @@ export const slitScanScroll = defineOriginal({
     const data = new Float32Array(HISTORY * 4);
     for (let i = 0; i < HISTORY; i++) data[i * 4 + 2] = 1;
     let head = 0, acc = 0, width = 1, height = 1;
-    let ox = 0, oy = 0, zoom = 1, rot = 0, vx = 0, vy = 0;
+    let ox = 0, oy = 0, zoom = 1, rot = 0, vy = 0;
     let lastScroll = typeof window !== "undefined" ? window.scrollY : 0, idle = 10, t = 0;
     const res = new Float32Array(2), ptr = new Float32Array([0.5, 0.5]);
     const sync = () => subj.sync(params.image, `${params.subject}|${params.text}`, () =>

@@ -1,6 +1,6 @@
 {
   "name": "outcraft",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Add Outcraft Originals (GPU effects) and Kit components (accessible React UI) to your project as source you own.",
   "type": "module",
   "license": "MIT",
