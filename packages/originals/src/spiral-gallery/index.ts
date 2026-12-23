@@ -15,11 +15,12 @@ const schema = {
   flex: p.number(1, { min: 0, max: 2, step: 0.01, label: "Paper flex", group: "Motion", description: "How much the cards curl and flutter as the spiral picks up speed." }),
   focus: p.boolean(true, { label: "Click to open", group: "Motion", description: "Clicking a work flies it to the front. Click again or press Escape to put it back." }),
   view: p.select("outside", ["outside", "overview", "inside"] as const, { label: "View", group: "Shape", description: "outside: close to the spiral. overview: step back and see all of it. inside: stand in the middle." }),
-  radius: p.number(1.3, { min: 0.6, max: 2, step: 0.01, label: "Radius", group: "Shape" }),
-  rise: p.number(0.3, { min: 0, max: 0.8, step: 0.01, label: "Rise", group: "Shape", description: "Vertical climb per work. 0 makes a flat ring." }),
-  spacing: p.number(0.72, { min: 0.3, max: 1.4, step: 0.01, label: "Spacing", group: "Shape", description: "Angle between works, in radians." }),
-  cardWidth: p.number(0.86, { min: 0.3, max: 1.4, step: 0.01, label: "Card width", group: "Shape" }),
-  lean: p.number(0.1, { min: -0.6, max: 0.6, step: 0.01, label: "Lean", group: "Shape", description: "Tips the whole spiral sideways, in radians." }),
+  fullView: p.boolean(true, { label: "Full view button", group: "Shape", description: "A small button that steps back to show the whole spiral, and returns." }),
+  radius: p.number(1.04, { min: 0.6, max: 2, step: 0.01, label: "Radius", group: "Shape" }),
+  rise: p.number(0.225, { min: 0, max: 0.8, step: 0.01, label: "Rise", group: "Shape", description: "Vertical climb per work. 0 makes a flat ring." }),
+  spacing: p.number(0.78, { min: 0.3, max: 1.4, step: 0.01, label: "Spacing", group: "Shape", description: "Angle between works, in radians." }),
+  cardWidth: p.number(0.8, { min: 0.3, max: 1.4, step: 0.01, label: "Card width", group: "Shape" }),
+  lean: p.number(0.17, { min: -0.6, max: 0.6, step: 0.01, label: "Lean", group: "Shape", description: "Tips the whole spiral sideways, in radians." }),
   corner: p.number(0.035, { min: 0, max: 0.2, step: 0.005, label: "Corners", group: "Look" }),
   background: p.color("#050506", { label: "Background", group: "Look" }),
   grid: p.number(0.5, { min: 0, max: 1, step: 0.01, label: "Grid", group: "Look", description: "The faint drafting grid behind the works." }),
@@ -39,15 +40,16 @@ uniform float uRel, uRadius, uRise, uStep, uAspect, uInside, uCam, uF, uFlex, uT
 uniform vec2 uCard, uTilt, uRoll;
 out vec2 vUv; out float vDepth; out vec3 vNormal; out float vFacing;
 void main() {
-  vec2 q = position - 0.5;
+  // Cards stay level while the spiral leans: each turns against the lean, the opposite way round at the back.
+  float level = -0.85 * uRoll.y * cos(uRel * uStep) * (1.0 - uFocus);
+  vec2 q = (position - 0.5) * uCard;
+  q = vec2(q.x * cos(level) - q.y * sin(level), q.x * sin(level) + q.y * cos(level)) / uCard;
   float a = uRel * uStep + q.x * uCard.x / uRadius;
   float edge = q.x * q.x * 4.0;
   // Paper: the trailing edges lift off the cylinder with speed, and a small flutter runs along them.
   float curl = uFlex * edge * 0.16 + sin(uTime * 1.3 + uRel * 1.7 + q.x * 3.0 + q.y * 2.0) * 0.012 * (0.4 + abs(uFlex));
   float r = uRadius + curl + uLift * 0.12;
-  // Cards shear along the climb, so neighbours read as one continuous ribbon.
-  float slope = uRise / max(uStep * uRadius, 0.001) * 0.55;
-  float y = uRel * uRise + q.y * uCard.y + q.x * uCard.x * slope + uFlex * q.x * q.y * 0.12;
+  float y = uRel * uRise + q.y * uCard.y + uFlex * q.x * q.y * 0.12;
   vec3 p = vec3(sin(a) * r, y, cos(a) * r);
   if (uInside > 0.5) p = vec3(p.x, p.y, -p.z);
   p = vec3(p.x, p.y * uTilt.x - p.z * uTilt.y, p.y * uTilt.y + p.z * uTilt.x);
@@ -94,7 +96,7 @@ void main() {
   float key = max(dot(normalize(vNormal), normalize(vec3(-0.35, 0.45, 0.82))), 0.0);
   col *= mix(0.42 + 0.72 * key, 1.0, uFocus);
   col += pow(key, 40.0) * 0.07 * (1.0 - uFocus);
-  col *= 1.0 - back * 0.4;
+  col *= 1.0 - back * 0.6;
   col *= 1.0 + uLift * 0.12;
   col = mix(col, uBg, clamp(depth * uFog + uDim * (1.0 - uFocus) * 0.72, 0.0, 1.0));
   o = vec4(col, 1.0) * alpha;
@@ -128,7 +130,7 @@ export const spiralGallery = defineOriginal({
   description:
     "Image and video cards climb a helix as one continuous ribbon. Grab it and it follows your hand exactly; let go and it carries on, the sheets curling at the edges with speed and settling as it slows. Backs show through dimmed, far cards fall out of focus, and a drafting grid sits behind it all. Click a work and it peels off the spiral and flattens in front of you. The built-in series is twelve original still lifes rendered in Blender.",
   medium: "WebGL2 · bending sheets on a helix · exact drag tracking · depth of field",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["editorial", "cinematic", "elegant", "playful"],
     capability: ["3d", "image", "video", "gallery"],
@@ -139,6 +141,7 @@ export const spiralGallery = defineOriginal({
   schema,
   presets: {
     helix: {},
+    airy: { radius: 1.3, rise: 0.3, spacing: 0.72, lean: 0.1 },
     ring: { rise: 0, spacing: 0.62, radius: 1.6, lean: 0.14, cardWidth: 0.8 },
     tower: { rise: 0.52, spacing: 0.95, radius: 0.95, cardWidth: 0.9 },
     overview: { view: "overview", spacing: 0.6, rise: 0.24 },
@@ -226,9 +229,9 @@ export const spiralGallery = defineOriginal({
     };
     /** Screen position (NDC) and depth of a point on the card at `rel`. Mirrors the vertex shader without the flex. */
     const place = (rel: number, qx: number, qy: number, card: [number, number], stepAngle: number) => {
-      const R = params.radius, a = rel * stepAngle + (qx * card[0]) / R;
-      const slope = (params.rise / Math.max(stepAngle * R, 0.001)) * 0.55;
-      let x = Math.sin(a) * R, y = rel * params.rise + qy * card[1] + qx * card[0] * slope, z = Math.cos(a) * R;
+      const R = params.radius, level = -0.85 * Math.sin(roll) * Math.cos(rel * stepAngle), cl = Math.cos(level), sl = Math.sin(level);
+      const px = qx * card[0], py = qy * card[1], a = rel * stepAngle + (px * cl - py * sl) / R;
+      let x = Math.sin(a) * R, y = rel * params.rise + px * sl + py * cl, z = Math.cos(a) * R;
       if (params.view === "inside") z = -z;
       const ct = Math.cos(tilt), st = Math.sin(tilt), y1 = y * ct - z * st; z = y * st + z * ct; y = y1;
       const cr = Math.cos(roll), sr = Math.sin(roll), x1 = x * cr - y * sr; y = x * sr + y * cr; x = x1;
@@ -266,12 +269,30 @@ export const spiralGallery = defineOriginal({
       if (params.focus) { open = idx; shown = idx; }
     }
 
+    // The button steps back from the spiral; everything else about it stays as it was.
+    let wide = false;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("data-oc-overlay", "");
+    button.style.cssText = "position:absolute;left:16px;top:16px;min-height:36px;padding:0 14px;border:0;border-radius:10px;font:500 13px/1 inherit;font-family:inherit;cursor:pointer";
+    const label = () => {
+      button.textContent = wide ? "Close view" : "Full view";
+      const [r, g, b] = rgb(params.background), light = 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.5;
+      button.style.background = light ? "#111114" : "#f5f5f6"; button.style.color = light ? "#f5f5f6" : "#111114";
+      button.style.display = params.fullView && params.view === "outside" ? "" : "none";
+    };
+    const onPress = (e: Event) => e.stopPropagation();
+    const onClick = () => { wide = !wide; open = null; label(); ctx.invalidate(); };
+    button.addEventListener("pointerdown", onPress); button.addEventListener("click", onClick);
+    label();
+    host.append(button);
+
     const res = new Float32Array(2), shift = new Float32Array(2), tiltV = new Float32Array(2), rollV = new Float32Array(2), cardV = new Float32Array(2);
     return {
       resize(w, h) { width = w; height = h; },
       update(next, changed) {
         params = next;
-        build();
+        build(); label();
         if (changed.includes("drive") || changed.includes("focus")) open = null;
       },
       frame(frame) {
@@ -286,7 +307,7 @@ export const spiralGallery = defineOriginal({
         const stepAngle = flat ? (Math.PI * 2) / perTurn : params.spacing;
         // Narrow stages step back so a whole card always fits.
         const fit = Math.max(1, 1.05 / Math.max(0.3, aspect));
-        const camGoal = inside ? params.radius * 0.35 : params.radius + (params.view === "overview" ? 5.2 : 2.7) * fit;
+        const camGoal = inside ? params.radius * 0.35 : params.radius + (params.view === "overview" || (wide && !inside) ? 5.2 : 2.7) * fit;
         cam += (camGoal - cam) * (frame.index < 2 ? 1 : k(4));
 
         // Motion. Dragging moves the front of the spiral exactly with the pointer.
@@ -395,6 +416,7 @@ export const spiralGallery = defineOriginal({
       dispose() {
         disposed = true;
         release();
+        button.remove();
         host.style.cursor = cursor;
         unfocus();
         host.removeEventListener("keydown", onKey);
