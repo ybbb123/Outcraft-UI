@@ -20,20 +20,22 @@ const schema = {
   size: p.number(1, { min: 0.3, max: 1.4, step: 0.01, label: "Form size", group: "Form" }),
   offsetY: p.number(0, { min: -0.8, max: 0.8, step: 0.01, label: "Vertical offset", group: "Form", description: "Shift the form up (+) or down (−), e.g. to clear a headline." }),
   count: p.number(160000, { min: 10000, max: 400000, step: 10000, label: "Particles", group: "Particles", description: "Capped by the device tier (low 50k, medium 140k, high 300k)." }),
-  pointSize: p.number(1.6, { min: 0.5, max: 6, step: 0.1, label: "Point size", group: "Particles" }),
+  pointSize: p.number(1.8, { min: 0.5, max: 6, step: 0.1, label: "Point size", group: "Particles" }),
   colorA: p.color("#f5f5f5", { label: "Colour A", group: "Look" }),
-  colorB: p.color("#315bff", { label: "Colour B", group: "Look" }),
+  colorB: p.color("#6f8dff", { label: "Colour B", group: "Look" }),
+  dust: p.number(0.03, { min: 0, max: 0.4, step: 0.005, label: "Dust", group: "Particles", description: "Share of particles that never join the form and drift around it." }),
   hot: p.color("#9fd0ff", { label: "Motion glow", group: "Look", description: "Colour particles shift toward while moving fast." }),
   background: p.color("#050507", { label: "Background", group: "Look" }),
   transparent: p.boolean(false, { label: "Transparent", group: "Look" }),
   morphSpeed: p.number(5, { min: 0.5, max: 20, step: 0.1, label: "Morph speed", group: "Motion" }),
-  turbulence: p.number(0.35, { min: 0, max: 3, step: 0.01, label: "Turbulence", group: "Motion" }),
+  turbulence: p.number(0.3, { min: 0, max: 3, step: 0.01, label: "Turbulence", group: "Motion" }),
   repel: p.number(1.2, { min: 0, max: 5, step: 0.05, label: "Cursor force", group: "Motion" }),
   depth: p.number(0.35, { min: 0, max: 1, step: 0.01, label: "Parallax", group: "Motion", description: "How much the cloud turns toward the cursor." }),
   spin: p.number(0.18, { min: 0, max: 1.5, step: 0.01, label: "Spin", group: "Motion", description: "Slow turn for 3D forms (text and images stay facing you)." }),
 };
 type Params = ParamsOf<typeof schema>;
 
+/** Grain by grain: a morph pours along shared eddies, then every particle locks to its own spot. */
 const LIMIT = { low: 50000, medium: 140000, high: 300000 } as const;
 const FONTS = { sans: "Geist, Inter, ui-sans-serif, system-ui, sans-serif", serif: "'Instrument Serif', 'Times New Roman', serif", mono: "'Geist Mono', ui-monospace, monospace" } as const;
 const CAM = 4, FOCAL = 2.4;
@@ -46,27 +48,36 @@ const VELOCITY = `${HEADER}${HASH}${NOISE}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uPos, uVel, uTarget;
 uniform float uDt, uTime, uStiffness, uTurbulence, uBurst, uRepel, uPointerActive, uSize, uOffset;
-uniform vec2 uPointer;
+uniform vec2 uPointer, uPointerVel; uniform float uDust, uHalfW, uFlow;
 void main() {
   vec4 pos = texture(uPos, vUv);
   vec3 v = texture(uVel, vUv).xyz;
   vec4 target = texture(uTarget, vUv);
   target.xyz = target.xyz * uSize + vec3(0.0, uOffset, 0.0);
   float seed = target.w;
+  // A few never join in: they hang around the form as slow dust and give the space its depth.
+  vec3 r3 = hash33(vec3(vUv * 4096.0, 7.0));
+  bool dust = r3.x < uDust;
+  if (dust) target.xyz = vec3((r3.y * 2.0 - 1.0) * uHalfW * 1.15, (fract(r3.z * 7.31) * 2.0 - 1.0) * 1.9, (fract(r3.y * 13.7) - 0.6) * 3.0) + 0.25 * vec3(sin(uTime * 0.11 + r3.z * 40.0), cos(uTime * 0.13 + r3.y * 40.0), 0.0);
   vec3 to = target.xyz - pos.xyz;
   // Staggered stiffness makes morphs cascade instead of snapping in unison.
-  float k = uStiffness * (0.35 + 0.65 * seed) * mix(1.0, 0.12, smoothstep(0.15, 0.5, uBurst));
+  float k = uStiffness * (0.35 + 0.65 * seed) * mix(1.0, 0.3, smoothstep(0.15, 0.6, uBurst));
   vec3 acc = to * k * k * 0.5 - v * k * 1.1;
-  float swirl = uTurbulence * (0.25 + 2.5 * uBurst) * (0.6 + seed * 0.8);
-  acc += curl(pos.xyz * 0.55 + vec3(0.0, 0.0, uTime * 0.08)) * swirl;
+  // Loose particles drift; settled ones hold still, so edges stay crisp.
+  float loose = smoothstep(0.02, 0.4, length(to));
+  acc += curl(pos.xyz * 0.55 + vec3(0.0, 0.0, uTime * 0.08)) * uTurbulence * (0.05 + 0.9 * loose + 1.6 * uBurst) * (0.6 + seed * 0.8);
+  // A morph is one current, not an explosion: everything rides the same large eddies and pours into place.
+  vec3 stream = curl(pos.xyz * 0.42 + vec3(uFlow * 3.1, uFlow * 1.7, uTime * 0.05)) + 0.45 * curl(pos.xyz * 1.15 + vec3(uFlow * 5.3, 0.0, uTime * 0.1));
+  acc += stream * uBurst * (dust ? 1.0 : 6.5);
   vec2 d = pos.xy - uPointer;
   float r2 = dot(d, d);
   float push = uRepel * uPointerActive * exp(-r2 / 0.12);
   acc.xy += normalize(d + 1e-5) * push * 14.0;
-  acc.z += push * 6.0 * (seed - 0.5);
-  // Dispersal: each particle has its own escape direction while a morph is in flight.
-  vec3 dir = hash33(vec3(vUv * 4096.0, seed * 97.0)) - 0.5;
-  acc += dir * uBurst * uBurst * 26.0;
+  acc.z += push * 8.0 * (seed - 0.35);
+  // The hand drags the cloud along and leaves a curl in its wake.
+  float wake = uPointerActive * uRepel * exp(-r2 / 0.22);
+  acc.xy += (uPointerVel * 3.2 + vec2(-d.y, d.x) * length(uPointerVel) * 5.0) * wake;
+  acc += (r3 - 0.5) * uBurst * uBurst * 5.0;
   v += acc * uDt;
   o = vec4(v, 1.0);
 }`;
@@ -84,8 +95,8 @@ precision highp float;
 uniform sampler2D uPos, uVel, uTarget;
 uniform int uSide;
 uniform float uAspect, uPointSize, uDpr, uRotX, uRotY;
-uniform vec3 uA, uB, uHot;
-out vec3 vColor; out float vAlpha;
+uniform vec3 uA, uB, uHot; uniform float uTime;
+out vec3 vColor; out float vAlpha; out float vSoft;
 void main() {
   ivec2 c = ivec2(gl_VertexID % uSide, gl_VertexID / uSide);
   vec3 p = texelFetch(uPos, c, 0).xyz;
@@ -97,20 +108,26 @@ void main() {
   float w = ${CAM.toFixed(1)} - p.z;
   gl_Position = vec4(p.x * ${FOCAL.toFixed(2)} / uAspect, p.y * ${FOCAL.toFixed(2)}, 0.0, w);
   float speed = length(v);
-  gl_PointSize = max(1.0, uPointSize * uDpr * (${CAM.toFixed(1)} / w) * (0.6 + seed * 0.8));
-  vec3 base = mix(uA, uB, smoothstep(0.15, 0.95, seed * 0.6 + (p.y + 1.6) * 0.18));
-  vColor = mix(base, uHot, clamp(speed * 0.35, 0.0, 1.0));
-  vAlpha = 0.55 + 0.45 * seed;
+  // Mostly fine grain, with the odd bright one that glints as it turns.
+  float spark = step(0.988, fract(seed * 91.7)), glint = spark * pow(0.5 + 0.5 * sin(uTime * (1.0 + seed * 3.0) + seed * 80.0), 6.0);
+  float defocus = clamp(abs(p.z) * 0.55 - 0.45, 0.0, 1.6);
+  gl_PointSize = max(1.0, uPointSize * uDpr * (${CAM.toFixed(1)} / w) * (0.55 + seed * 0.7 + spark * 0.9 + defocus));
+  vec3 base = mix(uA, uB, smoothstep(0.35, 1.0, fract(seed * 17.3) * 0.75 + (p.y + 1.2) * -0.12 + 0.05));
+  // Nearer grains are brighter: solid forms read as solid.
+  float near = clamp(0.72 + p.z * 0.42, 0.22, 1.25);
+  vColor = mix(base, uHot, clamp(speed * 0.4, 0.0, 0.85)) * near;
+  vAlpha = (0.5 + 0.5 * seed + glint * 2.2) / (1.0 + defocus * defocus * 5.0);
+  vSoft = clamp(defocus, 0.0, 1.0);
 }`;
 
 const RENDER_FRAGMENT = `${HEADER}
-in vec3 vColor; in float vAlpha; out vec4 o;
+in vec3 vColor; in float vAlpha, vSoft; out vec4 o;
 uniform float uIntensity;
 void main() {
   vec2 q = gl_PointCoord - 0.5;
   float d = dot(q, q);
   if (d > 0.25) discard;
-  float a = smoothstep(0.25, 0.0, d) * vAlpha * uIntensity;
+  float a = smoothstep(0.25, mix(0.07, 0.0, vSoft), d) * vAlpha * uIntensity;
   o = vec4(vColor * a, a);
 }`;
 
@@ -121,7 +138,7 @@ export const particleMorph = defineOriginal({
   description:
     "A GPGPU particle system. Positions and velocities live in float textures and are integrated entirely on the GPU, with springs toward a target cloud, curl-noise turbulence and a cursor force field. Targets come from text, images, SVG paths, 3D models or a library of procedural objects (torus knot, DNA, helix, cube, shell, wave), and the cloud can cycle between them on its own.",
   medium: "WebGL2 · GPGPU float textures · curl noise · springs",
-  version: "2.0.0",
+  version: "3.0.0",
   tags: {
     mood: ["cinematic", "futuristic", "elegant", "cosmic"],
     capability: ["gpgpu", "particles", "3d", "typography"],
@@ -175,7 +192,8 @@ export const particleMorph = defineOriginal({
     let phrase = 0, phraseClock = 0, burst = 1, dirty = true, lastPresses = 0;
     let rotX = 0, rotY = 0, spinAngle = 0, image: HTMLImageElement | null = null, imageSrc = "";
     let mesh: Mesh | null = null, meshSrc = "", step = 0, stepClock = 0;
-    const pointer = new Float32Array(2);
+    const pointer = new Float32Array(2), pointerVel = new Float32Array(2);
+    let flow = ctx.random() * 10;
 
     function allocate() {
       const wanted = Math.min(params.count, LIMIT[ctx.quality]);
@@ -295,14 +313,14 @@ export const particleMorph = defineOriginal({
           // In a cycle, text steps through every phrase before handing over to the next form.
           if (shape === "text" && phrase + 1 < phrases().length) phrase++;
           else { phrase = shape === "text" ? 0 : phrase; step++; }
-          dirty = true; burst = Math.max(burst, 0.55);
+          dirty = true; burst = Math.max(burst, 0.8); flow += 1;
         };
         if (params.cycle && dt > 0) {
           stepClock += dt;
           if (stepClock > params.interval) { stepClock = 0; advance(); }
         } else if (shape === "text" && phrases().length > 1 && dt > 0) {
           phraseClock += dt;
-          if (phraseClock > params.interval) { phraseClock = 0; phrase++; dirty = true; burst = Math.max(burst, 0.55); }
+          if (phraseClock > params.interval) { phraseClock = 0; phrase++; dirty = true; burst = Math.max(burst, 0.8); flow += 1; }
         }
         if (ptr.presses !== lastPresses) {
           lastPresses = ptr.presses; burst = 1;
@@ -311,7 +329,7 @@ export const particleMorph = defineOriginal({
         const solid = shape !== "text" && shape !== "image" && shape !== "svg";
         spinAngle += dt * params.spin * (solid ? 1 : 0);
         if (!solid) spinAngle += (Math.round(spinAngle / (Math.PI * 2)) * Math.PI * 2 - spinAngle) * (1 - Math.exp(-dt * 2));
-        burst = Math.max(0, burst - dt * 0.75);
+        burst = Math.max(0, burst - dt * 0.85);
 
         // Parallax: ease the cloud toward the pointer, idle drift otherwise.
         const tx = ptr.inside ? (ptr.y - 0.5) * -0.6 * params.depth : Math.sin(frame.time * 0.21) * 0.08 * params.depth;
@@ -321,6 +339,8 @@ export const particleMorph = defineOriginal({
         rotY += (ty - rotY) * ease;
         pointer[0] = (ptr.x * 2 - 1) * frameBox.halfW;
         pointer[1] = (ptr.y * 2 - 1) * frameBox.halfH;
+        const follow = 1 - Math.exp(-dt * 14);
+        pointerVel[0]! += (ptr.vx * 2 * frameBox.halfW - pointerVel[0]!) * follow; pointerVel[1]! += (ptr.vy * 2 * frameBox.halfH - pointerVel[1]!) * follow;
 
         if (dt > 0 || frame.index === 0) {
           const step = dt > 0 ? dt : 1 / 60;
@@ -328,7 +348,7 @@ export const particleMorph = defineOriginal({
             uPos: pos.read, uVel: vel.read, uTarget: target, uDt: step, uTime: frame.time,
             uStiffness: params.morphSpeed, uTurbulence: params.turbulence, uBurst: burst,
             uSize: params.size, uOffset: params.offsetY * frameBox.halfH,
-            uRepel: params.repel, uPointerActive: ptr.inside && ptr.idle < 1.5 ? 1 : 0, uPointer: pointer,
+            uRepel: params.repel, uPointerActive: ptr.inside && ptr.idle < 1.5 ? 1 : 0, uPointer: pointer, uPointerVel: pointerVel, uDust: params.dust, uHalfW: frameBox.halfW, uFlow: flow,
           });
           vel.swap();
           gl.pass(positionProgram, pos.write, { uPos: pos.read, uVel: vel.read, uDt: step });
@@ -346,9 +366,9 @@ export const particleMorph = defineOriginal({
         renderProgram.use().uniforms({
           uPos: pos.read, uVel: vel.read, uTarget: target, uSide: side,
           uAspect: width / height, uPointSize: params.pointSize, uDpr: dpr,
-          uRotX: rotX, uRotY: rotY + spinAngle,
+          uRotX: rotX, uRotY: rotY + spinAngle, uTime: frame.time,
           uA: rgb(params.colorA), uB: rgb(params.colorB), uHot: rgb(params.hot),
-          uIntensity: (light ? 0.85 : 0.3) * Math.min(1.6, density),
+          uIntensity: (light ? 0.95 : 0.78) * Math.min(1.7, density),
         });
         points.draw();
         raw.disable(raw.BLEND);
