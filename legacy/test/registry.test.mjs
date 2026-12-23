@@ -165,7 +165,7 @@ test("publisher previews only attach to their own implementations", async()=>{
 })
 
 test("Order Board exposes a real demo handoff with local-relative starter HTML and its required modules", () => {
-  const plan = installationPlan(registry, "ybc-originals/order-board");
+  const plan = installationPlan(registry, "outcraft-originals/order-board");
   assert.equal(plan.install.method, "copy-demo");
   assert.equal(plan.install.command, "");
   assert.match(plan.install.starter, /data-effect="order-board"/);

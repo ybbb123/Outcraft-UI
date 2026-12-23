@@ -26,7 +26,7 @@ export function https(url, base) {
 
 export async function request(url, { optional = false } = {}) {
   const api = new URL(url).hostname === "api.github.com";
-  const headers = { "User-Agent": "ybc-ui-components/1.0" };
+  const headers = { "User-Agent": "outcraft-ui/1.0" };
   if (api && process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -54,7 +54,7 @@ async function gitEvidence(repo, needPaths) {
     let sha;
     let paths;
     if (needPaths) {
-      directory = await mkdtemp(join(tmpdir(), "ybc-upstream-"));
+      directory = await mkdtemp(join(tmpdir(), "outcraft-upstream-"));
       const options = { cwd: directory, timeout: 80_000, maxBuffer: 16 * 1024 * 1024 };
       await git("git", ["clone", "--depth=1", "--filter=blob:none", "--no-checkout", "--quiet", url, "."], options);
       sha = (await git("git", ["rev-parse", "HEAD"], options)).stdout.trim();

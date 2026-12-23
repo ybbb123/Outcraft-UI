@@ -26,7 +26,7 @@ export function mount(id: string, Fixture: ComponentType<{id: string}>, kind = "
             if (performance.now() > deadline || !stage.isConnected) return;
           } while (true);
         }
-        parent.postMessage("ybc-preview-ready", "*");
+        parent.postMessage("outcraft-preview-ready", "*");
       }
       void ready();
     }, []);

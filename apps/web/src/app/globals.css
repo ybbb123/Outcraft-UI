@@ -200,6 +200,8 @@ code, kbd, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .hero__copy p { font-size: var(--step-1); line-height: 1.35; letter-spacing: -0.015em; font-weight: 550; }
 .hero__copy p span { color: color-mix(in srgb, var(--paper) 58%, transparent); font-weight: 450; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero__copy .hero__then { flex-basis: 100%; margin-top: -8px; font-size: 0.86rem; font-weight: 450; letter-spacing: 0; text-align: right; color: color-mix(in srgb, var(--paper) 58%, transparent); }
+.hero__then code { color: color-mix(in srgb, var(--paper) 82%, transparent); }
 @keyframes hero-copy { from { translate: 0 14px; filter: blur(6px); visibility: hidden; } }
 @media (max-width: 860px) { .hero__copy { flex-direction: column; align-items: flex-start; } }
 @media (prefers-reduced-motion: reduce) { .hero { height: 100svh; margin-bottom: 0; } .hero__copy { animation: none; } }
@@ -465,6 +467,19 @@ code, kbd, pre { font-family: var(--font-mono); font-size: 0.92em; }
   .kit-facts > div:nth-child(n + 3) { border-top: 1px solid var(--mist-2); }
 }
 
+/* Category and search stay in reach while the long page scrolls. */
+.kit-bar { position: sticky; top: 63px; z-index: 30; margin-bottom: clamp(36px, 5vw, 64px); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
+.kit-bar__inner { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; padding-top: 12px; padding-bottom: 12px; }
+.kit-bar .search { flex: 0 1 300px; height: 40px; }
+.pill__n { margin-left: 4px; opacity: 0.72; font-size: 0.86em; }
+.kit-section[hidden], .kit-card[hidden] { display: none; }
+@media (max-width: 860px) {
+  .kit-bar__inner { flex-direction: column; align-items: stretch; }
+  .kit-bar .pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
+  .kit-bar .pill { flex: none; }
+  .kit-bar .search { flex: none; }
+}
+
 .kit-section { padding-bottom: clamp(72px, 9vw, 128px); }
 .kit-section__head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px var(--gutter); margin-bottom: 28px; }
 .kit-section__head h2 { grid-column: 1 / span 5; font-size: var(--step-3); }
@@ -603,3 +618,18 @@ code, kbd, pre { font-family: var(--font-mono); font-size: 0.92em; }
 
 .header--over .nav__search { background: color-mix(in srgb, var(--paper) 10%, transparent); }
 .header--over .nav__search .oc-kbd { background: color-mix(in srgb, var(--paper) 14%, transparent); color: inherit; box-shadow: none; border-color: transparent; }
+
+/* ── Changing pages ────────────────────────────────────── */
+.header { view-transition-name: header; }
+.studio__stage { view-transition-name: stage; }
+/* Clicks during the change reach the page underneath. */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-group(header) { z-index: 2; }
+::view-transition-old(root) { animation: page-out 0.16s ease-out both; }
+::view-transition-new(root) { animation: page-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both; }
+/* The card and the stage are different shapes: fill the frame, never stretch the picture. */
+::view-transition-old(stage), ::view-transition-new(stage) { width: 100%; height: 100%; object-fit: cover; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

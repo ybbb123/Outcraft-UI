@@ -43,7 +43,7 @@ export async function buildMaterialDemos(target) {
           import {demo_${id.replaceAll("-","_")} as Demo} from "./${group}";
           const theme=createTheme({typography:{fontFamily:"system-ui,sans-serif"}});
           function Frame(){
-            useEffect(()=>{const frame=requestAnimationFrame(()=>parent.postMessage("ybc-preview-ready","*"));return ()=>cancelAnimationFrame(frame)},[]);
+            useEffect(()=>{const frame=requestAnimationFrame(()=>parent.postMessage("outcraft-preview-ready","*"));return ()=>cancelAnimationFrame(frame)},[]);
             return <ThemeProvider theme={theme}><main className="material-fixture" data-group=${JSON.stringify(group)} data-fixture=${JSON.stringify(id)}><Demo/></main></ThemeProvider>;
           }
           createRoot(document.getElementById("root")).render(<Frame/>);

@@ -39,4 +39,4 @@ Original project code is MIT. Individual upstream entries retain their own licen
 
 ## Brand and compatibility
 
-Outcraft UI is the public product name. Existing deployment URLs, legacy CLI alias `ybc-ui-mcp`, stable `ybc-originals/*` IDs and the published data branch remain unchanged to preserve links, saved components and existing MCP configurations. Migrate infrastructure addresses separately, with a verified compatibility plan.
+Outcraft UI is the public product name. The site is `outcraft-ui.vercel.app`; `outcraft-originals/*` IDs and the published data branch stay stable so links and saved components keep working.

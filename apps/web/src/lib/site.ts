@@ -1,6 +1,6 @@
 import type { Original } from "@outcraft/core";
 
-export const SITE_URL = "https://ybc-ui-components.vercel.app";
+export const SITE_URL = "https://outcraft-ui.vercel.app";
 export const REPO_URL = "https://github.com/ybbb123/Outcraft-UI";
 export const MCP_URL = `${SITE_URL}/mcp`;
 

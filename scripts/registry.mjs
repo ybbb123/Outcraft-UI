@@ -22,7 +22,7 @@ import { gzipSync } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "apps/web/public/r");
-const SITE = process.env.OUTCRAFT_SITE_URL ?? "https://ybc-ui-components.vercel.app";
+const SITE = process.env.OUTCRAFT_SITE_URL ?? "https://outcraft-ui.vercel.app";
 const VERSION = JSON.parse(await readFile(join(root, "packages/cli/package.json"), "utf8")).version;
 const tmp = join(root, "node_modules/.cache/outcraft");
 const RUNTIME = {
@@ -229,8 +229,10 @@ async function main() {
   const shared = await filesIn(join(root, "packages/originals/src/_shared"), "_shared", "components");
   const originalsCatalogue = [];
   for (const o of originals) {
-    const source = await read(`packages/originals/src/${o.slug}/index.ts`);
-    const usesShared = source.includes("../_shared/");
+    // index.ts becomes engine.ts beside the React wrapper; anything else in the folder ships under its own name.
+    const own = (await filesIn(join(root, "packages/originals/src", o.slug), o.slug, "components"))
+      .map(f => f.path === `${o.slug}/index.ts` ? { ...f, path: `${o.slug}/engine.ts` } : f);
+    const usesShared = own.some(f => f.content.includes("../_shared/"));
     const gzip = await gzipSize(join(root, "packages/originals/src", o.slug, "index.ts"), ["@outcraft/*", "react", "react/*"]);
     const size = { gzip, runtimeGzip: originalsRuntime, budget: 40_960, withinBudget: gzip <= 40_960 };
     const entry = {
@@ -241,7 +243,7 @@ async function main() {
     };
     originalsCatalogue.push(entry);
     const files = [
-      { path: `${o.slug}/engine.ts`, root: "components", content: source },
+      ...own,
       { path: `${o.slug}/index.tsx`, root: "components", content: originalWrapper(o) },
       ...(usesShared ? shared : []),
     ];

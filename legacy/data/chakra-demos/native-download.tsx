@@ -49,7 +49,7 @@ function DownloadSample() {
 }
 
 export function mountChakraDownloadTrigger(target: HTMLElement, shadow: ShadowRoot) {
-  const cache = createCache({key: "ybc-chakra-download", container: shadow});
+  const cache = createCache({key: "outcraft-chakra-download", container: shadow});
   const root = createRoot(target);
   flushSync(() => root.render(<CacheProvider value={cache}>
     <ChakraProvider value={system}><DownloadSample /></ChakraProvider>

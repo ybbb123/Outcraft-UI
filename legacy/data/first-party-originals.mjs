@@ -1,7 +1,7 @@
 import { originals } from "../site/demos/originals/catalogue.mjs";
 
 const repo = "https://github.com/ybbb123/Outcraft-UI";
-const live = "https://ybc-ui-components.vercel.app/";
+const live = "https://outcraft-ui.vercel.app/";
 const folder = repo + "/tree/main/site/demos/originals";
 const readme = repo + "/blob/main/site/demos/originals/README.md";
 const license = { id:"MIT",scope:"Outcraft-authored",url:repo+"/blob/main/LICENSE" };
@@ -27,7 +27,7 @@ const alternativesFor = {
   "field-lens": ["aceternity/lens"],
 };
 export function extendOriginals(components,libraries){
-  const library="ybc-originals",framework="HTML / CSS / JS";
+  const library="outcraft-originals",framework="HTML / CSS / JS";
   const models=Object.entries(originals);
   const upstreamIds=new Set(components.map(r=>r.id));
   libraries.push({id:library,name:"Outcraft Originals",homepage:live,feed:folder,repository:repo,framework,license,

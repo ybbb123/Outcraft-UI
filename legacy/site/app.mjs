@@ -16,7 +16,7 @@ const galleryDocks = new WeakMap();
 const filters = ["library", "framework", "license", "kind"];
 import { browseOrder } from "./browse-order.mjs";
 import { responsiveArt } from "./preview-art.mjs";
-const mcpUrl = "https://ybc-ui-components.vercel.app/mcp";
+const mcpUrl = "https://outcraft-ui.vercel.app/mcp";
 const filterLabels = {
   library: "All libraries",
   framework: "All frameworks",
@@ -248,7 +248,7 @@ const libraryMarks = new Map([
   ["coss-ui",["CO","orange"]], ["animata",["AN","purple"]],
 ]);
 function logo(lib) {
-  if (lib.id === "ybc-originals") {
+  if (lib.id === "outcraft-originals") {
     const img = element("img", "logo");
     img.alt = "";
     img.src = new URL("favicon.svg", import.meta.url);
@@ -271,7 +271,7 @@ const sidebarAtlasLabels = [
 ];
 const sidebarAtlasAliases = { "radix-themes": "radix", "shadcn-base": "shadcn" };
 function librarySidebarLogo(lib) {
-  if (lib.id === "ybc-originals") {
+  if (lib.id === "outcraft-originals") {
     const image = logo(lib);
     image.classList.add("library-publisher-logo");
     image.loading = "lazy";
@@ -306,7 +306,7 @@ function frame(row, sample) {
 
 const localPreviews = new WeakMap();
 window.addEventListener("message", (event) => {
-  if (event.origin === "null" && event.data === "ybc-preview-ready")
+  if (event.origin === "null" && event.data === "outcraft-preview-ready")
     localPreviews.get(event.source)?.();
 });
 
@@ -922,7 +922,7 @@ function render(reset = true) {
       }
     }
     cards.append(fragment);
-    if (reset) window.dispatchEvent(new Event("ybc-entry-adopted"));
+    if (reset) window.dispatchEvent(new Event("outcraft-entry-adopted"));
   } else if (reset && !retainCards) {
     const empty = element("div", "empty");
     empty.append(

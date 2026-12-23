@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { particleMorph } from "@outcraft/originals";
 import { OriginalCanvas } from "@outcraft/react";
-import { installCommand, shortInstall } from "@/lib/site";
 import { CopyChip } from "./CopyButton";
 import { Icon } from "./Icon";
 
@@ -32,11 +31,12 @@ export function Hero() {
         }} />
         {/* The paper covers these once you scroll, so keyboard focus brings them back into view. */}
         <div className="hero__copy" onFocus={() => { if (window.scrollY > window.innerHeight * 0.3) window.scrollTo({ top: 0 }); }} style={{ opacity: 1 - Math.min(1, scatter * 2.2) }}>
-          <p>Components AI can’t write.<br /><span>Particles, fluid, cloth and glass that you own, tune and ship.</span></p>
+          <p>Interfaces worth stopping for.<br /><span>Interactive effects and React components you own, tune and ship.</span></p>
           <div className="hero__actions">
-            <CopyChip text={installCommand("particle-morph")} label="Copy install command">{shortInstall("particle-morph")}</CopyChip>
+            <CopyChip text="npx outcraft@latest init" label="Copy install command">npx outcraft@latest init</CopyChip>
             <Link className="btn btn--paper" href="/originals">See the Originals <Icon name="arrow" /></Link>
           </div>
+          <p className="hero__then">Then add anything, like <code>npx outcraft add spiral-gallery</code></p>
         </div>
       </div>
     </section>

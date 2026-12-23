@@ -18,7 +18,7 @@ const groups = Object.fromEntries(registry.categories.filter(category => categor
       : row.id === "daisy-ui/timeline" || Object.hasOwn(responsiveArt, row.id) ? "exact responsive artwork"
       : row.id === "magic-ui/retro-grid" || row.id === "shoelace/color-picker" ? "exact first-look canvas image"
       : isNativePreview(row) ? "native preview"
-      : row.library === "ybc-originals" ? "first-party capture may predate current branding" : "",
+      : row.library === "outcraft-originals" ? "first-party capture may predate current branding" : "",
   })),
 ]));
 const featuredIds = new Set(featured);
@@ -27,7 +27,7 @@ groups.Featured = registry.find({ saved: featuredIds, limit: 6 }).hits.map(({row
   skip: galleryCanvasStills.includes(row.id) || Object.hasOwn(responsiveArt, row.id) ||
     row.id === "magic-ui/retro-grid" || row.id === "shoelace/color-picker"
     ? "exact first-look or responsive artwork"
-    : isNativePreview(row) ? "native preview" : row.library === "ybc-originals" ? "first-party capture may predate current branding" : "",
+    : isNativePreview(row) ? "native preview" : row.library === "outcraft-originals" ? "first-party capture may predate current branding" : "",
 }));
 
 console.log(JSON.stringify(groups, null, 2));

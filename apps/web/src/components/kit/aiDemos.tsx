@@ -60,7 +60,7 @@ export function AgentChatDemo() {
                 )}
                 {turn.phase === "done" && (
                   <>
-                    <p style={{ margin: 0, fontSize: 14, color: "var(--oc-text-2)" }}>Sources <Citation index={1} source={{ title: "Ferrofluid — Outcraft Studio", url: "https://ybc-ui-components.vercel.app/originals/ferrofluid", snippet: "A magnetic liquid surface that reacts to the cursor and audio level." }} /></p>
+                    <p style={{ margin: 0, fontSize: 14, color: "var(--oc-text-2)" }}>Sources <Citation index={1} source={{ title: "Ferrofluid — Outcraft Studio", url: "https://outcraft-ui.vercel.app/originals/ferrofluid", snippet: "A magnetic liquid surface that reacts to the cursor and audio level." }} /></p>
                   </>
                 )}
               </div>

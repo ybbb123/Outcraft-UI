@@ -19,7 +19,7 @@ const themeCSS = await readFile("node_modules/tailwindcss/index.css", "utf8");
 const assets = {};
 const ready = `async () => {
   if (document.readyState !== "complete") await new Promise(resolve => window.addEventListener("load",resolve,{once:true}));
-  if (document.querySelector("#root")?.firstElementChild && [...document.querySelectorAll('link[rel=stylesheet]')].every(link=>link.sheet)) parent.postMessage("ybc-preview-ready","*");
+  if (document.querySelector("#root")?.firstElementChild && [...document.querySelectorAll('link[rel=stylesheet]')].every(link=>link.sheet)) parent.postMessage("outcraft-preview-ready","*");
 }`;
 
 try {

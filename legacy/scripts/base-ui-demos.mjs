@@ -14,7 +14,7 @@ try {
   const file=temp+"/"+name+".tsx";
   await writeFile(file,`import { useEffect,useState } from "react";import {createRoot} from "react-dom/client";import { ${[...names]} } from "@base-ui/react";${toast}
     function Demo(){const [state,set]=useState(null),[q,query]=useState("");
-      useEffect(()=>{const ready=()=>{if(document.querySelector(".frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet)parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true})},[]);
+      useEffect(()=>{const ready=()=>{if(document.querySelector(".frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet)parent.postMessage("outcraft-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true})},[]);
       return <main className="frame">${jsx}</main>;
     } createRoot(document.querySelector("#root")).render(<Demo/>);`);
   entries[name]=file;manifest["base-ui/"+name]=name;

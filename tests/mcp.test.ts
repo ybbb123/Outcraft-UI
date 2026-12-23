@@ -41,7 +41,7 @@ describe("mcp", () => {
 
   it("lists every Original with install commands", async () => {
     const { structuredContent } = await call("list_originals");
-    expect(structuredContent.originals.length).toBeGreaterThanOrEqual(21);
+    expect(structuredContent.originals.length).toBe(18);
     for (const o of structuredContent.originals) expect(o.install).toMatch(/^npx outcraft@latest add [a-z-]+$/);
   });
 

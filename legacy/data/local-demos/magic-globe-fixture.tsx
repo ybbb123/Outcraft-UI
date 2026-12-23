@@ -73,7 +73,7 @@ export default function GlobeFixture() {
   },[state]);
   const ready=()=>{
     const stylesheet=document.querySelector<HTMLLinkElement>("link[rel=stylesheet]");
-    const send=()=>parent.postMessage("ybc-preview-ready","*");
+    const send=()=>parent.postMessage("outcraft-preview-ready","*");
     if(stylesheet?.sheet) send();
     else stylesheet?.addEventListener("load",send,{once:true});
   };

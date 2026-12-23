@@ -15,7 +15,7 @@ If an MCP server named `outcraft-ui` is connected, use it instead of guessing:
 - One goal ("hero that feels like it is being built live", "dropdown with search"): call `suggest`.
 - Then `get_item` for the full schema, guidance or keyboard map, `get_preset` for ready params, and `get_theme` with the brand's accent colour for matching Kit tokens.
 
-Without MCP, read `https://ybc-ui-components.vercel.app/llms.txt` or `/r/originals.json`, or pick from this table:
+Without MCP, read `https://outcraft-ui.vercel.app/llms.txt` or `/r/originals.json`, or pick from this table:
 
 | Need | Original | Cost |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Without MCP, read `https://ybc-ui-components.vercel.app/llms.txt` or `/r/origina
 | A liquid trail that reveals a second image (plaster → finished piece) | `liquid-cursor-reveal` | medium |
 | A portfolio on bending sheets winding through 3D | `spiral-gallery` | medium |
 | Cursors that build the real page live (AI and builder products) | `agentic-build` | low |
-| Real, clickable sections standing on a road through 3D, driven past like chapters | `page-flythrough` | medium |
+| A normal scrolling page with a button that tips it back into a 3D fly-through, content still clickable | `page-flythrough` | medium |
 | Type written in wet ink that bleeds along paper fibres | `ink-bleed-type` | medium |
 | A picture on glass that shatters where you tap and falls away to the next, or mends (404s too) | `shatter` | low |
 | A print on real, wind-blown cloth | `cloth-banner` | low |
@@ -72,7 +72,7 @@ import { FluidCanvas } from "@/components/outcraft/fluid-canvas";
 
 ## Tune
 
-Every Original has a Studio at `https://ybc-ui-components.vercel.app/originals/<slug>`. Changes are encoded in the URL; the export tab gives React code, vanilla code, preset JSON or an agent prompt. If the user shares a Studio link with `?p=…` or `?preset=…`, use those values.
+Every Original has a Studio at `https://outcraft-ui.vercel.app/originals/<slug>`. Changes are encoded in the URL; the export tab gives React code, vanilla code, preset JSON or an agent prompt. If the user shares a Studio link with `?p=…` or `?preset=…`, use those values.
 
 ## Kit
 

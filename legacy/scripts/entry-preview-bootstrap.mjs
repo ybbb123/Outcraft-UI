@@ -11,7 +11,7 @@ export const entryPreviewBootstrap = `<script>
     pending.clear();
   };
   const ready = event => {
-    if (event.origin !== "null" || event.data !== "ybc-preview-ready") return;
+    if (event.origin !== "null" || event.data !== "outcraft-preview-ready") return;
     const frame = pending.get(event.source);
     if (!frame) return;
     pending.delete(event.source);
@@ -20,7 +20,7 @@ export const entryPreviewBootstrap = `<script>
     if (!pending.size) finish();
   };
   addEventListener("message", ready);
-  addEventListener("ybc-entry-adopted", finish, {once:true});
+  addEventListener("outcraft-entry-adopted", finish, {once:true});
   for (const card of document.querySelectorAll("#cards .first-look[data-entry-doc]")) {
     const frame = document.createElement("iframe");
     frame.dataset.entryLive = "";

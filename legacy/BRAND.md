@@ -30,4 +30,4 @@ Use Cobalt sparingly. Selected surfaces can use a light tint mixed from Cobalt a
 
 Describe exactly what someone can do: **Try the live demo**, **Compare**, or **Copy install command**. Say when an implementation is indexed but not hosted, and distinguish independent originals from publisher ports.
 
-Use **Outcraft UI** in public copy. Use the canonical [Outcraft-UI repository](https://github.com/ybbb123/Outcraft-UI) and [Pages mirror](https://ybbb123.github.io/Outcraft-UI/). Keep the existing Vercel catalogue and MCP endpoints, stable component IDs, and the legacy `ybc-ui-mcp` alias for existing installations.
+Use **Outcraft UI** in public copy. Use the canonical [Outcraft-UI repository](https://github.com/ybbb123/Outcraft-UI) and [Pages mirror](https://ybbb123.github.io/Outcraft-UI/). Keep the catalogue and MCP endpoints and component IDs stable.

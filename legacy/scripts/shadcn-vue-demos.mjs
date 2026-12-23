@@ -78,7 +78,7 @@ ${setup}
 const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider=ref([40]);
 </script>
 <template><main class="vue-frame" data-align="${centered.has(name)?"center":"stretch"}">${html}</main></template>`);
-   await writeFile(file+".js",`import {createApp,nextTick} from "vue";import Demo from "./${name}.vue";createApp(Demo).mount("#root");await nextTick();let attempts=0;const ready=()=>{const hasColors=${name!=="code-block"}||document.querySelector('[data-slot="code-block-line"] span[style*="--shiki-light"]');if(hasColors&&document.querySelector(".vue-frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++attempts<240)requestAnimationFrame(ready)};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
+   await writeFile(file+".js",`import {createApp,nextTick} from "vue";import Demo from "./${name}.vue";createApp(Demo).mount("#root");await nextTick();let attempts=0;const ready=()=>{const hasColors=${name!=="code-block"}||document.querySelector('[data-slot="code-block-line"] span[style*="--shiki-light"]');if(hasColors&&document.querySelector(".vue-frame")?.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet){parent.postMessage("outcraft-preview-ready","*");return}if(++attempts<240)requestAnimationFrame(ready)};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
    input[name]=file+".js";
    manifest["shadcn-vue/"+name]=name;
  }
@@ -89,7 +89,7 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
    await writeFile(file,`import {createApp,nextTick} from "vue";import Demo from "./charts/${chart}";
      const root=document.querySelector("#root");root.classList.add("vue-chart");createApp(Demo).mount(root);
      await nextTick();
-     let ticks=0;const ready=()=>{if(document.querySelector('svg[data-vis-xy-container] path,svg[data-vis-single-container] path,[data-vis-xy-container] svg path,[data-vis-single-container] svg path,[data-vis-xy-container] svg rect')&&document.querySelector('link[rel=stylesheet]')?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
+     let ticks=0;const ready=()=>{if(document.querySelector('svg[data-vis-xy-container] path,svg[data-vis-single-container] path,[data-vis-xy-container] svg path,[data-vis-single-container] svg path,[data-vis-xy-container] svg rect')&&document.querySelector('link[rel=stylesheet]')?.sheet){parent.postMessage("outcraft-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
      if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
    input[name]=file;manifest["shadcn-vue/"+name]=name;
  }
@@ -130,7 +130,7 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
      const root=document.querySelector("#root");root.classList.add("vue-block");root.dataset.block=${JSON.stringify(name)};
      createApp(Demo).mount(root);keepBlockLocal();await nextTick();
      let ticks=0;
-     const ready=()=>{const hasChart=root.dataset.block!=="dashboard-01"||root.querySelector("[data-vis-xy-container] svg path");if(root.firstElementChild?.textContent?.trim()&&hasChart&&document.querySelector("link[rel=stylesheet]")?.sheet){parent.postMessage("ybc-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
+     const ready=()=>{const hasChart=root.dataset.block!=="dashboard-01"||root.querySelector("[data-vis-xy-container] svg path");if(root.firstElementChild?.textContent?.trim()&&hasChart&&document.querySelector("link[rel=stylesheet]")?.sheet){parent.postMessage("outcraft-preview-ready","*");return}if(++ticks<180)requestAnimationFrame(ready)};
      if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});`);
    input[name]=file;
    manifest["shadcn-vue/"+name]=name;
@@ -138,7 +138,7 @@ const status=ref(""), percent=ref(30), step=ref(1), tags=ref(["design"]), slider
  const css=await compile((await readFile("node_modules/tailwindcss/index.css","utf8"))+"\n"+(await readFile("data/nova/tw-animate.css","utf8"))+"\n"+(await readFile(source+"/theme.css","utf8")));
  await writeFile(out+"/frame.css",css.build([...tokens]));
  await build({root:work,configFile:false,publicDir:false,base:"./",logLevel:"warn",
-   plugins:[vue(),{name:"ybc-vue-bundle-notices",generateBundle(_options,bundle){
+   plugins:[vue(),{name:"outcraft-vue-bundle-notices",generateBundle(_options,bundle){
      preloads = previewModulePreloads(bundle);
      for(const chunk of Object.values(bundle)) if(chunk.type==="chunk"){
        for(const id of Object.keys(chunk.modules)){

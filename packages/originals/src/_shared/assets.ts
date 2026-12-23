@@ -4,7 +4,7 @@
  * /assets/originals/<slug>/ (and /assets/originals/series/, which several share) and setting `globalThis.OUTCRAFT_ASSET_BASE = "https://your.cdn"`
  * (or "" to serve them from the same origin) before mounting.
  */
-const DEFAULT_BASE = "https://ybc-ui-components.vercel.app";
+const DEFAULT_BASE = "https://outcraft-ui.vercel.app";
 
 export function assetUrl(slug: string, file: string): string {
   const base = (globalThis as { OUTCRAFT_ASSET_BASE?: string }).OUTCRAFT_ASSET_BASE ?? DEFAULT_BASE;

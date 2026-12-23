@@ -21,7 +21,7 @@ OWN-WORLD: Paper-white gallery walls. Works sit inset in a 12px paper mat with a
 
 STORY: The visitor meets particles forming the slogan, scrolls through each Original as its own exhibited piece and plays with it in place. They understand that each piece is tunable and agent-ready, then open the Studio, tweak it and copy a command or preset. Agents get MCP and llms.txt.
 
-FIRST VIEWPORT: A 100svh paper wall. Inside it sits a near-full-bleed dark plate of Particle Morph cycling "Outcraft / Good isn't / good enough." The header mark sits top-left on paper, with nav top-right (Originals, Docs, Archive, GitHub). The bottom-left of the plate carries a large statement ("Components AI can't write.") and the primary action "Explore the Originals" in cobalt, next to a copyable install chip. The wall label sits bottom-right.
+FIRST VIEWPORT: A 100svh paper wall. Inside it sits a near-full-bleed dark plate of Particle Morph cycling "Outcraft / Good isn't / good enough." The header mark sits top-left on paper, with nav top-right (Originals, Docs, Archive, GitHub). The bottom-left of the plate carries a large statement ("Interfaces worth stopping for.") and the primary action "Explore the Originals" in cobalt, next to a copyable install chip. The wall label sits bottom-right.
 
 FORM: seed: none (pinned) — "Home: Particle Morph hero forming "Good isn't good enough." Each flagship follows as a full-bleed, scroll-choreographed live section. Monochrome ink and paper with cobalt accents, as in BRAND.md; Geist" (approved plan).
 

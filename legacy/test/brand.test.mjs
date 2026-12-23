@@ -37,22 +37,22 @@ test("Outcraft uses the approved brand exports and an uncropped social card", as
   assert.match(html,/<title>Outcraft UI/);
   assert.match(html,/aria-label="Outcraft UI home"/);
   assert.match(html,/Good isn’t good enough\./);
-  assert.match(html,/<meta property="og:image" content="https:\/\/ybc-ui-components\.vercel\.app\/brand\/social-card\.png"\s*\/>/);
+  assert.match(html,/<meta property="og:image" content="https:\/\/outcraft-ui\.vercel\.app\/brand\/social-card\.png"\s*\/>/);
 });
 
-test("the renamed GitHub destinations retain Vercel, the legacy CLI and exact component URLs", async () => {
+test("the renamed GitHub destinations keep the live site, the command and exact component URLs", async () => {
   assert.equal(PAGES_URL,"https://ybbb123.github.io/Outcraft-UI/");
   assert.equal(RAW_URL,"https://raw.githubusercontent.com/ybbb123/Outcraft-UI/catalogue-data/");
   const config = JSON.parse(await read("package.json"));
-  assert.equal(config.bin["outcraft-ui-mcp"],config.bin["ybc-ui-mcp"]);
+  assert.equal(config.bin["outcraft-ui-mcp"],"bin/outcraft-ui-mcp.mjs");
   const catalogue = JSON.parse(await read("dist/data/catalogue.json"));
-  const original = catalogue.components.find(({id}) => id === "ybc-originals/revision-wipe");
-  assert.ok(original,"legacy originals IDs must remain exact");
-  assert.equal(original.preview.url,"https://ybc-ui-components.vercel.app/?component=ybc-originals%2Frevision-wipe");
+  const original = catalogue.components.find(({id}) => id === "outcraft-originals/revision-wipe");
+  assert.ok(original,"originals keep their exact IDs");
+  assert.equal(original.preview.url,"https://outcraft-ui.vercel.app/?component=outcraft-originals%2Frevision-wipe");
   assert.match(original.source.url,/^https:\/\/github\.com\/ybbb123\/Outcraft-UI\//);
   assert.match(original.source.raw,/^https:\/\/raw\.githubusercontent\.com\/ybbb123\/Outcraft-UI\//);
   const code = (await read("site/app.mjs")).toString();
-  assert.match(code,/https:\/\/ybc-ui-components\.vercel\.app\/mcp/);
+  assert.match(code,/https:\/\/outcraft-ui\.vercel\.app\/mcp/);
 });
 
 test("the live chrome uses the six approved colors and accessible action pairs", async () => {

@@ -26,7 +26,7 @@ await build({
    import {createRoot} from "react-dom/client";
    import {demo_${id.replaceAll("-","_")} as Demo} from "./demo";
    function Frame(){
-    useEffect(()=>{const f=requestAnimationFrame(()=>parent.postMessage("ybc-preview-ready","*"));return ()=>cancelAnimationFrame(f)},[]);
+    useEffect(()=>{const f=requestAnimationFrame(()=>parent.postMessage("outcraft-preview-ready","*"));return ()=>cancelAnimationFrame(f)},[]);
     return <main><Demo/></main>;
    }
    createRoot(document.getElementById("root")).render(<Frame/>);

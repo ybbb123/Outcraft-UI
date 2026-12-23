@@ -11,6 +11,13 @@
       "destination": "/api/mcp"
     }
   ],
+  "redirects": [
+    {
+      "source": "/originals/:slug(slit-scan-scroll|field-lines|pixel-sort-transition)",
+      "destination": "/originals",
+      "permanent": true
+    }
+  ],
   "functions": {
     "api/mcp.js": {
       "maxDuration": 25

@@ -1,7 +1,7 @@
 {
   "name": "outcraft-ui",
   "version": "2.0.0-next.0",
-  "description": "Creative frontend infrastructure: GPU-grade, tunable Originals for humans and coding agents.",
+  "description": "Interfaces worth stopping for. Interactive effects and React components you own, tune and ship.",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -37,7 +37,6 @@
     "vitest": "5.1.2"
   },
   "bin": {
-    "outcraft-ui-mcp": "packages/mcp/bin/outcraft-mcp.mjs",
-    "ybc-ui-mcp": "packages/mcp/bin/outcraft-mcp.mjs"
+    "outcraft-ui-mcp": "packages/mcp/bin/outcraft-mcp.mjs"
   }
 }

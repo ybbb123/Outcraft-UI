@@ -33,4 +33,4 @@ Techniques and published specifications studied while building Outcraft. Nothing
 
 ## Archive
 
-The [Archive](https://ybc-ui-components.vercel.app/archive) indexes components from 25 third-party libraries. Each entry keeps its own licence, recorded with it; Outcraft does not relicense them.
+The [Archive](https://outcraft-ui.vercel.app/archive) indexes components from 25 third-party libraries. Each entry keeps its own licence, recorded with it; Outcraft does not relicense them.

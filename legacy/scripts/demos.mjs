@@ -125,7 +125,7 @@ try {
       name === "globe" ? 'import {createRoot} from "react-dom/client";import Demo from "./globe";createRoot(document.getElementById("root")).render(<Demo/>);' :
       'import {createRoot} from "react-dom/client";import {useEffect} from "react";import Demo from "./' +
         name +
-        '";function Example(){useEffect(()=>{const el=document.getElementById("root");const notify=()=>{if(el.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)',
+        '";function Example(){useEffect(()=>{const el=document.getElementById("root");const notify=()=>{if(el.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("outcraft-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)',
     );
   }
   const shadcnDir = "data/local-demos/shadcn/";
@@ -145,7 +145,7 @@ try {
     entryPoints["shadcn-" + name] = temp + "/shadcn-" + name + "-entry.tsx";
     await writeFile(entryPoints["shadcn-" + name],
       'import {createRoot} from "react-dom/client";import {useEffect} from "react";import {' +
-      exportName + ' as Demo} from "./shadcn-fixtures";function Example(){useEffect(()=>{const root=document.getElementById("root");const notify=()=>{if(root.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)');
+      exportName + ' as Demo} from "./shadcn-fixtures";function Example(){useEffect(()=>{const root=document.getElementById("root");const notify=()=>{if(root.children.length&&document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("outcraft-preview-ready","*")};if(document.readyState==="complete") notify();else window.addEventListener("load",notify,{once:true})},[]);return <Demo/>} createRoot(document.getElementById("root")).render(<Example/>)');
   }));
   const shadcnCss = await compile(
     (await readFile("node_modules/tailwindcss/index.css", "utf8")) +

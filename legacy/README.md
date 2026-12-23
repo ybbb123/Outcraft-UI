@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://ybc-ui-components.vercel.app/">
+  <a href="https://outcraft-ui.vercel.app/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="site/brand/lockup-dark.svg">
       <img src="site/brand/lockup-light.svg" width="480" alt="Outcraft — Good isn’t good enough.">
@@ -8,7 +8,7 @@
   <h1>Outcraft UI</h1>
   <p><strong>Discover, compose, create.</strong></p>
   <p>Search, preview and compare UI components across libraries, including our own Outcraft Originals. Bring the same catalogue into your coding agent with MCP.</p>
-  <p><a href="https://ybc-ui-components.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+  <p><a href="https://outcraft-ui.vercel.app/"><strong>Explore catalogue →</strong></a> · <a href="#quick-start">Connect MCP</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
   <p>
     <a href="https://github.com/ybbb123/Outcraft-UI/actions/workflows/catalogue.yml"><img alt="Catalogue CI" src="https://github.com/ybbb123/Outcraft-UI/actions/workflows/catalogue.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-101010?style=flat"></a>
@@ -16,15 +16,15 @@
 </div>
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
-  <sub>Animated Beam · Magic UI — <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
+  <a href="https://outcraft-ui.vercel.app/?component=magic-ui%2Fanimated-beam"><img src="site/thumbnails/beam-entry-desktop.svg" alt="Animated Beam component demonstration" width="760"></a><br>
+  <sub>Animated Beam · Magic UI — <a href="https://outcraft-ui.vercel.app/?component=magic-ui%2Fanimated-beam">Try the live demo</a></sub>
 </p>
 
 > One catalogue for discovering UI. Original components, real cross-library previews and an MCP for your coding agent. No API key required.
 
 ## Quick start
 
-**In your browser:** [Open the catalogue →](https://ybc-ui-components.vercel.app/)
+**In your browser:** [Open the catalogue →](https://outcraft-ui.vercel.app/)
 
 **In your coding agent:** connect the hosted MCP using one command. No local registry checkout or API key required.
 
@@ -33,13 +33,13 @@
 **Codex**
 
 ```sh
-codex mcp add outcraft-ui --url https://ybc-ui-components.vercel.app/mcp
+codex mcp add outcraft-ui --url https://outcraft-ui.vercel.app/mcp
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --transport http outcraft-ui https://ybc-ui-components.vercel.app/mcp
+claude mcp add --transport http outcraft-ui https://outcraft-ui.vercel.app/mcp
 ```
 
 <details>
@@ -51,7 +51,7 @@ Add this to your client's MCP configuration:
 {
   "mcpServers": {
     "outcraft-ui": {
-      "url": "https://ybc-ui-components.vercel.app/mcp"
+      "url": "https://outcraft-ui.vercel.app/mcp"
     }
   }
 }
@@ -68,7 +68,7 @@ Requires Node.js 24 and Git.
 codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/Outcraft-UI outcraft-ui-mcp
 ```
 
-The process fetches the published index and keeps it in memory. Existing `ybc-ui-mcp` commands, configured server aliases and component IDs remain supported. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
+The process fetches the published index and keeps it in memory. Use the same npm command in other stdio-compatible clients. Review the repository before executing remote packages.
 
 </details>
 
@@ -91,18 +91,18 @@ Or explore a visual direction:
 Explore genuine demos from across the UI ecosystem, including [Outcraft Originals](site/demos/originals/README.md) — our independently built, MIT-licensed components.
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles" width="46%"></a>
-  <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid" width="46%"></a><br>
-  <sub><a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Forbiting-circles"><strong>Orbiting Circles</strong></a> · <a href="https://ybc-ui-components.vercel.app/?component=magic-ui%2Fretro-grid"><strong>Retro Grid</strong></a> — Magic UI</sub>
+  <a href="https://outcraft-ui.vercel.app/?component=magic-ui%2Forbiting-circles"><img src="site/thumbnails/magic-ui--orbiting-circles.webp" alt="Orbiting Circles" width="46%"></a>
+  <a href="https://outcraft-ui.vercel.app/?component=magic-ui%2Fretro-grid"><img src="site/thumbnails/magic-ui--retro-grid.webp" alt="Retro Grid" width="46%"></a><br>
+  <sub><a href="https://outcraft-ui.vercel.app/?component=magic-ui%2Forbiting-circles"><strong>Orbiting Circles</strong></a> · <a href="https://outcraft-ui.vercel.app/?component=magic-ui%2Fretro-grid"><strong>Retro Grid</strong></a> — Magic UI</sub>
 </p>
 
 <p align="center">
-  <a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island" width="46%"></a>
-  <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison" width="46%"></a><br>
-  <sub><a href="https://ybc-ui-components.vercel.app/?component=cult-ui%2Fdynamic-island"><strong>Dynamic Island</strong></a> · Cult UI &nbsp; / &nbsp; <a href="https://ybc-ui-components.vercel.app/?component=kibo-ui%2Fcomparison"><strong>Comparison</strong></a> · Kibo UI</sub>
+  <a href="https://outcraft-ui.vercel.app/?component=cult-ui%2Fdynamic-island"><img src="site/thumbnails/cult-ui--dynamic-island.webp" alt="Dynamic Island" width="46%"></a>
+  <a href="https://outcraft-ui.vercel.app/?component=kibo-ui%2Fcomparison"><img src="site/thumbnails/kibo-ui--comparison.webp" alt="Comparison" width="46%"></a><br>
+  <sub><a href="https://outcraft-ui.vercel.app/?component=cult-ui%2Fdynamic-island"><strong>Dynamic Island</strong></a> · Cult UI &nbsp; / &nbsp; <a href="https://outcraft-ui.vercel.app/?component=kibo-ui%2Fcomparison"><strong>Comparison</strong></a> · Kibo UI</sub>
 </p>
 
-<p align="center"><a href="https://ybc-ui-components.vercel.app/?category=Featured"><strong>Explore more →</strong></a></p>
+<p align="center"><a href="https://outcraft-ui.vercel.app/?category=Featured"><strong>Explore more →</strong></a></p>
 
 ### 🔎 Find it your way.
 
@@ -153,14 +153,14 @@ flowchart LR
 
 The browser and MCP use the **same ranking engine**: keyword relevance, UI vocabulary, exact-name boosts and lightweight semantic similarity.
 
-- **Catalogue:** [Vercel](https://ybc-ui-components.vercel.app/) — the live gallery and HTTP MCP.
+- **Catalogue:** [Vercel](https://outcraft-ui.vercel.app/) — the live gallery and HTTP MCP.
 - **Data:** [GitHub Pages](https://ybbb123.github.io/Outcraft-UI/) — static mirror and scheduled catalogue publication; no MCP endpoint.
 - **Infrastructure:** static index, no hosted embedding service or vector database required.
 
 [Explore the architecture →](docs/architecture.md)
 
 > [!NOTE]
-> The web gallery shows bundled demos only. The [complete index](https://ybbb123.github.io/Outcraft-UI/data/catalogue.json) and MCP include additional implementations. See [preview coverage](https://ybc-ui-components.vercel.app/data/preview-coverage.json) for exact coverage by library. Indexing is not independent install verification.
+> The web gallery shows bundled demos only. The [complete index](https://ybbb123.github.io/Outcraft-UI/data/catalogue.json) and MCP include additional implementations. See [preview coverage](https://outcraft-ui.vercel.app/data/preview-coverage.json) for exact coverage by library. Indexing is not independent install verification.
 
 ## Develop locally
 
