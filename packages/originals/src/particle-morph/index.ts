@@ -18,6 +18,7 @@ const schema = {
   interval: p.number(4.5, { min: 1.5, max: 15, step: 0.1, unit: "s", label: "Phrase interval", group: "Form" }),
   font: p.select("sans", ["sans", "serif", "mono"] as const, { label: "Font", group: "Form" }),
   size: p.number(1, { min: 0.3, max: 1.4, step: 0.01, label: "Form size", group: "Form" }),
+  scatter: p.number(0, { min: 0, max: 1, step: 0.01, label: "Scatter", group: "Form", description: "Lets go of the form: 0 holds it, 1 is loose dust on the current. Drive it with scroll to dissolve a headline." }),
   offsetY: p.number(0, { min: -0.8, max: 0.8, step: 0.01, label: "Vertical offset", group: "Form", description: "Shift the form up (+) or down (−), e.g. to clear a headline." }),
   count: p.number(160000, { min: 10000, max: 400000, step: 10000, label: "Particles", group: "Particles", description: "Capped by the device tier (low 50k, medium 140k, high 300k)." }),
   pointSize: p.number(1.8, { min: 0.5, max: 6, step: 0.1, label: "Point size", group: "Particles" }),
@@ -27,7 +28,7 @@ const schema = {
   hot: p.color("#9fd0ff", { label: "Motion glow", group: "Look", description: "Colour particles shift toward while moving fast." }),
   background: p.color("#050507", { label: "Background", group: "Look" }),
   transparent: p.boolean(false, { label: "Transparent", group: "Look" }),
-  morphSpeed: p.number(5, { min: 0.5, max: 20, step: 0.1, label: "Morph speed", group: "Motion" }),
+  morphSpeed: p.number(8, { min: 0.5, max: 20, step: 0.1, label: "Morph speed", group: "Motion" }),
   turbulence: p.number(0.3, { min: 0, max: 3, step: 0.01, label: "Turbulence", group: "Motion" }),
   repel: p.number(1.2, { min: 0, max: 5, step: 0.05, label: "Cursor force", group: "Motion" }),
   depth: p.number(0.35, { min: 0, max: 1, step: 0.01, label: "Parallax", group: "Motion", description: "How much the cloud turns toward the cursor." }),
@@ -329,7 +330,7 @@ export const particleMorph = defineOriginal({
         const solid = shape !== "text" && shape !== "image" && shape !== "svg";
         spinAngle += dt * params.spin * (solid ? 1 : 0);
         if (!solid) spinAngle += (Math.round(spinAngle / (Math.PI * 2)) * Math.PI * 2 - spinAngle) * (1 - Math.exp(-dt * 2));
-        burst = Math.max(0, burst - dt * 0.85);
+        burst = Math.max(0, burst - dt * 1.15);
 
         // Parallax: ease the cloud toward the pointer, idle drift otherwise.
         const tx = ptr.inside ? (ptr.y - 0.5) * -0.6 * params.depth : Math.sin(frame.time * 0.21) * 0.08 * params.depth;
@@ -346,7 +347,7 @@ export const particleMorph = defineOriginal({
           const step = dt > 0 ? dt : 1 / 60;
           gl.pass(velocityProgram, vel.write, {
             uPos: pos.read, uVel: vel.read, uTarget: target, uDt: step, uTime: frame.time,
-            uStiffness: params.morphSpeed, uTurbulence: params.turbulence, uBurst: burst,
+            uStiffness: params.morphSpeed * (1 - params.scatter * 0.94), uTurbulence: params.turbulence, uBurst: Math.max(burst, params.scatter * 0.75),
             uSize: params.size, uOffset: params.offsetY * frameBox.halfH,
             uRepel: params.repel, uPointerActive: ptr.inside && ptr.idle < 1.5 ? 1 : 0, uPointer: pointer, uPointerVel: pointerVel, uDust: params.dust, uHalfW: frameBox.halfW, uFlow: flow,
           });
@@ -362,13 +363,14 @@ export const particleMorph = defineOriginal({
         raw.enable(raw.BLEND);
         if (light) raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
         else raw.blendFunc(raw.ONE, raw.ONE);
-        const density = Math.sqrt(140000 / count);
+        // The same particles on a phone cover a tenth of the area: finer and dimmer there, or words clot.
+        const density = Math.sqrt(140000 / count), room = Math.max(0.36, Math.min(1.1, width / dpr / 1150));
         renderProgram.use().uniforms({
           uPos: pos.read, uVel: vel.read, uTarget: target, uSide: side,
-          uAspect: width / height, uPointSize: params.pointSize, uDpr: dpr,
+          uAspect: width / height, uPointSize: params.pointSize * Math.sqrt(room), uDpr: dpr,
           uRotX: rotX, uRotY: rotY + spinAngle, uTime: frame.time,
           uA: rgb(params.colorA), uB: rgb(params.colorB), uHot: rgb(params.hot),
-          uIntensity: (light ? 0.95 : 0.78) * Math.min(1.7, density),
+          uIntensity: (light ? 0.95 : 0.78) * Math.min(1.7, density) * Math.min(1, room * 1.15) * (1 - params.scatter * 0.45),
         });
         points.draw();
         raw.disable(raw.BLEND);

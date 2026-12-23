@@ -448,7 +448,8 @@ export const pageFlythrough = defineOriginal({
       if (params.drive !== "wheel" || staticMode) return;
       const next = Math.min(n - 1, Math.max(0, cTarget + e.deltaY / 900));
       if (next === cTarget) return;
-      e.preventDefault();
+      // Ours now: neither the page nor a smooth-scroll library on it should move too.
+      e.preventDefault(); e.stopPropagation();
       wheelAcc = 0.25;
       cTarget = next;
     };

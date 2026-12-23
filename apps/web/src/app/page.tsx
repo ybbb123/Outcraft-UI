@@ -24,7 +24,7 @@ const agentExample = `{
   "arguments": { "brief": "landing page for an AI code-review tool, calm and premium" }
 }
 → nav      menu, command, kbd
-  hero     warped-grid · preset "blueprint"
+  hero     warped-grid
   features agentic-build · your real cards, built live
   proof    paper-fold
   pricing  card, segmented, badge
@@ -58,6 +58,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <div className="home-paper">
 
       <section className="statement wrap" aria-label="What Outcraft is">
         <div className="statement__row">
@@ -134,6 +135,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
     </>
   );
 }

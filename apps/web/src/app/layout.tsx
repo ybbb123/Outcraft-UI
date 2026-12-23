@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { SiteToaster } from "@/components/SiteToaster";
+import { SmoothScroll } from "@/components/SmoothScroll";
+import { starCount } from "@/lib/stars";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -19,15 +21,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const stars = await starCount();
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <a className="skip" href="#main">Skip to content</a>
-        <Header />
+        <Header stars={stars} />
         <main id="main">{children}</main>
         <Footer />
         <SiteToaster />
+        <SmoothScroll />
       </body>
     </html>
   );

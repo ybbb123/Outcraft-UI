@@ -2,6 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
+/** Fires after anything is copied: the one moment the site may ask for a star. */
+export const COPIED_EVENT = "outcraft:copied";
+
 export async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -26,6 +29,7 @@ export function useCopy() {
     copy: async (text: string) => {
       if (await copyText(text)) {
         setCopied(true);
+        window.dispatchEvent(new Event(COPIED_EVENT));
         setTimeout(() => setCopied(false), 1600);
       }
     },
