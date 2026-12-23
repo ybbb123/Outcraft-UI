@@ -1,85 +1,66 @@
 """
-Dot Matrix Reveal hero subject: an original orb pendant (frosted glass, silver bezel) on a
-chain, over a violet-to-ember horizon glow. Procedural; bundled CC0 studio HDRI.
-Usage: blender -b -P assets-src/dot-matrix-reveal/render.py -- <outdir>
+Dot Matrix Reveal hero subject: an original teardrop pendant with a lit opal face in a polished
+bezel, on a long chain. Transparent background; the effect draws its own light around it.
+Usage: blender -b -P assets-src/dot-matrix-reveal/render.py -- <outdir> [preview]
+Procedural; bundled CC0 studio HDRI.
 """
 import bpy, math, os, sys, mathutils
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "_lib"))
 from common import reset, world, area, camera, principled, srgb, render
 
-out = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/dmr"
+out, *flags = sys.argv[sys.argv.index("--") + 1:]
+preview = "preview" in flags
 os.makedirs(out, exist_ok=True)
-sc = reset(1600, 1000, samples=160)
-sc.render.film_transparent = False
+sc = reset(1280 if preview else 3200, 560 if preview else 1400, samples=32 if preview else 160)
 
-def link(o):
-    bpy.context.scene.collection.objects.link(o) if o.name not in bpy.context.scene.collection.objects else None
-
-silver = principled("Silver", (0.92, 0.92, 0.94), rough=0.12, metal=1.0)
-glass = principled("Opal", srgb("#f4f1ff"), rough=0.32, **{"Transmission Weight": 1.0, "IOR": 1.45, "Thin Film Thickness": 300.0, "Thin Film IOR": 1.3})
-core = bpy.data.materials.new("Core"); core.use_nodes = True
-nt = core.node_tree; em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*srgb("#d8c8ff"), 1); em.inputs["Strength"].default_value = 2.0
+silver = principled("Silver", (0.86, 0.86, 0.9), rough=0.13, metal=1.0)
+face = bpy.data.materials.new("Face"); face.use_nodes = True
+nt = face.node_tree; em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*srgb("#f3f0fb"), 1); em.inputs["Strength"].default_value = 1.15
 nt.links.new(em.outputs[0], nt.nodes["Material Output"].inputs[0])
 
-# Pendant: bezel ring, frosted orb, a glowing core, and a bail.
-bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=0.42, location=(0, 0, 0))
-orb = bpy.context.active_object; bpy.ops.object.shade_smooth(); orb.data.materials.append(glass)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.12, location=(0, 0, 0))
-cr = bpy.context.active_object; bpy.ops.object.shade_smooth(); cr.data.materials.append(core)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.44, minor_radius=0.045, major_segments=128, minor_segments=32, location=(0, 0, 0), rotation=(math.radians(90), 0, 0))
-bezel = bpy.context.active_object; bpy.ops.object.shade_smooth(); bezel.data.materials.append(silver)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.09, minor_radius=0.025, major_segments=64, minor_segments=24, location=(0, 0, 0.53), rotation=(0, math.radians(90), 0))
+# The drop: a teardrop curve, round below and drawn to a point above.
+def drop(n=200, r=0.42):
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        pts.append((math.sin(a) * abs(math.sin(a / 2)) ** 1.35 * 1.22 * r, (0.31 + math.cos(a) * 1.31) * r))
+    return pts
+OUTLINE = drop()
+
+def tube(name, pts, radius, mat):
+    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = radius; cu.bevel_resolution = 10
+    sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1); sp.use_cyclic_u = True; sp.use_smooth = True
+    for p, (x, z) in zip(sp.points, pts): p.co = (x, 0, z, 1)
+    o = bpy.data.objects.new(name, cu); sc.collection.objects.link(o); cu.materials.append(mat); return o
+tube("Bezel", OUTLINE, 0.04, silver)
+tube("Inner", [(x * 0.9 + 0.004, z * 0.9 + 0.012) for x, z in OUTLINE], 0.009, principled("Dark", (0.02, 0.02, 0.025), rough=0.3, metal=1.0))
+me = bpy.data.meshes.new("Face"); me.from_pydata([(x * 0.97, 0.0, z * 0.97) for x, z in OUTLINE], [], [list(range(len(OUTLINE)))])
+fo = bpy.data.objects.new("Face", me); sc.collection.objects.link(fo); me.materials.append(face)
+TOP = 0.42 * 1.62
+bpy.ops.mesh.primitive_torus_add(major_radius=0.06, minor_radius=0.017, major_segments=64, minor_segments=24, location=(0.045, 0, TOP + 0.075), rotation=(0, math.radians(62), 0))
 bail = bpy.context.active_object; bpy.ops.object.shade_smooth(); bail.data.materials.append(silver)
 
-# Chain: links along two catenary arms up and out of frame.
+# Chain: evenly spaced links along two hanging arms, up and out of a very wide frame.
 def chain(side):
-    pts = []
-    for i in range(34):
-        t = i / 33
-        x = side * (0.06 + t * 2.6)
-        z = 0.6 + 2.4 * (math.cosh(t * 1.25) - 1) + t * 0.4
-        pts.append(mathutils.Vector((x, 0.0, z)))
-    for i in range(len(pts) - 1):
-        a, b = pts[i], pts[i + 1]
-        mid = (a + b) / 2; d = (b - a)
-        seg = d.length
-        bpy.ops.mesh.primitive_torus_add(major_radius=seg * 0.36, minor_radius=0.011, major_segments=24, minor_segments=8, location=mid)
+    curve = lambda t: mathutils.Vector((0.045 + side * t, 0.0, TOP + 0.13 + 0.33 * abs(t) ** 1.35))
+    t, step, i, a = 0.0, 0.105, 0, curve(0)
+    while t < 3.6:
+        u = t
+        while (curve(u) - a).length < step: u += 0.002
+        b = curve(u); mid, d = (a + b) / 2, b - a
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.05, minor_radius=0.0115, major_segments=28, minor_segments=10, location=mid)
         l = bpy.context.active_object
-        l.scale = (0.62, 0.62, 1.0)
-        rot = d.to_track_quat("Z", "Y").to_euler()
-        l.rotation_euler = rot
-        l.rotation_euler.rotate_axis("Z", math.radians(90 * (i % 2)))
+        l.scale = (0.68, 1.36, 1.0)
+        l.rotation_euler = d.to_track_quat("Y", "Z").to_euler()
+        l.rotation_euler.rotate_axis("Y", math.radians(25 if i % 2 else 100))
         bpy.ops.object.shade_smooth(); l.data.materials.append(silver)
+        t, a, i = u, b, i + 1
 chain(-1); chain(1)
 
-# Backdrop: a big curved card with a vertical glow gradient (violet → ember at the horizon).
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 3.0, -0.2), rotation=(math.radians(90), 0, 0))
-bd = bpy.context.active_object; bd.scale = (14, 9, 1)
-m = bpy.data.materials.new("Backdrop"); m.use_nodes = True
-nt = m.node_tree; nodes, links = nt.nodes, nt.links; nodes.clear()
-outn = nodes.new("ShaderNodeOutputMaterial"); em = nodes.new("ShaderNodeEmission")
-tc = nodes.new("ShaderNodeTexCoord"); sep = nodes.new("ShaderNodeSeparateXYZ")
-links.new(tc.outputs["Generated"], sep.inputs[0])
-ramp = nodes.new("ShaderNodeValToRGB")
-els = ramp.color_ramp.elements
-els[0].position = 0.36; els[0].color = (*srgb("#ff8a3d"), 1)
-els[1].position = 1.0; els[1].color = (*srgb("#020207"), 1)
-for pos, col in [(0.41, "#e8457e"), (0.47, "#7a2fe0"), (0.54, "#23167a"), (0.62, "#07061a"), (0.7, "#020207")]:
-    e = els.new(pos); e.color = (*srgb(col), 1)
-links.new(sep.outputs["Y"], ramp.inputs["Fac"])
-# Radial falloff so the glow pools in the middle of the horizon.
-grad = nodes.new("ShaderNodeTexGradient"); grad.gradient_type = "SPHERICAL"
-mp = nodes.new("ShaderNodeMapping"); mp.inputs["Location"].default_value = (0.0, 0.5, 0); mp.inputs["Scale"].default_value = (1.4, 2.4, 1)
-links.new(tc.outputs["Object"], mp.inputs["Vector"]); links.new(mp.outputs[0], grad.inputs[0])
-mul = nodes.new("ShaderNodeMixRGB"); mul.blend_type = "MULTIPLY"; mul.inputs["Fac"].default_value = 1.0
-links.new(ramp.outputs["Color"], mul.inputs[1]); links.new(grad.outputs["Color"], mul.inputs[2])
-links.new(mul.outputs[0], em.inputs["Color"]); em.inputs["Strength"].default_value = 2.2
-links.new(em.outputs[0], outn.inputs[0])
-bd.data.materials.append(m)
-
-camera((0.0, -5.6, 0.45), (0.0, 0.0, 0.3), lens=60)
-world("studio", 0.25, math.radians(30))
-area("Key", (-1.8, -2.4, 2.6), (math.radians(50), 0, math.radians(-35)), 1.2, 260)
-area("Rim", (2.2, 1.0, 1.2), (math.radians(70), 0, math.radians(115)), 1.0, 180, (0.85, 0.7, 1.0))
-area("Under", (0, -1.0, -1.4), (math.radians(-130), 0, 0), 2.0, 80, (1.0, 0.55, 0.35))
+# Straight on. The drop's centre sits at 36% of the height, with room above for the chain.
+camera((0.0, -9.0, 0.44), (0.0, 0.0, 0.44), lens=50)
+cam = bpy.context.scene.camera.data; cam.type = "ORTHO"; cam.ortho_scale = 2.75 * 3200 / 1400
+world("studio", 0.35, math.radians(30))
+area("Key", (-1.8, -2.6, 2.6), (math.radians(50), 0, math.radians(-35)), 1.0, 150)
+area("Rim", (2.4, 1.0, 1.2), (math.radians(70), 0, math.radians(115)), 1.0, 160, (0.85, 0.75, 1.0))
 render(os.path.join(out, "product.webp"), quality=90)
