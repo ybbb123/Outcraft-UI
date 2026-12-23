@@ -15,7 +15,7 @@ export function SmoothScroll() {
       const { default: Lenis } = await import("lenis");
       if (gone || quiet.matches || lenis) return;
       lenis = new Lenis({
-        autoRaf: true, lerp: 0.115, anchors: { offset: -84 },
+        autoRaf: true, lerp: 0.08, wheelMultiplier: 0.8, anchors: { offset: -84 },
         prevent: node => node.matches?.(NATIVE) || document.body.style.overflow === "hidden" || document.documentElement.style.overflow === "hidden",
       });
     };
