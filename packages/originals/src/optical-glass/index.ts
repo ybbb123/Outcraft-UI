@@ -241,14 +241,14 @@ export const opticalGlass = defineOriginal({
         const dt = frame.delta || 1 / 60;
         if (frame.delta === 0 && frame.index === 0) { sx.snap(sx.target); sy.snap(sy.target); }
         lens[0] = sx.step(dt); lens[1] = sy.step(dt);
-        const r = params.size * 1.25;
+        const size = params.size * Math.min(1, aspect * 0.95), r = size * 1.25;
         orbit[0] = lens[0] + Math.cos(t * 1.1) * r; orbit[1] = lens[1] + Math.sin(t * 1.3) * r * 0.8;
         orbit[2] = lens[0] + Math.cos(t * 0.8 + 2.4) * r * 1.2; orbit[3] = lens[1] + Math.sin(t * 0.7 + 2.4) * r;
         res[0] = width; res[1] = height;
         ctx.output();
         program.use().uniforms({
           uScene: scene, uRes: res, uLens: lens, uOrbit: orbit, uSceneScale: sceneScale, uTime: t,
-          uSize: params.size, uBevel: params.bevel, uRefraction: params.refraction, uDispersion: params.dispersion,
+          uSize: size, uBevel: params.bevel, uRefraction: params.refraction, uDispersion: params.dispersion,
           uFrost: params.frost, uIrid: params.iridescence, uCaustics: params.caustics, uShape: SHAPES[params.shape],
           uSamples: samples, uTint: rgb(params.tint), uBgA: rgb(params.backgroundA), uBgB: rgb(params.backgroundB),
         });

@@ -220,6 +220,31 @@ export const elasticType = defineOriginal({
       }
     }
 
+    /**
+     * Rubber stiffens as it stretches. Neighbouring points may not move apart by more than a share of the
+     * distance between them, so however hard the cursor hits, the sheet can never fold through itself.
+     */
+    function limitStrain(aspect: number, dt: number) {
+      const row = cols + 1, limit = 0.62 * (2 / rows), inv = 1 / Math.max(dt, 1 / 240);
+      const pull = (a: number, b: number) => {
+        const ax = a * 2, bx = b * 2;
+        const dx = (pos[bx]! - rest[bx]! - pos[ax]! + rest[ax]!) * aspect, dy = pos[bx + 1]! - rest[bx + 1]! - pos[ax + 1]! + rest[ax + 1]!;
+        const d = Math.hypot(dx, dy);
+        if (d <= limit) return;
+        const f = 0.5 * (1 - limit / d), cx = (dx * f) / aspect, cy = dy * f;
+        pos[ax] = pos[ax]! + cx; pos[ax + 1] = pos[ax + 1]! + cy; pos[bx] = pos[bx]! - cx; pos[bx + 1] = pos[bx + 1]! - cy;
+        vel[ax] = vel[ax]! + cx * inv; vel[ax + 1] = vel[ax + 1]! + cy * inv; vel[bx] = vel[bx]! - cx * inv; vel[bx + 1] = vel[bx + 1]! - cy * inv;
+      };
+      for (let it = 0; it < 4; it++) {
+        // Alternate the sweep direction so a hard hit spreads evenly.
+        for (let q = 0; q < n; q++) {
+          const k = it % 2 ? n - 1 - q : q;
+          if (k % row < cols) pull(k, k + 1);
+          if (k + row < n) pull(k, k + row);
+        }
+      }
+    }
+
     function simulate(dt: number, time: number, ptr: { x: number; y: number; vx: number; vy: number; down: boolean; inside: boolean; idle: number }) {
       const aspect = width / height;
       const k = 40 + params.stiffness * 260;
@@ -273,6 +298,7 @@ export const elasticType = defineOriginal({
           pos[ix] = pos[ix]! + vel[ix]! * h; pos[iy] = pos[iy]! + vel[iy]! * h;
         }
       }
+      limitStrain(aspect, dt);
       for (let idx = 0; idx < n * 2; idx++) vAttr[idx] = vel[idx]!;
     }
 

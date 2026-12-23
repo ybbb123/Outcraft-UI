@@ -54,7 +54,7 @@ uniform vec3 uBg;
 vec2 place(vec2 uv, float aspect) {
   if (uImages > 0.5) return fitUv(uv, uRes.x / uRes.y, aspect, 0.0);
   float sa = uRes.x / uRes.y;
-  vec2 p = (uv - vec2(0.5, 0.47)) * vec2(sa, 1.0) / uSize;
+  vec2 p = (uv - vec2(0.5, 0.47)) * vec2(sa, 1.0) / (uSize * min(1.0, sa * 1.3)); // smaller on tall screens, so it is never cropped
   p.x /= aspect;
   return p * vec2(1.0, 1.0) + 0.5;
 }

@@ -205,7 +205,7 @@ function demoMarkup() {
   <h2 style="${h}">Point at what matters.</h2>
   <p style="${body}" data-oc-note="data-oc-note draws this label">Mark any element with a note and a leader line runs from it to a label beside the panel, in the same 3D space.</p>
   <ul style="margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:14px;color:#333">
-    <li>Chapter colour on the road</li><li>Crisp text at arrival</li><li>Keyboard and wheel</li><li data-oc-note="Respects reduced motion">Flat page fallback</li>
+    <li>Chapter colour on the road</li><li>Crisp text at arrival</li><li>Keyboard and wheel</li><li data-oc-note="Respects reduced motion">Stands still on request</li>
   </ul>
 </section>
 <section data-oc-demo data-oc-title="Tune" style="${panel}">
@@ -267,7 +267,7 @@ export const pageFlythrough = defineOriginal({
       "data-oc-title names a chapter in the index; data-oc-color sets its road colour; data-oc-note on any element inside adds a leader-line annotation.",
       "drive: scroll: wrap the Original in a tall track (e.g. <div style=\"height:500vh\">) and make the Original position: sticky; top: 0; height: 100vh. The track's scroll drives the camera.",
       "Panels arrive at 1:1 scale facing the camera, so text is crisp; in flight they are live DOM in CSS 3D.",
-      "Reduced motion: the sections fall back to normal document flow.",
+      "Reduced motion: no travel. Each section stands still in front of you, and the nav, arrow keys, scroll or a press outside its content cut to the next.",
     ],
   },
   setup(ctx, initial) {
@@ -305,7 +305,7 @@ export const pageFlythrough = defineOriginal({
 
     interface Panel { el: HTMLElement; overlay: HTMLElement | null; w: number; h: number; }
     let panels: Panel[] = [];
-    let built = -1, staticMode = false;
+    let built = -1;
     let c = 0, cTarget = 0, phaseT = 0, panX = 0, panY = 0;
     const GUTTER = 240;
 
@@ -424,16 +424,8 @@ export const pageFlythrough = defineOriginal({
 
     const mod = (a: number, m: number) => ((a % m) + m) % m;
 
-    function toStatic() {
-      staticMode = true;
-      for (const pn of panels) { pn.overlay?.remove(); pn.el.removeAttribute("inert"); }
-      panels = [];
-      dom.restore();
-      nav.textContent = "";
-      built = -1;
-    }
-
     function go(by: number) {
+      if (ctx.reducedMotion) ctx.invalidate();
       if (params.drive === "tour") { cTarget = Math.round(c) + by; phaseT = 0; return; }
       cTarget = Math.min(n - 1, Math.max(0, Math.round(cTarget) + by));
     }
@@ -445,7 +437,7 @@ export const pageFlythrough = defineOriginal({
     };
     let wheelAcc = 0;
     const onWheel = (e: WheelEvent) => {
-      if (params.drive !== "wheel" || staticMode) return;
+      if (params.drive !== "wheel") return;
       const next = Math.min(n - 1, Math.max(0, cTarget + e.deltaY / 900));
       if (next === cTarget) return;
       // Ours now: neither the page nor a smooth-scroll library on it should move too.
@@ -453,7 +445,12 @@ export const pageFlythrough = defineOriginal({
       wheelAcc = 0.25;
       cTarget = next;
     };
+    // Without motion nothing travels: chapters change in place, by nav, keys, scroll or a press beside the content.
+    const onScroll = () => { if (ctx.reducedMotion && params.drive === "scroll") ctx.invalidate(); };
+    const onPress = (e: MouseEvent) => { if (ctx.reducedMotion && !(e.target as Element).closest?.("a,button,input,select,textarea,label")) go(1); };
     host.addEventListener("keydown", onKey);
+    host.addEventListener("click", onPress);
+    window.addEventListener("scroll", onScroll, { passive: true });
     host.addEventListener("wheel", onWheel, { passive: false });
 
     const proj = m4(), viewM = m4(), model = m4(), rot = m4(), tmp = m4();
@@ -489,10 +486,9 @@ export const pageFlythrough = defineOriginal({
       },
       frame(frame) {
         const dt = Math.min(frame.delta, 1 / 20);
-        if (ctx.reducedMotion) { if (!staticMode) toStatic(); }
-        else { staticMode = false; layout(); }
+        layout();
 
-        if (!staticMode && panels.length) {
+        if (panels.length) {
           if (dom.width !== W || dom.height !== H) { for (const pn of panels) { pn.w = pn.el.offsetWidth; pn.h = pn.el.offsetHeight; } configure(); buildNotes(); }
           // Advance the camera.
           if (params.drive === "tour") {
@@ -516,6 +512,7 @@ export const pageFlythrough = defineOriginal({
             if (wheelAcc === 0) cTarget = goal;
             c += (goal - c) * (1 - Math.exp(-dt * 4));
           }
+          if (ctx.reducedMotion) c = cTarget = Math.round(cTarget);
 
           // Camera pose: exact rest poses at chapters, the road (and a crane) in between.
           const i0 = Math.floor(c), f = c - i0, e = smoother(f), bump = Math.sin(Math.PI * f);
@@ -585,10 +582,10 @@ export const pageFlythrough = defineOriginal({
 
         ctx.output();
         const bg = rgb(params.background);
-        const tint = staticMode || !panels.length ? bg : cols.subarray(mod(Math.round(c), n) * 3, mod(Math.round(c), n) * 3 + 3);
+        const tint = !panels.length ? bg : cols.subarray(mod(Math.round(c), n) * 3, mod(Math.round(c), n) * 3 + 3);
         sky.use().uniforms({ uBg: bg, uTint: tint });
         gl.fullscreen();
-        if (staticMode || !panels.length) return;
+        if (!panels.length) return;
 
         const pathUniforms = { uW: w, uAx: Ax, uAy: Ay, uBank: bank, uProj: proj, uView: viewM };
         const far = params.spacing * 3.6;
@@ -611,6 +608,8 @@ export const pageFlythrough = defineOriginal({
       dispose() {
         host.removeEventListener("keydown", onKey);
         host.removeEventListener("wheel", onWheel);
+        host.removeEventListener("click", onPress);
+        window.removeEventListener("scroll", onScroll);
         for (const pn of panels) { pn.overlay?.remove(); pn.el.removeAttribute("inert"); }
         dom.dispose();
         nav.remove();

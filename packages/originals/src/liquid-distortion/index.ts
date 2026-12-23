@@ -180,7 +180,7 @@ export const liquidDistortion = defineOriginal({
         if (changed.some(k => k === "text" || k === "font" || k === "ink" || k === "background")) compose();
       },
       frame(frame) {
-        const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, aspect = width / height;
+        const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, aspect = width / height, brush = params.radius * Math.min(1, aspect * 1.05);
         const touched = pt.inside && pt.idle < 2.5;
         let x = pt.x, y = pt.y, on = touched;
         if (!touched && params.ambient) {
@@ -196,14 +196,14 @@ export const liquidDistortion = defineOriginal({
         if (dt > 0) {
           if (on && moved > 1e-5) {
             const gain = (params.strength * 0.17) / dt;
-            fluid.push(px, py, x, y, (dx / fluid.texel[0]!) * gain, (dy / fluid.texel[1]!) * gain, params.radius);
+            fluid.push(px, py, x, y, (dx / fluid.texel[0]!) * gain, (dy / fluid.texel[1]!) * gain, brush);
           }
           const v = params.viscosity;
           fluid.step(dt, { swirl: params.swirl * 22, drag: 0.5 + v * 7 });
           from[0] = px; from[1] = py; to[0] = x; to[1] = y;
           gl.pass(carry, field.write, {
             uField: field.read, uV: fluid.velocity, uTexel: fluid.texel, uFrom: from, uTo: to, uDt: dt, uAspect: aspect,
-            uHeal: params.heal, uDry: 0.25 + params.heal * 0.5, uRadius: params.radius * 0.8, uTension: 1 - Math.exp(-dt * 34),
+            uHeal: params.heal, uDry: 0.25 + params.heal * 0.5, uRadius: brush * 0.8, uTension: 1 - Math.exp(-dt * 34),
             uDeposit: on && params.gel > 0 ? Math.min(1, moved * 60) : 0,
           });
           field.swap();

@@ -212,15 +212,20 @@ export const particleMorph = defineOriginal({
         const r = 2.2 * Math.cbrt(ctx.random()), t = ctx.random() * Math.PI * 2, u = ctx.random() * 2 - 1, s = Math.sqrt(1 - u * u);
         data[i * 4] = r * s * Math.cos(t) * 1.4; data[i * 4 + 1] = r * s * Math.sin(t); data[i * 4 + 2] = r * u; data[i * 4 + 3] = ctx.random();
       }
-      const seedTex = gl.texture({ float: true, filter: "nearest", width: side, height: side });
-      seedTex.upload(data, side, side);
-      // Copy seed positions into the position ping-pong by rendering it through the position pass with zero velocity.
-      gl.pass(positionProgram, pos.write, { uPos: seedTex, uVel: vel.read, uDt: 0 });
-      pos.swap();
-      seedTex.dispose();
+      place(data);
       points = gl.geometry([], count, raw.POINTS);
       dirty = true;
       burst = 1;
+    }
+
+    /** Put every particle somewhere at once: copied into the position buffers through the position pass, standing still. */
+    function place(at: Float32Array) {
+      if (!pos || !vel) return;
+      const seedTex = gl.texture({ float: true, filter: "nearest", width: side, height: side });
+      seedTex.upload(at, side, side);
+      gl.pass(positionProgram, pos.write, { uPos: seedTex, uVel: vel.read, uDt: 0 });
+      pos.swap();
+      seedTex.dispose();
     }
 
     function phrases() {
@@ -255,6 +260,13 @@ export const particleMorph = defineOriginal({
         fillShape(shape === "image" ? "sphere" : shape, frameBox, count, data, ctx.random);
       }
       target.upload(data, side, side);
+      if (ctx.reducedMotion) {
+        // No flight: the form is simply there, and changes by cutting to the next one.
+        const at = data.slice();
+        for (let i = 0; i < count; i++) { at[i * 4]! *= params.size; at[i * 4 + 1] = at[i * 4 + 1]! * params.size + params.offsetY * frameBox.halfH; at[i * 4 + 2]! *= params.size; }
+        place(at);
+        burst = 0;
+      }
     }
 
     function syncImage() {
