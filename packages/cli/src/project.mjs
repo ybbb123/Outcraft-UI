@@ -36,7 +36,7 @@ export async function detect(cwd) {
     react: deps.react ?? null,
     typescript: !!tsconfig && !!deps.typescript,
     config: {
-      $schema: "https://ybc-ui-components.vercel.app/r/config.schema.json",
+      $schema: "https://outcraft-ui.vercel.app/r/config.schema.json",
       framework,
       paths: { components: at("components/outcraft"), lib: at("lib/outcraft") },
       aliases: alias ? { lib: `${alias}/lib/outcraft`, components: `${alias}/components/outcraft` } : {},

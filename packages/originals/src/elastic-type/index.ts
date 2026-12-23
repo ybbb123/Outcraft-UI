@@ -6,16 +6,17 @@ const schema = {
   text: p.text("ELASTIC", { label: "Text", group: "Type", maxLength: 80, description: "Phrases separated by “/” cycle on an interval. Use \\n for line breaks." }),
   font: p.select("sans", ["sans", "serif", "mono"] as const, { label: "Font", group: "Type" }),
   weight: p.number(800, { min: 300, max: 900, step: 100, label: "Weight", group: "Type" }),
-  style: p.select("solid", ["solid", "outline", "stripes"] as const, { label: "Style", group: "Type" }),
+  style: p.select("rubber", ["rubber", "solid", "outline", "stripes"] as const, { label: "Style", group: "Type", description: "rubber: thick, glossy letters that stretch and catch the light. The others are flat." }),
   interval: p.number(3.5, { min: 1, max: 12, step: 0.1, unit: "s", label: "Phrase interval", group: "Type" }),
-  ink: p.color("#101010", { label: "Ink", group: "Look" }),
-  background: p.color("#f3f1ec", { label: "Background", group: "Look" }),
+  ink: p.color("#ff4b1f", { label: "Ink", group: "Look" }),
+  background: p.color("#f4e9dc", { label: "Background", group: "Look" }),
   transparent: p.boolean(false, { label: "Transparent", group: "Look" }),
+  gloss: p.number(0.8, { min: 0, max: 2, step: 0.01, label: "Gloss", group: "Look", description: "Shine on rubber letters." }),
   aberration: p.number(0.6, { min: 0, max: 2, step: 0.01, label: "Chromatic split", group: "Look", description: "Colour fringing proportional to how fast the type is moving." }),
-  stiffness: p.number(0.5, { min: 0.05, max: 1, step: 0.01, label: "Stiffness", group: "Physics" }),
-  wobble: p.number(0.55, { min: 0, max: 1, step: 0.01, label: "Wobble", group: "Physics", description: "Lower damping → longer, jellier oscillation." }),
-  radius: p.number(0.22, { min: 0.05, max: 0.6, step: 0.01, label: "Cursor radius", group: "Physics" }),
-  force: p.number(1, { min: 0, max: 3, step: 0.01, label: "Cursor force", group: "Physics" }),
+  stiffness: p.number(0.3, { min: 0.05, max: 1, step: 0.01, label: "Stiffness", group: "Physics" }),
+  wobble: p.number(0.72, { min: 0, max: 1, step: 0.01, label: "Wobble", group: "Physics", description: "Lower damping → longer, jellier oscillation." }),
+  radius: p.number(0.28, { min: 0.05, max: 0.6, step: 0.01, label: "Cursor radius", group: "Physics" }),
+  force: p.number(1.6, { min: 0, max: 3, step: 0.01, label: "Cursor force", group: "Physics" }),
   wave: p.number(0.15, { min: 0, max: 1, step: 0.01, label: "Idle wave", group: "Physics" }),
 };
 type Params = ParamsOf<typeof schema>;
@@ -24,16 +25,44 @@ const VERTEX = /* glsl */ `#version 300 es
 layout(location = 0) in vec2 position;
 layout(location = 1) in vec2 uv;
 layout(location = 2) in vec2 velocity;
-out vec2 vUv; out vec2 vVel;
-void main() { vUv = uv; vVel = velocity; gl_Position = vec4(position, 0.0, 1.0); }`;
+out vec2 vUv; out vec2 vVel; out vec2 vP;
+void main() { vUv = uv; vP = position; vVel = velocity; gl_Position = vec4(position, 0.0, 1.0); }`;
 
 const FRAGMENT = `${HEADER}
-in vec2 vUv; in vec2 vVel; out vec4 o;
+in vec2 vUv; in vec2 vVel; in vec2 vP; out vec4 o;
 uniform sampler2D uA, uB;
-uniform float uMix, uAberration, uTransparent, uStyle, uTime;
+uniform float uMix, uAberration, uTransparent, uStyle, uTime, uGloss, uAspect, uBody;
 uniform vec3 uInk, uBg;
 float glyph(vec2 uv) { return mix(texture(uA, uv).a, texture(uB, uv).a, uMix); }
+float soft(vec2 uv, float lod) { return mix(textureLod(uA, uv, lod).a, textureLod(uB, uv, lod).a, uMix); }
+// Mip levels read through a ring of taps: a smooth blur of the letters for the price of a few samples.
+float wide(vec2 uv, float r, float lod) {
+  float s = soft(uv, lod) * 2.0;
+  for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854 + 0.3; s += soft(uv + vec2(cos(a) / uAspect, sin(a)) * r, lod); }
+  return s / 10.0;
+}
+float height(vec2 uv) { return wide(uv, uBody * 0.045, uBody * 14.0) * 0.45 + wide(uv, uBody * 0.12, uBody * 14.0 + 1.0) * 0.55; }
+void rubber() {
+  float a = glyph(vUv), e = uBody * 0.05;
+  // Stretch is how much the sheet has grown here; pulled rubber thins, pales and flattens.
+  mat2 J = mat2(dFdx(vUv), dFdy(vUv)), P = mat2(dFdx(vP), dFdy(vP));
+  float area = abs(determinant(P)) / max(abs(determinant(J)), 1e-9) * 0.25, pull = clamp(area - 1.0, -0.6, 1.5);
+  vec2 g = vec2(height(vUv + vec2(e / uAspect, 0.0)) - height(vUv - vec2(e / uAspect, 0.0)), -(height(vUv + vec2(0.0, e)) - height(vUv - vec2(0.0, e))));
+  vec3 n = normalize(vec3(-g * (2.4 - pull * 0.8) - vVel * vec2(0.05, 0.05), 1.0)), l = normalize(vec3(-0.4, 0.75, 0.7)), hv = normalize(l + vec3(0.0, 0.0, 1.0));
+  float lit = max(dot(n, l), 0.0) / l.z, h = height(vUv);
+  vec3 base = uInk * (1.0 + clamp(pull, -0.3, 0.8) * 0.3);
+  vec3 col = base * (0.42 + 0.58 * lit) + base * base * smoothstep(0.9, 0.4, h) * 0.18;
+  float spec = pow(max(dot(n, hv), 0.0), 90.0), sheen = pow(1.0 - n.z, 1.4);
+  // A long softbox overhead gives the shine an edge.
+  vec3 r = reflect(vec3(0.0, 0.0, -1.0), n); float box = smoothstep(0.30, 0.42, r.y) * smoothstep(0.92, 0.74, r.y) * smoothstep(0.75, 0.45, abs(r.x));
+  col += (spec * 0.55 + box * 0.34 + sheen * 0.10) * uGloss;
+  vec2 drop = vec2(-0.22 / uAspect, -0.42) * uBody;
+  float sh = wide(vUv + drop, uBody * 0.20, uBody * 14.0 + 1.6) * 0.62 + wide(vUv + drop * 0.35, uBody * 0.06, uBody * 14.0) * 0.3;
+  vec3 shade = mix(uBg * 0.42, uInk * 0.5, 0.3), bg = mix(uBg, shade, clamp(sh, 0.0, 1.0) * 0.72);
+  o = uTransparent > 0.5 ? vec4(mix(shade * sh * 0.5, col, a), mix(sh * 0.5, 1.0, a)) : vec4(mix(bg, col, a), 1.0);
+}
 void main() {
+  if (uStyle > 2.5) { rubber(); return; }
   vec2 shift = vVel * uAberration * 0.012;
   vec3 a = vec3(glyph(vUv + shift), glyph(vUv), glyph(vUv - shift));
   if (uStyle > 1.5) {
@@ -49,16 +78,16 @@ void main() {
   o = vec4(col, alpha);
 }`;
 
-const STYLES = { solid: 0, outline: 1, stripes: 2 } as const;
+const STYLES = { solid: 0, outline: 1, stripes: 2, rubber: 3 } as const;
 
 export const elasticType = defineOriginal({
   slug: "elastic-type",
   name: "Elastic Type",
   tagline: "Typography with mass, momentum and a sense of humour.",
   description:
-    "Words printed onto a spring-mass membrane. Each vertex is pulled home by a spring, coupled to its neighbours and pushed by the cursor, so letters bulge, ripple and wobble back. Velocity drives a chromatic split, and phrases swap with a shockwave.",
-  medium: "WebGL2 · spring-mass membrane · canvas typography",
-  version: "1.0.0",
+    "Words cast in thick, glossy rubber on a spring-mass membrane, lit from above and throwing a soft shadow. Each vertex is pulled home by a spring, coupled to its neighbours and pushed by the cursor, so letters bulge, ripple and wobble back. Velocity drives a chromatic split, and phrases swap with a shockwave.",
+  medium: "WebGL2 · spring-mass membrane · relief-lit rubber type",
+  version: "2.0.0",
   tags: {
     mood: ["playful", "bold", "kinetic", "editorial", "experimental"],
     capability: ["physics", "typography", "mesh", "shader"],
@@ -68,15 +97,17 @@ export const elasticType = defineOriginal({
   cost: "low",
   schema,
   presets: {
-    poster: {},
-    midnight: { ink: "#f4f4f4", background: "#0a0a0b", aberration: 1.1 },
+    rubber: {},
+    liquorice: { ink: "#17151a", background: "#e9e4ff", gloss: 1.4, text: "STRETCH" },
+    bubblegum: { stiffness: 0.25, wobble: 0.9, force: 1.6, text: "JELLY", ink: "#ff5fa8", background: "#ffe3ee", gloss: 1.1 },
+    poster: { style: "solid", ink: "#101010", background: "#f3f1ec" },
+    midnight: { style: "solid", ink: "#f4f4f4", background: "#0a0a0b", aberration: 1.1 },
     cobalt: { ink: "#ffffff", background: "#315bff", style: "stripes", text: "MAKE IT\\nMOVE" },
-    serif: { font: "serif", weight: 400, text: "Softly / Sincerely / Yours", ink: "#2a1d14", background: "#efe6d8", wobble: 0.8 },
-    jelly: { stiffness: 0.25, wobble: 0.9, force: 1.6, text: "JELLY" },
+    serif: { style: "solid", font: "serif", weight: 400, text: "Softly / Sincerely / Yours", ink: "#2a1d14", background: "#efe6d8", wobble: 0.8 },
     outline: { style: "outline", text: "OUTLINE", ink: "#111111", background: "#ffffff" },
   },
   reducedMotion: "static",
-  fallback: "#f3f1ec",
+  fallback: "#f4e9dc",
   guidance: {
     summary: "Spring-mass typography that bulges, ripples and wobbles under the cursor.",
     use: ["Bold one-word hero headlines and wordmarks", "Playful brands, events and posters", "Rotating taglines with a satisfying swap"],
@@ -98,7 +129,7 @@ export const elasticType = defineOriginal({
     let cols = 0, rows = 0, n = 0;
     let rest = new Float32Array(0), pos = new Float32Array(0), vel = new Float32Array(0), vAttr = new Float32Array(0), scratch = new Float32Array(0);
     let width = 1, height = 1, phrase = 0, clock = 0, lastPresses = 0, dirty = true;
-    let prevX = 0.5, prevY = 0.5;
+    let prevX = 0.5, prevY = 0.5, body = 0.3;
 
     function phrases() { return params.text.split("/").map(s => s.trim()).filter(Boolean); }
 
@@ -146,15 +177,18 @@ export const elasticType = defineOriginal({
       lines.forEach((line, i) => {
         const y = h / 2 + (i - (lines.length - 1) / 2) * lh + size * 0.04;
         if (params.style === "outline") {
-          c.lineWidth = Math.max(2, size * 0.035);
+          c.lineWidth = Math.max(3, size * 0.06);
           c.strokeStyle = "#fff";
           c.lineJoin = "round";
           c.strokeText(line, w / 2, y);
+          // Keep only the outside of the stroke, so overlapping strokes in the font never show.
+          c.globalCompositeOperation = "destination-out"; c.fillText(line, w / 2, y); c.globalCompositeOperation = "source-over";
         } else {
           c.fillStyle = "#fff";
           c.fillText(line, w / 2, y);
         }
       });
+      body = size / h;
       target.upload(canvas);
     }
 
@@ -186,11 +220,36 @@ export const elasticType = defineOriginal({
       }
     }
 
+    /**
+     * Rubber stiffens as it stretches. Neighbouring points may not move apart by more than a share of the
+     * distance between them, so however hard the cursor hits, the sheet can never fold through itself.
+     */
+    function limitStrain(aspect: number, dt: number) {
+      const row = cols + 1, limit = 0.62 * (2 / rows), inv = 1 / Math.max(dt, 1 / 240);
+      const pull = (a: number, b: number) => {
+        const ax = a * 2, bx = b * 2;
+        const dx = (pos[bx]! - rest[bx]! - pos[ax]! + rest[ax]!) * aspect, dy = pos[bx + 1]! - rest[bx + 1]! - pos[ax + 1]! + rest[ax + 1]!;
+        const d = Math.hypot(dx, dy);
+        if (d <= limit) return;
+        const f = 0.5 * (1 - limit / d), cx = (dx * f) / aspect, cy = dy * f;
+        pos[ax] = pos[ax]! + cx; pos[ax + 1] = pos[ax + 1]! + cy; pos[bx] = pos[bx]! - cx; pos[bx + 1] = pos[bx + 1]! - cy;
+        vel[ax] = vel[ax]! + cx * inv; vel[ax + 1] = vel[ax + 1]! + cy * inv; vel[bx] = vel[bx]! - cx * inv; vel[bx + 1] = vel[bx + 1]! - cy * inv;
+      };
+      for (let it = 0; it < 4; it++) {
+        // Alternate the sweep direction so a hard hit spreads evenly.
+        for (let q = 0; q < n; q++) {
+          const k = it % 2 ? n - 1 - q : q;
+          if (k % row < cols) pull(k, k + 1);
+          if (k + row < n) pull(k, k + row);
+        }
+      }
+    }
+
     function simulate(dt: number, time: number, ptr: { x: number; y: number; vx: number; vy: number; down: boolean; inside: boolean; idle: number }) {
       const aspect = width / height;
       const k = 40 + params.stiffness * 260;
       const damping = 2 + (1 - params.wobble) * 22;
-      const coupling = 60;
+      const coupling = 150;
       const r = params.radius;
       const px = ptr.x * 2 - 1, py = ptr.y * 2 - 1;
       const dragX = (ptr.x - prevX) * 2, dragY = (ptr.y - prevY) * 2;
@@ -239,6 +298,7 @@ export const elasticType = defineOriginal({
           pos[ix] = pos[ix]! + vel[ix]! * h; pos[iy] = pos[iy]! + vel[iy]! * h;
         }
       }
+      limitStrain(aspect, dt);
       for (let idx = 0; idx < n * 2; idx++) vAttr[idx] = vel[idx]!;
     }
 
@@ -276,7 +336,7 @@ export const elasticType = defineOriginal({
         if (params.transparent) gl.clear(0, 0, 0, 0); else gl.clear(bg[0], bg[1], bg[2], 1);
         program.use().uniforms({
           uA: front, uB: back, uMix: mix, uAberration: params.aberration,
-          uTransparent: params.transparent ? 1 : 0, uStyle: STYLES[params.style], uTime: frame.time,
+          uTransparent: params.transparent ? 1 : 0, uStyle: STYLES[params.style], uTime: frame.time, uGloss: params.gloss, uAspect: width / height, uBody: body * 0.5,
           uInk: rgb(params.ink), uBg: bg,
         });
         geometry.draw();

@@ -44,7 +44,7 @@ export async function buildChakraDemos(working, target, assets) {
                 (!${name === "rich-text-editor"} || subtree.querySelector(".tiptap[contenteditable]"));
               if (rendered && [...document.querySelectorAll('link[rel=stylesheet]')].every(link => link.sheet)) {
                 observer?.disconnect();
-                parent.postMessage("ybc-preview-ready", "*");
+                parent.postMessage("outcraft-preview-ready", "*");
               } else if (!observer && subtree) {
                 observer = new MutationObserver(ready);
                 observer.observe(subtree,{childList:true,attributes:true,subtree:true});

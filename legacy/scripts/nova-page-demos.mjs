@@ -184,7 +184,7 @@ try {
             document.addEventListener("auxclick",redirect,true);
             document.addEventListener("submit",submit,true);
             document.addEventListener("keydown",key,true);
-            const ready=()=>{if(root.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet)parent.postMessage("ybc-preview-ready","*")};
+            const ready=()=>{if(root.firstElementChild&&document.querySelector("link[rel=stylesheet]")?.sheet)parent.postMessage("outcraft-preview-ready","*")};
             if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});
             return ()=>{
               document.removeEventListener("click",redirect,true);document.removeEventListener("auxclick",redirect,true);

@@ -57,7 +57,7 @@ export const themes = {
   "accessible-icon":`<T.IconButton variant="soft" onClick={()=>set(!state)}><T.AccessibleIcon label={state?"Remove favorite":"Mark favorite"}><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 1.8l2.3 5.1 5.5.6-4.1 3.8 1.2 5.4-4.9-2.8-4.9 2.8 1.2-5.4-4.1-3.8 5.5-.6z" fill={state?"currentColor":"none"} stroke="currentColor"/></svg></T.AccessibleIcon></T.IconButton>`,
   portal:`<><T.Button onClick={()=>set(!state)}>{state?"Close portal":"Show portal"}</T.Button>{state&&<T.Portal><div role="status" style={{position:"fixed",bottom:12,left:"50%",transform:"translateX(-50%)",background:"#242036",color:"white",padding:"6px 12px",borderRadius:7,font:"13px system-ui"}}>Rendered outside the frame content</div></T.Portal>}</>`,
   reset:`<T.Flex gap="2" align="center"><button type="button" onClick={()=>set(!state)}>Native button</button><T.Reset><button type="button" onClick={()=>set(!state)}>{state?"Pressed":"Reset button"}</button></T.Reset></T.Flex>`,
-  slot:`<T.Slot onClick={()=>set(!state)} data-ybc-slot="1"><T.Button variant="soft">{state?"Slot handled click":"Try composed slot"}</T.Button></T.Slot>`,
+  slot:`<T.Slot onClick={()=>set(!state)} data-outcraft-slot="1"><T.Button variant="soft">{state?"Slot handled click":"Try composed slot"}</T.Button></T.Slot>`,
   theme:`<T.Theme appearance={state?"dark":"light"} accentColor="iris" className="tile"><T.Button variant="soft" onClick={()=>set(!state)}>{state?"Switch to light":"Switch to dark"}</T.Button></T.Theme>`,
   "visually-hidden":`<T.IconButton variant="soft" onClick={()=>set(!state)}><span aria-hidden="true">{state?"✓":"↻"}</span><T.VisuallyHidden>{state?"Refreshed":"Refresh preview"}</T.VisuallyHidden></T.IconButton>`,
 };

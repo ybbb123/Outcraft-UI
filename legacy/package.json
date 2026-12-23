@@ -20,8 +20,7 @@
     "zod": "4.4.3"
   },
   "bin": {
-    "outcraft-ui-mcp": "bin/ybc-ui-mcp.mjs",
-    "ybc-ui-mcp": "bin/ybc-ui-mcp.mjs"
+    "outcraft-ui-mcp": "bin/outcraft-ui-mcp.mjs"
   },
   "files": [
     "bin",

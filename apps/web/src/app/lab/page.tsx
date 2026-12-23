@@ -5,7 +5,7 @@ import { OriginalCanvas } from "@outcraft/react";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * /lab?o=<slug>          one Original, full screen
+ * /lab?o=<slug>[&preset=name] one Original, full screen; add &tall to let its own content set the height
  * /lab?harness[&cycles=N] quality harness: fps + mount/update/dispose leak test for every Original.
  * The harness result is exposed as window.__outcraftProfile for automated runs.
  */
@@ -96,14 +96,14 @@ function Harness({ cycles }: { cycles: number }) {
 }
 
 export default function Lab() {
-  const [mode, setMode] = useState<{ slug?: string; harness?: number } | null>(null);
+  const [mode, setMode] = useState<{ slug?: string; preset?: string; harness?: number; tall?: boolean } | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(location.search);
-    setMode(q.has("harness") ? { harness: Math.max(1, Math.min(200, Number(q.get("cycles")) || 20)) } : { slug: q.get("o") ?? "particle-morph" });
+    setMode(q.has("harness") ? { harness: Math.max(1, Math.min(200, Number(q.get("cycles")) || 20)) } : { slug: q.get("o") ?? "particle-morph", preset: q.get("preset") ?? undefined, tall: q.has("tall") });
   }, []);
   if (!mode) return null;
   if (mode.harness) return <Harness cycles={mode.harness} />;
   const original = getOriginal(mode.slug!);
   if (!original) return null;
-  return <OriginalCanvas original={original} style={{ height: "100vh" }} onError={e => console.error(e)} />;
+  return <OriginalCanvas original={original} preset={mode.preset} style={mode.tall ? undefined : { height: "100vh" }} onError={e => console.error(e)} />;
 }

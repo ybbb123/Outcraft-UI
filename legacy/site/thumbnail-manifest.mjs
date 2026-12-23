@@ -51,9 +51,9 @@ export default Object.freeze({
   "nuxt-ui/switch": "nuxt-ui--switch.webp",
   "react-aria/switch": "react-aria--switch.webp",
   "shadcn-svelte/switch": "shadcn-svelte--switch.webp",
-  "ybc-originals/revision-wipe": "ybc-originals--revision-wipe.webp",
-  "ybc-originals/waypoint-story": "ybc-originals--waypoint-story.webp",
-  "ybc-originals/field-lens": "ybc-originals--field-lens.webp",
+  "outcraft-originals/revision-wipe": "outcraft-originals--revision-wipe.webp",
+  "outcraft-originals/waypoint-story": "outcraft-originals--waypoint-story.webp",
+  "outcraft-originals/field-lens": "outcraft-originals--field-lens.webp",
 });
 
 // Exact gallery-canvas captures supersede older atlas cells after the rebrand.

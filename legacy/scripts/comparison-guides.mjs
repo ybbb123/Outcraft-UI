@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
-const home = "https://ybc-ui-components.vercel.app/";
+const home = "https://outcraft-ui.vercel.app/";
 const guides = [
   ["accordion", "Accordion", "Compare disclosure components for FAQs, settings, and other expandable sections. Try keyboard navigation and check which framework and primitive your project already uses.", "shadcn/accordion", "shadcn-base/accordion"],
   ["dialog", "Dialog", "Compare modal dialogs before choosing a library. Open and dismiss each demo, then check keyboard focus, the overlay, and the source requirements.", "shadcn/dialog", "base-ui/dialog"],

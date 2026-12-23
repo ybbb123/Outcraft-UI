@@ -6,6 +6,10 @@ Source of truth: `apps/web/src/app/globals.css`. This file explains the intent; 
 
 The site is a gallery wall for live works. Paper carries the page, and the works carry the colour. Each Original hangs on a dark or light **plate** with a **wall label** beside it: name, medium, what it responds to, GPU load, presets and how to take it home. Chrome stays monochrome and quiet so the GPU work is the loudest thing on screen.
 
+## First impression: the black room
+
+The home page opens full black (`#000`) with nothing but the words, made of particles: "Outcraft", then "Good isn't good enough." No objects, no frame, no badge. The header floats over it in white. One line and two actions sit at the bottom edge. Scrolling lets go of the words and the paper slides up over what is left, with 28px top corners; from there on the exhibition rules below apply. Nothing else on the site is allowed to be this dark or this big.
+
 ## Colour
 
 | Token | Value | Use |
@@ -44,6 +48,12 @@ Geist Sans and Geist Mono. One fluid scale (`--step--1` to `--step-5`). Headings
 - Easing: `--ease-out` for entrances and hovers; `--ease-in-out` for state changes.
 - Scroll reveal applies to labels and text only, never to the live canvases, and is disabled under reduced motion.
 - The Originals carry the motion. UI transitions stay short (≤200ms) and quiet.
+
+- Smooth scrolling is Lenis, site-wide, and off under reduced motion. It moves the real scroll position. Panels, code blocks, dialogs and lists keep native scrolling; add `data-lenis-prevent` to anything else that scrolls on its own.
+
+## Asking for stars
+
+Quiet places only: the header link (the count shows only once it reaches 25), the footer link, a line at the end of the docs and README, and one toast after a visitor's first copy, once ever. Never on load, never a modal, never twice.
 
 ## Accessibility
 

@@ -74,7 +74,7 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
 
   const viewportArea = Math.max(1, window.innerWidth * window.innerHeight);
   const rect0 = element.getBoundingClientRect();
-  const mode = options.context === "shared" || options.context === "dedicated"
+  const mode: "shared" | "dedicated" = options.context === "shared" || options.context === "dedicated"
     ? options.context
     : (rect0.width * rect0.height) / viewportArea >= 0.4 ? "dedicated" : "shared";
 
@@ -93,7 +93,10 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
   let playing = !options.paused;
   let visible = true;
   let needsFrame = true;
-  let cssW = Math.max(1, rect0.width), cssH = Math.max(1, rect0.height);
+  // A page-tall host only ever needs a window-tall canvas.
+  const tall = original.surface === "viewport";
+  const fitH = (h: number) => Math.max(1, tall ? Math.min(h, window.innerHeight || h) : h);
+  let cssW = Math.max(1, rect0.width), cssH = fitH(rect0.height);
   let width = 1, height = 1, dpr = 1;
   let time = options.time ?? 0;
   let index = 0;
@@ -259,12 +262,17 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
     const box = entries[0]?.contentRect;
     if (!box) return;
     cssW = Math.max(1, box.width);
-    cssH = Math.max(1, box.height);
+    cssH = fitH(box.height);
     computeSize();
     runtime.wake();
   });
   resizeObserver.observe(element);
   cleanups.push(() => resizeObserver.disconnect());
+  if (tall) {
+    const onWindow = () => { const h = fitH(element.getBoundingClientRect().height); if (h !== cssH) { cssH = h; computeSize(); runtime.wake(); } };
+    window.addEventListener("resize", onWindow, { passive: true });
+    cleanups.push(() => window.removeEventListener("resize", onWindow));
+  }
 
   const intersection = new IntersectionObserver(entries => {
     visible = entries[entries.length - 1]?.isIntersecting ?? true;
@@ -282,14 +290,19 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
   motionQuery.addEventListener("change", onMotion);
   cleanups.push(() => motionQuery.removeEventListener("change", onMotion));
 
+  // A still Original draws only when asked, so scroll-driven ones need asking.
+  const onStillScroll = () => { if (reducedMotion && original.reducedMotion === "static" && visible) { needsFrame = true; runtime.wake(); } };
+  window.addEventListener("scroll", onStillScroll, { passive: true, capture: true });
+  cleanups.push(() => window.removeEventListener("scroll", onStillScroll, { capture: true }));
+
   const onVisibility = () => { if (!document.hidden) runtime.wake(); };
   document.addEventListener("visibilitychange", onVisibility);
   cleanups.push(() => document.removeEventListener("visibilitychange", onVisibility));
 
   // Context loss: rebuild the instance from scratch on restore.
   if (mode === "dedicated") {
-    const lost = (e: Event) => { e.preventDefault(); instance = null; gl = null; };
-    const restored = () => { teardownGL(); init(); runtime.wake(); };
+    const lost = (e: Event) => { e.preventDefault(); teardownGL(); };
+    const restored = () => { if (!disposed) { init(); runtime.wake(); } };
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     cleanups.push(() => { canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", restored); });
@@ -323,9 +336,11 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
     const onDown = (e: PointerEvent) => { refreshRect(); move(e.clientX, e.clientY); pointer.down = true; pointer.presses++; };
     const onUp = () => { pointer.down = false; };
     const onKey = (e: KeyboardEvent) => {
+      // Keys typed into the author's own fields are not ours.
+      if (e.target !== element && (e.target as Element).closest?.("input,textarea,select,[contenteditable]")) return;
       const step = e.shiftKey ? 0.1 : 0.03;
       const keys: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
-      const d = keys[e.key];
+      const d = tall ? undefined : keys[e.key];
       if (d) {
         e.preventDefault();
         pointer.vx = d[0] * 30;

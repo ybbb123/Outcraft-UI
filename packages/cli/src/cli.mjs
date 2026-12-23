@@ -6,7 +6,7 @@ import { createInterface } from "node:readline/promises";
 import { CONFIG, detect, loadConfig, target, transform } from "./project.mjs";
 import { DEFAULT_REGISTRY, canonical, createRegistry } from "./registry.mjs";
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = code => s => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const c = { dim: paint(2), bold: paint(1), blue: paint(34), green: paint(32), yellow: paint(33), red: paint(31) };
@@ -147,6 +147,7 @@ async function add(ctx, names) {
   if (flags.dryRun) io.log(c.dim("\n  Dry run: nothing was written."));
   const usage = items.filter(i => requested.has(i.name)).map(i => i.meta?.usage ?? i.meta?.example).filter(Boolean).map(u => usageFor(u, config));
   if (usage.length && !flags.dryRun) io.log(`\n  ${c.bold("Use it")}\n${usage.map(u => u.split("\n").map(l => `    ${c.blue(l)}`).join("\n")).join("\n\n")}`);
+  if (written.some(w => w.content.includes("OUTCRAFT_ASSET_BASE"))) io.log(c.dim("\n  The built-in pictures load from the Outcraft site. Pass your own images, or host copies and set globalThis.OUTCRAFT_ASSET_BASE."));
   io.log("");
   return 0;
 }

@@ -29,7 +29,7 @@ An Original must be something a coding agent cannot produce on its own, and it m
 
 - Holds 60 fps at the default tier on a mid-range laptop, with a lower tier for phones.
 - Allocates nothing per frame, and returns the GPU object count to zero after `dispose()` (`/lab?harness` checks this).
-- Stays within 20 KB gzipped, excluding the shared runtime (`npm run registry` prints sizes).
+- Stays within 40 KB gzipped, excluding the shared runtime (`npm run registry` prints sizes).
 - Declares reduced-motion behaviour and a CSS fallback, works with touch and keyboard, and keeps text in the DOM.
 - Ships presets that look finished on their own, and guidance that says when not to use it.
 

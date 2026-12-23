@@ -56,7 +56,7 @@ window.addEventListener("load", async () => {
     if (!loaded) return;
     await node.updateComplete;
   }
-  if (document.body.children.length) parent.postMessage("ybc-preview-ready", "*");
+  if (document.body.children.length) parent.postMessage("outcraft-preview-ready", "*");
 }, {once:true});
 </script>`;
 // The five-item publisher example exceeds a phone-sized iframe. Use daisyUI's
@@ -88,7 +88,7 @@ export function example(row) {
       '<div id="root"></div><script type="module" src="' +
       assets + shadcnVue + '.mjs"></script>';
   }
-  if (row.library === "ybc-originals" && Object.hasOwn(originals,row.name)) {
+  if (row.library === "outcraft-originals" && Object.hasOwn(originals,row.name)) {
     const root = base + "originals/";
     return '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' +
       root + 'effects.css"><div id="root" data-effect="' + row.name +

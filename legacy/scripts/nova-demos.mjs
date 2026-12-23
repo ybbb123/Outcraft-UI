@@ -78,7 +78,7 @@ try {
       const entry = work + "/" + key + ".tsx";
       entries[key] = entry;
       await writeFile(entry,`${setup}import {createRoot} from "react-dom/client";import {useEffect} from "react";
-      let root=document.getElementById("root");function Example(){useEffect(()=>{const ready=()=>{if(root.firstElementChild && document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});},[]);return <Demo/>};createRoot(root).render(<Example/>);`);
+      let root=document.getElementById("root");function Example(){useEffect(()=>{const ready=()=>{if(root.firstElementChild && document.querySelector("link[rel=stylesheet]")?.sheet) parent.postMessage("outcraft-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true});},[]);return <Demo/>};createRoot(root).render(<Example/>);`);
 
     }
   }

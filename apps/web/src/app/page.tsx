@@ -24,7 +24,7 @@ const agentExample = `{
   "arguments": { "brief": "landing page for an AI code-review tool, calm and premium" }
 }
 → nav      menu, command, kbd
-  hero     warped-grid · preset "blueprint"
+  hero     warped-grid
   features agentic-build · your real cards, built live
   proof    paper-fold
   pricing  card, segmented, badge
@@ -35,12 +35,12 @@ const chapters = [
   {
     id: "built-live", title: "The page builds itself.",
     body: "Effects that work on your real markup, not a picture of it. They borrow the elements, perform, and hand them back with text still selectable.",
-    plates: [{ slug: "agentic-build", hint: "Click to rebuild" }, { slug: "page-flythrough", hint: "Arrow keys or the chapter dots" }],
+    plates: [{ slug: "agentic-build", hint: "Click to rebuild" }, { slug: "page-flythrough", preset: "show reel", hint: "Press it, then scroll" }],
   },
   {
     id: "reveal", title: "Something underneath.",
     body: "A second image, a product, a hidden layer. The visitor finds it with the cursor, or watches it resolve.",
-    plates: [{ slug: "liquid-cursor-reveal", hint: "Paint across the face" }, { slug: "dot-matrix-reveal", light: true, hint: "Move to sharpen" }],
+    plates: [{ slug: "liquid-cursor-reveal", light: true, hint: "Move to paint it on" }, { slug: "dot-matrix-reveal", hint: "Move to sharpen" }],
   },
   {
     id: "space", title: "Depth you can steer.",
@@ -49,8 +49,8 @@ const chapters = [
   },
   {
     id: "matter", title: "Materials that answer back.",
-    body: "Cloth, glass, liquid metal and fluid, simulated every frame and tuned to hold 60 fps on a laptop.",
-    plates: [{ slug: "ferrofluid", hint: "Move the magnet · press to surge" }, { slug: "cloth-banner", hint: "Push the cloth" }, { slug: "shatter", hint: "Click to break it" }, { slug: "fluid-canvas", hint: "Drag to paint · click to burst" }],
+    body: "Cloth, glass, magnetic liquid and ink, simulated every frame and tuned to hold 60 fps on a laptop.",
+    plates: [{ slug: "ferrofluid", hint: "Move the magnet · press to surge" }, { slug: "cloth-banner", light: true, hint: "Push the cloth" }, { slug: "shatter", hint: "Tap the glass" }, { slug: "fluid-canvas", hint: "Drag to paint · click to burst" }],
   },
 ] as const;
 
@@ -58,11 +58,12 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <div className="home-paper">
 
       <section className="statement wrap" aria-label="What Outcraft is">
         <div className="statement__row">
           <p className="reveal">
-            {originals.length} works, each a real program: <span>a fluid solver, a cloth simulation, a raymarcher, a swarm of agents building your page.</span> Each ships as a component you can read, tune and own.
+            {originals.length} works, each a real program: <span>a fluid solver, a cloth simulation, glass that really breaks, a swarm of agents building your page.</span> Each ships as a component you can read, tune and own.
           </p>
           <div className="statement__aside reveal">
             <p>Play with each piece below. Then open it in the Studio, adjust it, and take home the code, a preset or an install command.</p>
@@ -134,6 +135,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
     </>
   );
 }

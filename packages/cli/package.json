@@ -1,13 +1,13 @@
 {
   "name": "outcraft",
-  "version": "0.1.1",
-  "description": "Add Outcraft Originals (GPU effects) and Kit components (accessible React UI) to your project as source you own.",
+  "version": "0.1.2",
+  "description": "Interfaces worth stopping for. Add interactive effects and accessible React components to your project as source you own.",
   "type": "module",
   "license": "MIT",
   "bin": { "outcraft": "bin/outcraft.mjs" },
   "files": ["bin", "src"],
   "engines": { "node": ">=18.17" },
   "keywords": ["outcraft", "ui", "components", "webgl", "react", "cli", "design system"],
-  "homepage": "https://ybc-ui-components.vercel.app",
+  "homepage": "https://outcraft-ui.vercel.app",
   "repository": { "type": "git", "url": "git+https://github.com/ybbb123/Outcraft-UI.git", "directory": "packages/cli" }
 }

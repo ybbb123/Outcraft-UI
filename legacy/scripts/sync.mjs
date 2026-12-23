@@ -21,7 +21,6 @@ if (args.previous) {
   try {
     const controller = new URL(args.previous);
     const sources = [
-      "https://raw.githubusercontent.com/ybbb123/ybc-ui-components/catalogue-data/sync-state.json.gz",
       "https://ybbb123.github.io/Outcraft-UI/data/sync-state.json",
       "https://raw.githubusercontent.com/ybbb123/Outcraft-UI/catalogue-data/sync-state.json.gz",
     ];

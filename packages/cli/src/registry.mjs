@@ -17,7 +17,7 @@ export const SYNONYMS = {
 };
 export const canonical = name => SYNONYMS[String(name).toLowerCase()] ?? name;
 
-export const DEFAULT_REGISTRY = "https://ybc-ui-components.vercel.app/r";
+export const DEFAULT_REGISTRY = "https://outcraft-ui.vercel.app/r";
 
 export function createRegistry(base = DEFAULT_REGISTRY, cwd = process.cwd()) {
   const remote = /^https?:\/\//.test(base);

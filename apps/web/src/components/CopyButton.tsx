@@ -2,9 +2,13 @@
 import { useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
+/** Fires after anything is copied: the one moment the site may ask for a star. */
+export const COPIED_EVENT = "outcraft:copied";
+
 export async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
+    window.dispatchEvent(new Event(COPIED_EVENT));
     return true;
   } catch {
     const area = document.createElement("textarea");
@@ -15,6 +19,7 @@ export async function copyText(text: string) {
     area.select();
     const ok = document.execCommand("copy");
     area.remove();
+    if (ok) window.dispatchEvent(new Event(COPIED_EVENT));
     return ok;
   }
 }

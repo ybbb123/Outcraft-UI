@@ -35,7 +35,7 @@ await build({
        import {MotionConfig} from "motion/react";
        import Demo from "./demos/${id}";
        function Frame(){
-        useEffect(()=>{const f=requestAnimationFrame(()=>parent.postMessage("ybc-preview-ready","*"));return()=>cancelAnimationFrame(f)},[]);
+        useEffect(()=>{const f=requestAnimationFrame(()=>parent.postMessage("outcraft-preview-ready","*"));return()=>cancelAnimationFrame(f)},[]);
         return <MotionConfig reducedMotion="user"><main className="frame-motion-primitives" data-id=${JSON.stringify(id)}><Demo/></main></MotionConfig>;
        }
        createRoot(document.getElementById("root")).render(<Frame/>);

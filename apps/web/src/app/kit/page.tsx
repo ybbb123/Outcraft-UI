@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyChip } from "@/components/CopyButton";
 import { Icon } from "@/components/Icon";
-import { KitDemo } from "@/components/kit/KitDemo";
+import { KitBrowser } from "@/components/kit/KitBrowser";
 import { formatKB, kitCategories, kitEntries } from "@/lib/kit";
 
 export const metadata: Metadata = {
@@ -43,32 +43,15 @@ export default function KitIndex() {
         <div><strong>Springs</strong><span>that keep their velocity when you change your mind</span></div>
       </div>
 
-      {order.map(cat => {
-        const label = kitCategories.find(([c]) => c === cat)?.[1] ?? cat;
-        const items = entries.filter(e => e.category === cat);
-        return (
-          <section key={cat} className="kit-section wrap" aria-labelledby={`kit-${cat}`}>
-            <div className="kit-section__head">
-              <h2 id={`kit-${cat}`}>{label}</h2>
-              <p>{intros[cat]}</p>
-            </div>
-            <div className="kit-grid">
-              {items.map(e => (
-                <article key={e.slug} className="kit-card" data-wide={e.slug === "prompt-input" || e.slug === "command" || undefined}>
-                  <div className="kit-card__stage" data-slug={e.slug}><KitDemo slug={e.slug} /></div>
-                  <div className="kit-card__meta">
-                    <div>
-                      <h3><Link href={`/kit/${e.slug}`}>{e.slug === "prompt-input" ? "Prompt input, in a working agent chat" : e.name}</Link></h3>
-                      <p>{e.summary}</p>
-                    </div>
-                    {e.size && <span className="kit-card__size tabular">{formatKB(e.size.total)}</span>}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      <KitBrowser groups={order.map(id => ({
+        id,
+        label: kitCategories.find(([c]) => c === id)?.[1] ?? id,
+        intro: intros[id]!,
+        items: entries.filter(e => e.category === id).map(e => ({
+          slug: e.slug, name: e.name, summary: e.summary, size: e.size ? formatKB(e.size.total) : null,
+          words: JSON.stringify([e.slug, e.name, e.summary, e.keywords]).toLowerCase(),
+        })),
+      }))} />
     </>
   );
 }

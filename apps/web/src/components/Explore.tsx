@@ -7,7 +7,7 @@ import { OriginalCanvas } from "@outcraft/react";
 import { COST_LABEL, studioHref } from "@/lib/site";
 import { Icon } from "./Icon";
 
-const LIGHT = new Set(["optical-glass", "elastic-type"]);
+const LIGHT = new Set(["optical-glass", "elastic-type", "liquid-cursor-reveal", "warped-grid", "ink-bleed-type", "cloth-banner", "paper-fold", "ferrofluid"]);
 // Only moods shared by two or more works make useful filters; the rest stay searchable.
 const moodCounts = originals.flatMap(o => o.tags.mood).reduce<Record<string, number>>((m, k) => ((m[k] = (m[k] ?? 0) + 1), m), {});
 const moods = Object.keys(moodCounts).filter(k => moodCounts[k]! > 1).sort();
@@ -49,7 +49,7 @@ export function Explore() {
         <div className="gallery">
           {shown.map(o => {
             const first = Object.keys(o.presets)[0];
-            const params = { ...defaults(o.schema as Schema), ...(first ? o.presets[first] : {}) };
+            const params = { ...defaults(o.schema as Schema), ...(first ? o.presets[first] : {}), ...o.presets["show reel"] };
             return (
               <Link key={o.slug} href={studioHref(o.slug)} className="card">
                 <div className="card__work" style={LIGHT.has(o.slug) ? { background: "var(--mist)" } : undefined}>

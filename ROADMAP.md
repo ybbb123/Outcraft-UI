@@ -12,7 +12,7 @@ These need more than the 4 KB budget allows and get their own design pass:
 
 ## Later
 
-- More DOM-driven Originals built on the `core` DOM bridge (the four shipped so far: Agentic Build, Page Fly-through, Paper Fold, Field Lines).
+- More DOM-driven Originals built on the `core` DOM bridge (the three shipped so far: Agentic Build, Page Fly-through, Paper Fold).
 
 - A Figma library generated from the same tokens.
 - Vue and Svelte adapters for the Originals (they already run without React through `mount()`).

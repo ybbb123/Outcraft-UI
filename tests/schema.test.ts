@@ -42,11 +42,11 @@ describe("schema", () => {
 });
 
 describe("originals", () => {
-  it("are the 21 Originals, with unique slugs and component names", () => {
+  it("are the 18 Originals, with unique slugs and component names", () => {
     expect(originals.map(o => o.slug).sort()).toEqual([
-      "agentic-build", "cloth-banner", "dot-matrix-reveal", "elastic-type", "ferrofluid", "field-lines", "fluid-canvas",
+      "agentic-build", "cloth-banner", "dot-matrix-reveal", "elastic-type", "ferrofluid", "fluid-canvas",
       "ink-bleed-type", "liquid-cursor-reveal", "liquid-distortion", "optical-glass", "page-flythrough", "paper-fold",
-      "particle-morph", "pixel-sort-transition", "portal-transition", "shatter", "slit-scan-scroll", "spiral-gallery",
+      "particle-morph", "portal-transition", "shatter", "spiral-gallery",
       "thermal-lens", "warped-grid",
     ]);
     const names = originals.map(o => o.name.replace(/[^A-Za-z0-9]+/g, ""));

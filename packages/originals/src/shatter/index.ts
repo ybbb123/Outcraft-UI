@@ -1,77 +1,115 @@
 import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
-import { HEADER, type Geometry } from "@outcraft/gl";
-import { poster } from "../_shared/posters";
-import { FIT, subject } from "../_shared/subject";
+import { FULLSCREEN_VERTEX, HASH, HEADER, type Geometry, type Texture } from "@outcraft/gl";
+import { imageList } from "../_shared/series";
+import { softShadow } from "../_shared/soft-shadow";
+import { FIT } from "../_shared/subject";
 
 const schema = {
-  subject: p.select("type", ["type", "product", "art", "landscape", "portrait"] as const, { label: "Built-in subject", group: "Subject" }),
-  text: p.text("BREAK\\nTHROUGH", { label: "Text", group: "Subject", maxLength: 40 }),
-  image: p.image("", { label: "Image", group: "Subject" }),
-  shards: p.number(90, { min: 20, max: 200, step: 1, label: "Shards", group: "Break" }),
+  images: p.text("", { label: "Images", group: "Pictures", maxLength: 4000, description: "Comma-separated image URLs, up to 8. Empty uses the built-in series." }),
+  after: p.select("next", ["next", "mend"] as const, { label: "Then", group: "Pictures", description: "next: the glass falls away and the next picture is behind it. mend: the pieces fly back together." }),
+  shards: p.number(130, { min: 20, max: 240, step: 1, label: "Shards", group: "Break" }),
   force: p.number(1, { min: 0.2, max: 3, step: 0.01, label: "Force", group: "Break" }),
   spin: p.number(1, { min: 0, max: 3, step: 0.01, label: "Spin", group: "Break" }),
-  hang: p.number(1.6, { min: 0, max: 8, step: 0.1, label: "Hang time", group: "Timing", description: "Seconds the pieces float before they reassemble." }),
-  mode: p.select("loop", ["loop", "click"] as const, { label: "Trigger", group: "Timing", description: "loop: breaks on its own every few seconds (and on click). click: only when pressed." }),
-  edge: p.color("#d6e4ff", { label: "Edge light", group: "Look" }),
-  back: p.color("#15161c", { label: "Back face", group: "Look" }),
-  background: p.color("#0a0a0d", { label: "Background", group: "Look" }),
+  thickness: p.number(1, { min: 0.2, max: 4, step: 0.05, label: "Glass thickness", group: "Break" }),
+  gravity: p.number(1, { min: 0, max: 2.5, step: 0.01, label: "Gravity", group: "Break" }),
+  hang: p.number(0.9, { min: 0, max: 6, step: 0.1, unit: "s", label: "Hang time", group: "Timing", description: "How long the pieces float in slow motion before they fall or fly back." }),
+  mode: p.select("loop", ["loop", "click"] as const, { label: "Trigger", group: "Timing", description: "loop: breaks on its own every few seconds, and on click. click: only when pressed." }),
+  rest: p.number(2.2, { min: 0.5, max: 12, step: 0.1, unit: "s", label: "Rest", group: "Timing", description: "Time on each picture before the loop breaks it." }),
+  edge: p.color("#8fe0cf", { label: "Glass edge", group: "Look", description: "Colour of the cut edges, where glass shows its own tint." }),
+  gloss: p.number(0.8, { min: 0, max: 2, step: 0.01, label: "Reflections", group: "Look" }),
+  shadow: p.number(0.7, { min: 0, max: 1, step: 0.01, label: "Shadow", group: "Look" }),
 };
 type Params = ParamsOf<typeof schema>;
 
 const VERTEX = /* glsl */ `#version 300 es
 precision highp float;
-layout(location = 0) in vec2 aPos;
-layout(location = 1) in vec2 aUv;
-layout(location = 2) in vec3 aBary;
-layout(location = 3) in vec2 aShade; // light, crack glow
-out vec2 vUv; out vec3 vBary; out vec2 vShade;
-void main() { vUv = aUv; vBary = aBary; vShade = aShade; gl_Position = vec4(aPos, 0.0, 1.0); }`;
-
-const FRAGMENT = `${HEADER}${FIT}
-in vec2 vUv; in vec3 vBary; in vec2 vShade; out vec4 o;
-uniform sampler2D uTex; uniform float uTexAspect, uAspect; uniform vec3 uEdge, uBack, uBg;
+layout(location = 0) in vec3 aPos;    // stage position, stage heights
+layout(location = 1) in vec4 aUv;     // picture uv, distance to the cut, face kind (0 front, 1 back, 2 edge)
+layout(location = 2) in vec4 aNormal; // world normal, bevel tilt
+uniform float uAspect, uCam; uniform vec2 uDrop;
+out vec4 vUv; out vec4 vN; out vec3 vP;
 void main() {
-  vec2 t = fitUv(vUv, uAspect, uTexAspect, 0.0);
-  vec3 col = mix(uBg, texture(uTex, t).rgb, inside01(t));
-  float light = vShade.x;
-  if (light < 0.0) col = uBack * (0.6 - light * 0.6); // seeing the back of the shard
-  else col *= 0.55 + 0.6 * light;
-  // The cell border is the fan edge opposite the centre vertex.
-  float rim = 1.0 - smoothstep(0.0, fwidth(vBary.x) * 1.6, vBary.x);
-  col += uEdge * rim * vShade.y * 1.2;
-  col += uEdge * pow(max(light, 0.0), 24.0) * 0.6;
+  float s = uCam / max(uCam - aPos.z, 0.25);
+  vec2 q = aPos.xy * s;
+  // As a shadow it slides away from the lamp the further the piece has come forward.
+  if (uDrop.x != 0.0) q = aPos.xy + uDrop * (0.012 + max(aPos.z, 0.0) * 0.5);
+  vUv = aUv; vN = aNormal; vP = aPos;
+  gl_Position = vec4(q.x / (uAspect * 0.5), q.y / 0.5, 0.0, 1.0);
+}`;
+
+const GLASS = `${HEADER}${FIT}
+in vec4 vUv; in vec4 vN; in vec3 vP; out vec4 o;
+uniform sampler2D uTex; uniform float uTexAspect, uAspect, uGloss, uFlat; uniform vec3 uEdge;
+// A dark studio with two long softboxes and a window: what the pieces catch as they turn.
+float studio(vec3 r) {
+  float a = smoothstep(0.22, 0.05, abs(r.x * 0.8 + r.y * 0.6 - 0.62)) * smoothstep(-0.1, 0.4, r.z);
+  float b = smoothstep(0.10, 0.02, abs(r.x + 0.55)) * smoothstep(0.7, 0.2, abs(r.y));
+  vec2 w = abs(vec2(r.x - 0.1, r.y - 0.75)); float c = smoothstep(0.26, 0.2, w.x) * smoothstep(0.16, 0.1, w.y) * step(0.0, r.z);
+  return a * 0.8 + b * 0.7 + c;
+}
+void main() {
+  if (uFlat > 0.5) { o = vec4(1.0); return; }
+  vec3 n = normalize(vN.xyz), v = normalize(vec3(-vP.xy, 2.4 - vP.z));
+  vec2 t = fitUv(vUv.xy, uAspect, uTexAspect, 0.0);
+  float kind = vUv.w;
+  if (kind > 1.5) {
+    // The cut edge: bright, tinted, with the picture's colour carried through it.
+    vec3 c = textureLod(uTex, t, 5.0).rgb;
+    float l = 0.5 + 0.6 * abs(dot(n, normalize(vec3(-0.4, 0.7, 0.6))));
+    o = vec4(mix(uEdge, c, 0.35) * l + studio(reflect(-v, n)) * 0.5 * uGloss, 1.0); return;
+  }
+  if (kind > 0.5) n = -n;
+  float cut = vUv.z, px = fwidth(cut) + 1e-5;
+  // Glass bends the print as it tilts; the three colours part company a little.
+  vec2 bend = n.xy * 0.02;
+  vec3 col = vec3(texture(uTex, t + bend).r, texture(uTex, t + bend * 1.35).g, texture(uTex, t + bend * 1.7).b);
+  if (kind > 0.5) col = col * 0.8 + uEdge * 0.07;
+  float lit = dot(n, normalize(vec3(-0.35, 0.55, 0.9))) / normalize(vec3(-0.35, 0.55, 0.9)).z;
+  col *= clamp(0.62 + 0.38 * lit, 0.5, 1.25);
+  float fres = 0.06 + 0.94 * pow(1.0 - max(dot(n, v), 0.0), 5.0), tilt = smoothstep(0.0, 0.12, 1.0 - n.z);
+  col += studio(reflect(-v, n)) * uGloss * (0.14 + fres) * tilt;
+  // A ground bevel along every cut: one side catches the lamp, the other loses it.
+  float bevel = 1.0 - smoothstep(0.0, max(0.0042, px * 1.4), cut), line = 1.0 - smoothstep(0.0, px * 1.3, cut);
+  col = mix(col, col * (1.0 + vN.w * 0.75) + uEdge * max(vN.w, 0.0) * 0.32, bevel);
+  col += uEdge * line * (0.16 + 0.35 * max(vN.w, 0.0));
   o = vec4(col, 1.0);
 }`;
 
-interface Shard { cx: number; cy: number; poly: [number, number][]; dx: number; dy: number; dz: number; ax: number; ay: number; az: number; spin: number; delay: number; tri: number; z: number; }
+const PICTURE = `${HEADER}${HASH}${FIT}
+in vec2 vUv; out vec4 o; uniform sampler2D uTex, uSoft; uniform float uTexAspect, uAspect, uShadow, uZoom;
+void main() {
+  vec3 c = texture(uTex, fitUv((vUv - 0.5) / uZoom + 0.5, uAspect, uTexAspect, 0.0)).rgb;
+  float s = texture(uSoft, vUv).r * uShadow;
+  o = vec4(c * mix(vec3(1.0), vec3(0.20, 0.18, 0.24), s) + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
+}`;
 
-// Clip a convex polygon to the half-plane closer to `a` than to `b`.
-function clip(poly: [number, number][], ax: number, ay: number, bx: number, by: number) {
-  const nx = bx - ax, ny = by - ay, c = (bx * bx + by * by - ax * ax - ay * ay) / 2;
-  const out: [number, number][] = [];
+type Point = [number, number];
+interface Shard { poly: Point[]; cx: number; cy: number; vx: number; vy: number; vz: number; ax: number; ay: number; az: number; spin: number; delay: number; z: number; alt: number[] }
+
+/** Clip a convex polygon to the half-plane closer to `a` than to `b`. */
+function clip(poly: Point[], ax: number, ay: number, bx: number, by: number) {
+  const nx = bx - ax, ny = by - ay, c = (bx * bx + by * by - ax * ax - ay * ay) / 2, out: Point[] = [];
   for (let i = 0; i < poly.length; i++) {
-    const p0 = poly[i]!, p1 = poly[(i + 1) % poly.length]!;
-    const d0 = p0[0] * nx + p0[1] * ny - c, d1 = p1[0] * nx + p1[1] * ny - c;
+    const p0 = poly[i]!, p1 = poly[(i + 1) % poly.length]!, d0 = p0[0] * nx + p0[1] * ny - c, d1 = p1[0] * nx + p1[1] * ny - c;
     if (d0 <= 0) out.push(p0);
     if ((d0 <= 0) !== (d1 <= 0)) { const t = d0 / (d0 - d1); out.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]); }
   }
   return out;
 }
-
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const smooth = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * x * (x * (x * 6 - 15) + 10); };
+const CAM = 2.4, MAX_VERTS = 240 * 14 * 9;
 
 export const shatter = defineOriginal({
   slug: "shatter",
   name: "Shatter",
-  tagline: "Click and the picture cracks into glass, hangs in the air, and mends.",
+  tagline: "Tap the glass. The picture breaks, hangs in the air, and falls away to the next.",
   description:
-    "The subject is cut into Voronoi shards. A click (or the loop) sends a crack out from that point: the pieces nearest it break first and fly outward, tumbling in 3D with lit faces, glowing edges and dark backs, hang weightless for a moment, then fall back into place perfectly. Pieces are depth-sorted every frame, so it stays correct from any angle.",
-  medium: "WebGL2 · Voronoi fracture · CPU rigid-body choreography · depth-sorted shards",
-  version: "1.0.0",
+    "The picture is printed on a sheet of real glass. Tap it and cracks run out from your finger in rings and rays, the way glass actually fails; the pieces lift toward you in slow motion, turning in the studio lights with thick green edges, then drop out of frame and leave the next picture behind them, or fly back and mend without a seam.",
+  medium: "WebGL2 · radial fracture · extruded glass shards · studio reflections · soft shadows",
+  version: "2.0.0",
   tags: {
     mood: ["dramatic", "bold", "cinematic", "playful"],
-    capability: ["image", "typography", "3d", "transition"],
+    capability: ["image", "3d", "transition", "gallery"],
     interaction: ["click", "touch", "ambient"],
     use: ["launch hero", "campaign", "error or 404 page", "reveal moment", "game and music"],
   },
@@ -79,158 +117,151 @@ export const shatter = defineOriginal({
   schema,
   presets: {
     glass: {},
-    fine: { shards: 180, force: 0.7, spin: 0.6 },
-    chunks: { shards: 28, force: 1.4, spin: 1.6 },
-    "slow motion": { force: 0.5, spin: 0.4, hang: 4 },
-    "on click": { mode: "click", subject: "product" },
+    mend: { after: "mend", hang: 1.6 },
+    "bullet time": { hang: 3.5, force: 0.8, spin: 0.5, shards: 200 },
+    "plate glass": { shards: 44, thickness: 3.2, spin: 0.7, force: 0.8 },
+    "zero gravity": { gravity: 0, hang: 2.4, after: "mend", spin: 1.4 },
+    "on click": { mode: "click" },
   },
   reducedMotion: "static",
-  fallback: "linear-gradient(135deg, #1a1c26, #0a0a0d)",
+  fallback: "linear-gradient(135deg, #ff8fb0, #c2314f 55%, #0f3d2e)",
   guidance: {
-    summary: "Breaks an image or headline into 3D glass shards from the click point, then reassembles it.",
-    use: ["Launch and campaign heroes", "Playful 404 pages", "A dramatic reveal between states"],
+    summary: "A picture on glass that shatters from the point you tap and falls away to the next picture, or mends.",
+    use: ["Launch and campaign heroes", "Playful 404 pages", "A dramatic step between two states or pictures"],
     avoid: ["Content that must stay readable at all times", "Frequent automatic breaks on calm pages (use mode: click)"],
-    notes: ["Click anywhere to break it from that point.", "Up to about 200 shards stays cheap: geometry is tiny and sorted on the CPU.", "Reduced motion: the intact picture."],
+    notes: ["Tap anywhere: the cracks start there.", "outcraft:change fires on the host with { index } when a new picture is revealed.", "Images must be CORS-enabled when hosted elsewhere.", "Reduced motion: a tap simply shows the next picture."],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
-    const raw = gl.gl;
+    const raw = gl.gl, host = ctx.element;
     let params: Params = initial;
-    const program = gl.program(VERTEX, FRAGMENT);
-    const subj = subject(ctx);
-    let shards: Shard[] = [];
-    let geometry: Geometry | null = null;
-    let pos = new Float32Array(0), uv = new Float32Array(0), bary = new Float32Array(0), shade = new Float32Array(0);
-    let width = 1, height = 1, aspect = 1, built = "", phase: "rest" | "break" = "rest", t = 0, idle = 0, lastPresses = 0;
-    let impactX = 0, impactY = 0;
-    const sync = () => subj.sync(params.image, `${params.subject}|${params.text}`, () => poster(params.subject, 1400, 1000, { text: params.text, seed: 6 }));
-    sync();
+    const glass = gl.program(VERTEX, GLASS), picture = gl.program(FULLSCREEN_VERTEX, PICTURE), soft = softShadow(ctx, 260);
+    const pos = new Float32Array(MAX_VERTS * 3), uv = new Float32Array(MAX_VERTS * 4), nor = new Float32Array(MAX_VERTS * 4);
+    const geometry: Geometry = gl.geometry([{ location: 0, data: pos, size: 3, dynamic: true }, { location: 1, data: uv, size: 4, dynamic: true }, { location: 2, data: nor, size: 4, dynamic: true }], 0, raw.TRIANGLES);
+    interface Pic { tex: Texture; aspect: number }
+    let pics: Pic[] = [], key: string | null = null, disposed = false, shards: Shard[] = [], aspect = 1.6, current = 0, breaking = false, t = 0, idle = 0, presses = -1, last = 0;
+    const drop = new Float32Array(2);
 
-    function build() {
-      const key = `${params.shards}|${aspect.toFixed(3)}`;
-      if (key === built) return;
-      built = key;
-      const n = params.shards, hw = aspect / 2;
-      const seeds: [number, number][] = [];
-      // Jittered grid plus a denser cluster near the centre, like real glass.
-      for (let i = 0; i < n; i++) {
-        const r = Math.pow(ctx.random(), i < n * 0.35 ? 1.6 : 0.8) * 0.75, a = ctx.random() * Math.PI * 2;
-        seeds.push([Math.max(-hw, Math.min(hw, Math.cos(a) * r * aspect * 0.75)), Math.max(-0.5, Math.min(0.5, Math.sin(a) * r * 0.75))]);
+    function load() {
+      if (params.images === key) return;
+      key = params.images; current = 0; breaking = false;
+      for (const q of pics) q.tex.dispose();
+      pics = imageList(params.images).map(src => {
+        const pic: Pic = { tex: gl.texture({ flipY: true, mipmaps: true }), aspect: 1.6 };
+        pic.tex.upload(new Uint8Array([24, 24, 28, 255]), 1, 1);
+        ctx.loadImage(src).then(img => { if (disposed || !pics.includes(pic)) return; pic.tex.upload(img); pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); ctx.invalidate(); }).catch(() => {});
+        return pic;
+      });
+    }
+    load();
+
+    /** Glass fails in rays from the blow, joined by rings: small splinters at the centre, long blades further out. */
+    function fracture(x: number, y: number) {
+      const hw = aspect / 2 + 0.002, hh = 0.502, seeds: Point[] = [], rnd = ctx.random, far = Math.hypot(Math.abs(x) + hw, Math.abs(y) + hh);
+      const rays = Math.max(7, Math.round(Math.sqrt(params.shards) * 1.25)), rings = Math.max(3, Math.ceil(params.shards / rays * 1.5)), twist = rnd() * 6.28;
+      for (let k = 0; k < rings; k++) {
+        const r = 0.02 + far * Math.pow((k + 0.5) / rings, 1.75);
+        for (let j = 0; j < rays; j++) {
+          const a = twist + ((j + (k % 2) * 0.32 + (rnd() - 0.5) * 0.62) / rays) * Math.PI * 2, q = r * (0.82 + rnd() * 0.36), sx = x + Math.cos(a) * q, sy = y + Math.sin(a) * q;
+          if (Math.abs(sx) < hw && Math.abs(sy) < hh && seeds.length < 240) seeds.push([sx, sy]);
+        }
       }
       shards = [];
-      let tris = 0;
-      for (let i = 0; i < n; i++) {
-        let poly: [number, number][] = [[-hw, -0.5], [hw, -0.5], [hw, 0.5], [-hw, 0.5]];
-        const [ax, ay] = seeds[i]!;
-        for (let j = 0; j < n && poly.length; j++) if (j !== i) poly = clip(poly, ax, ay, seeds[j]![0], seeds[j]![1]);
-        if (poly.length < 3) continue;
+      last = 0;
+      seeds.forEach(([ax, ay], i) => {
+        let poly: Point[] = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+        for (let j = 0; j < seeds.length && poly.length; j++) if (j !== i) poly = clip(poly, ax, ay, seeds[j]![0], seeds[j]![1]);
+        if (poly.length < 3 || poly.length > 13) poly = poly.slice(0, 13);
+        if (poly.length < 3) return;
         let cx = 0, cy = 0;
         for (const q of poly) { cx += q[0]; cy += q[1]; }
         cx /= poly.length; cy /= poly.length;
-        const axis = [ctx.random() - 0.5, ctx.random() - 0.5, ctx.random() - 0.5];
-        const al = Math.hypot(axis[0]!, axis[1]!, axis[2]!) || 1;
-        shards.push({ cx, cy, poly, dx: 0, dy: 0, dz: 0, ax: axis[0]! / al, ay: axis[1]! / al, az: axis[2]! / al, spin: (ctx.random() * 2 - 1), delay: 0, tri: tris, z: 0 });
-        tris += poly.length;
-      }
-      const verts = tris * 3;
-      pos = new Float32Array(verts * 2); uv = new Float32Array(verts * 2); bary = new Float32Array(verts * 3); shade = new Float32Array(verts * 2);
-      geometry?.dispose();
-      geometry = gl.geometry([
-        { location: 0, data: pos, size: 2, dynamic: true },
-        { location: 1, data: uv, size: 2, dynamic: true },
-        { location: 2, data: bary, size: 3, dynamic: true },
-        { location: 3, data: shade, size: 2, dynamic: true },
-      ], verts, raw.TRIANGLES);
+        const alt = poly.map((a, m) => { const b = poly[(m + 1) % poly.length]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs((b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0])) / l; });
+        const dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy) + 0.03, near = Math.exp(-d * 2.2), f = params.force, size = Math.sqrt(alt.reduce((a, b) => a + b, 0) / alt.length);
+        // It tumbles about an axis across its path; big pieces turn slowly, splinters whirl.
+        const axis: [number, number, number] = [-dy / d + (rnd() - 0.5) * 0.9, dx / d + (rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.7], al = Math.hypot(...axis) || 1;
+        const delay = d * 0.16 + rnd() * 0.03;
+        last = Math.max(last, delay);
+        shards.push({ poly, cx, cy, alt, vx: (dx / d) * f * (0.25 + 0.75 * near) * (0.6 + rnd() * 0.8), vy: (dy / d) * f * (0.25 + 0.75 * near) * (0.6 + rnd() * 0.8) + 0.12 * f, vz: f * (0.35 + 1.5 * near) * (0.5 + rnd()), ax: axis[0] / al, ay: axis[1] / al, az: axis[2] / al, spin: ((0.9 + rnd() * 2.2) * 0.32) / Math.max(size, 0.1), delay, z: 0 });
+      });
     }
+    function hit(x: number, y: number) { fracture(x, y); breaking = true; t = 0; }
 
-    function breakAt(x: number, y: number) {
-      impactX = x; impactY = y; phase = "break"; t = 0;
-      for (const s of shards) {
-        const dx = s.cx - x, dy = s.cy - y, d = Math.hypot(dx, dy) + 0.05;
-        s.delay = d * 0.22;
-        // Outward, strongest near the impact, but the pieces stay in frame to hang there.
-        const f = Math.min(0.55, 0.1 + 0.05 / d) * params.force;
-        s.dx = (dx / d) * f * (0.6 + ctx.random() * 0.6);
-        s.dy = (dy / d) * f * (0.6 + ctx.random() * 0.6);
-        // Toward the camera, but never through it.
-        s.dz = Math.min(1.1, (0.25 + ctx.random() * 0.55) * params.force * (0.5 + 0.5 * Math.min(1, 0.3 / d)));
-      }
+    /** Each piece's own clock: a sharp crack, slow motion while it hangs, then real time again. */
+    function flight(local: number) {
+      if (local <= 0) return 0;
+      const open = 0.2 * (1 - Math.exp(-local * 11)) + 0.075 * Math.min(local, params.hang), after = local - params.hang;
+      if (after <= 0) return open;
+      return params.after === "mend" ? open * (1 - smooth(after / 1.15)) : open + after * after * 1.15 + after * 0.075;
     }
-
-    const cam = 3;
-    function emit() {
-      const breakDur = 0.9, hang = params.hang, back = 1.2;
-      const total = breakDur + hang + back;
-      // Back to front by depth: painter's order without a depth buffer.
-      const order = shards.map(s => {
-        const lt = phase === "rest" ? 0 : Math.max(0, t - s.delay);
-        let e = 0;
-        if (phase === "break") {
-          if (lt < breakDur + hang) e = easeOut(Math.min(1, lt / breakDur)) + Math.min(lt, breakDur + hang) * 0.04;
-          else e = (1 + (breakDur + hang) * 0.04) * (1 - easeInOut(Math.min(1, (lt - breakDur - hang) / back)));
-        }
-        s.z = s.dz * e;
-        return { s, e };
-      }).sort((a, b) => a.s.z - b.s.z);
+    function build(): number {
+      const H = 0.0085 * params.thickness;
       let v = 0;
-      const crack = phase === "break" ? Math.max(0, 1 - Math.abs(t - 0.15) / 0.35) : 0;
-      for (const { s, e } of order) {
-        const ang = s.spin * params.spin * e * 2.4;
-        const c = Math.cos(ang), sn = Math.sin(ang), k = 1 - c;
-        const { ax, ay, az } = s;
-        // Rodrigues rotation matrix.
-        const m = [c + ax * ax * k, ax * ay * k - az * sn, ax * az * k + ay * sn, ay * ax * k + az * sn, c + ay * ay * k, ay * az * k - ax * sn, az * ax * k - ay * sn, az * ay * k + ax * sn, c + az * az * k];
-        const nz = m[8]!, nx = m[2]!, ny = m[5]!;
-        const light = nz < 0 ? nz : Math.max(0, nx * -0.35 + ny * 0.45 + nz * 0.82);
-        const glow = crack * Math.max(0, 1 - Math.hypot(s.cx - impactX, s.cy - impactY) * 1.4) + (e > 0.02 ? 0.5 : 0);
-        const tx = s.cx + s.dx * e, ty = s.cy + s.dy * e - e * e * 0.05, tz = s.z;
-        const put = (px: number, py: number, b0: number, b1: number, b2: number) => {
-          const lx = px - s.cx, ly = py - s.cy;
-          const wx = m[0]! * lx + m[1]! * ly + tx, wy = m[3]! * lx + m[4]! * ly + ty, wz = m[6]! * lx + m[7]! * ly + tz;
-          const sc = cam / Math.max(0.8, cam - wz);
-          pos[v * 2] = (wx * sc) / (aspect / 2); pos[v * 2 + 1] = (wy * sc) / 0.5;
-          uv[v * 2] = px / aspect + 0.5; uv[v * 2 + 1] = py + 0.5;
-          bary[v * 3] = b0; bary[v * 3 + 1] = b1; bary[v * 3 + 2] = b2;
-          shade[v * 2] = light; shade[v * 2 + 1] = glow;
-          v++;
+      const order = shards.map(s => { const q = flight(t - s.delay); s.z = s.vz * q; return [s, q] as const; }).sort((a, b) => a[0].z - b[0].z);
+      const put = (x: number, y: number, z: number, cut: number, kind: number, nx: number, ny: number, nz: number, tilt: number) => {
+        pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
+        uv[v * 4 + 2] = cut; uv[v * 4 + 3] = kind;
+        nor[v * 4] = nx; nor[v * 4 + 1] = ny; nor[v * 4 + 2] = nz; nor[v * 4 + 3] = tilt; v++;
+      };
+      for (const [s, q] of order) {
+        const g = params.gravity * 1.9 * q * q, X = s.cx + s.vx * q, Y = s.cy + s.vy * q - g, Z = s.z;
+        if (Y < -1.6 || Z > CAM - 0.3) continue;
+        const ang = s.spin * params.spin * q * 3.4, c = Math.cos(ang), sn = Math.sin(ang), k = 1 - c, { ax, ay, az } = s;
+        const m0 = c + ax * ax * k, m1 = ax * ay * k - az * sn, m2 = ax * az * k + ay * sn, m3 = ay * ax * k + az * sn, m4 = c + ay * ay * k, m5 = ay * az * k - ax * sn, m6 = az * ax * k - ay * sn, m7 = az * ay * k + ax * sn, m8 = c + az * az * k;
+        const at = (p0: Point, h: number, cut: number, kind: number, nx: number, ny: number, nz: number, tilt: number) => {
+          const lx = p0[0] - s.cx, ly = p0[1] - s.cy;
+          uv[v * 4] = p0[0] / aspect + 0.5; uv[v * 4 + 1] = p0[1] + 0.5;
+          put(m0 * lx + m1 * ly + m2 * h + X, m3 * lx + m4 * ly + m5 * h + Y, m6 * lx + m7 * ly + m8 * h + Z, cut, kind, nx, ny, nz, tilt);
         };
-        for (let i = 0; i < s.poly.length; i++) {
-          const a = s.poly[i]!, b = s.poly[(i + 1) % s.poly.length]!;
-          put(s.cx, s.cy, 1, 0, 0); put(a[0], a[1], 0, 1, 0); put(b[0], b[1], 0, 0, 1);
+        const n = s.poly.length, mid: Point = [s.cx, s.cy], facing = m2 * -X + m5 * -Y + m8 * (CAM - Z) > 0;
+        // Convex, so drawing only the faces that look at you needs no depth buffer.
+        for (let i = 0; i < n; i++) {
+          const a = s.poly[i]!, b = s.poly[(i + 1) % n]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ex = (b[1] - a[1]) / l, ey = -(b[0] - a[0]) / l;
+          const nx = m0 * ex + m1 * ey, ny = m3 * ex + m4 * ey, nz = m6 * ex + m7 * ey;
+          if (q > 0.002 && nx * (-X) + ny * (-Y) + nz * (CAM - Z) > 0) { at(a, 0, 1, 2, nx, ny, nz, 0); at(b, 0, 1, 2, nx, ny, nz, 0); at(b, -H, 1, 2, nx, ny, nz, 0); at(a, 0, 1, 2, nx, ny, nz, 0); at(b, -H, 1, 2, nx, ny, nz, 0); at(a, -H, 1, 2, nx, ny, nz, 0); }
+        }
+        for (let i = 0; i < n; i++) {
+          const a = s.poly[i]!, b = s.poly[(i + 1) % n]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ex = (b[1] - a[1]) / l, ey = -(b[0] - a[0]) / l, sign = facing ? 1 : -1;
+          const tilt = ((m0 * ex + m1 * ey) * -0.5 + (m3 * ex + m4 * ey) * 0.86) * Math.min(1, 0.55 + q * 4), h = facing ? 0 : -H, kind = facing ? 0 : 1;
+          at(mid, h, s.alt[i]!, kind, m2, m5, m8, tilt * sign); at(a, h, 0, kind, m2, m5, m8, tilt * sign); at(b, h, 0, kind, m2, m5, m8, tilt * sign);
         }
       }
-      if (phase === "break" && t > total + Math.max(...shards.map(s => s.delay))) { phase = "rest"; idle = 0; }
+      geometry.count = v;
+      geometry.write(0, pos.subarray(0, v * 3)); geometry.write(1, uv.subarray(0, v * 4)); geometry.write(2, nor.subarray(0, v * 4));
+      return v;
     }
 
     return {
-      resize(w, h) { width = w; height = h; aspect = w / h; build(); },
-      update(next, changed) {
-        params = next;
-        if (changed.some(k => k === "image" || k === "subject" || k === "text")) sync();
-        if (changed.includes("shards")) { phase = "rest"; build(); }
-      },
+      resize(w, h) { if (Math.abs(w / h - aspect) > 0.001) breaking = false; aspect = w / h; },
+      update(next) { params = next; load(); },
       frame(frame) {
-        build();
-        if (!geometry) return;
-        const dt = Math.min(frame.delta, 1 / 20), pt = frame.pointer;
-        const pressed = pt.presses !== lastPresses;
-        lastPresses = pt.presses;
-        if (!ctx.reducedMotion) {
-          if (pressed && phase === "rest") breakAt((pt.x - 0.5) * aspect, pt.y - 0.5);
+        const n = pics.length, dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, pressed = presses >= 0 && pt.presses !== presses && pt.inside;
+        presses = pt.presses;
+        const reveal = () => { if (params.after === "next" && n > 1) { current = (current + 1) % n; host.dispatchEvent(new CustomEvent("outcraft:change", { bubbles: true, detail: { index: current } })); } };
+        if (ctx.reducedMotion) { if (pressed) reveal(); }
+        else if (!breaking) {
           idle += dt;
-          if (params.mode === "loop" && phase === "rest" && idle > 2.4) breakAt((ctx.random() - 0.5) * aspect * 0.5, (ctx.random() - 0.5) * 0.5);
-          if (phase === "break") t += dt;
+          if (pressed) hit((pt.x - 0.5) * aspect, pt.y - 0.5);
+          else if (params.mode === "loop" && idle > params.rest) hit((ctx.random() - 0.5) * aspect * 0.55, (ctx.random() - 0.35) * 0.5);
+        } else {
+          t += dt;
+          const end = last + params.hang + (params.after === "mend" ? 1.2 : params.gravity > 0.2 ? 1.25 : 1.6);
+          if (t > end || (params.after === "next" && pressed && t > 0.5)) { breaking = false; idle = 0; reveal(); if (pressed) hit((pt.x - 0.5) * aspect, pt.y - 0.5); }
         }
-        emit();
-        for (let i = 0; i < 4; i++) geometry.write(i, [pos, uv, bary, shade][i]!);
-        ctx.output();
-        const bg = rgb(params.background);
-        gl.clear(bg[0], bg[1], bg[2], 1);
+        const a = pics[current % n]!, b = breaking && params.after === "next" ? pics[(current + 1) % n]! : a, verts = breaking ? build() : 0;
         raw.disable(raw.CULL_FACE);
-        program.use().uniforms({ uTex: subj.texture, uTexAspect: subj.aspect, uAspect: width / height, uEdge: rgb(params.edge), uBack: rgb(params.back), uBg: bg });
-        geometry.draw();
+        const uniforms = { uTex: a.tex, uTexAspect: a.aspect, uAspect: aspect, uEdge: rgb(params.edge), uGloss: params.gloss, uCam: CAM };
+        drop[0] = 0.55; drop[1] = -0.75;
+        soft.render(aspect, () => { if (verts && params.shadow > 0) { glass.use().uniforms({ ...uniforms, uDrop: drop, uFlat: 1 }); geometry.draw(); } });
+        drop.fill(0);
+        ctx.output();
+        // The next picture drifts forward as the glass clears, so the space behind has depth.
+        const settle = breaking && params.after === "next" ? 1.08 - 0.08 * smooth(t / (params.hang + 1.2)) : 1, empty = breaking && params.after === "mend";
+        picture.use().uniforms({ uTex: b.tex, uTexAspect: b.aspect, uAspect: aspect, uSoft: soft.texture, uShadow: params.shadow, uZoom: settle });
+        if (empty) gl.clear(0.035, 0.035, 0.045, 1); else gl.fullscreen();
+        if (verts) { glass.use().uniforms({ ...uniforms, uDrop: drop, uFlat: 0 }); geometry.draw(); }
       },
-      dispose() { geometry?.dispose(); },
+      dispose() { disposed = true; },
     };
   },
 });

@@ -19,7 +19,7 @@ try {
       const id=library+"-"+name;
       const jsxView=alias==="T"?'<T.Theme accentColor="iris" className="pkg-theme"><section className="frame">'+jsx+'</section></T.Theme>':'<section className="frame">'+jsx+'</section>';
       const file=temp+"/"+id+".tsx";
-      await writeFile(file,`import { useState,useEffect } from "react";import {createRoot} from "react-dom/client";import * as ${alias} from "${source}";function Demo(){const [state,set]=useState(null),[q,query]=useState("");useEffect(()=>{const ready=()=>{if(document.querySelector(".frame")?.firstElementChild&&[...document.querySelectorAll("link[rel=stylesheet]")].every(x=>x.sheet))parent.postMessage("ybc-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true})},[]);return(${jsxView})}createRoot(document.querySelector("#root")).render(<Demo/>);`);
+      await writeFile(file,`import { useState,useEffect } from "react";import {createRoot} from "react-dom/client";import * as ${alias} from "${source}";function Demo(){const [state,set]=useState(null),[q,query]=useState("");useEffect(()=>{const ready=()=>{if(document.querySelector(".frame")?.firstElementChild&&[...document.querySelectorAll("link[rel=stylesheet]")].every(x=>x.sheet))parent.postMessage("outcraft-preview-ready","*")};if(document.readyState==="complete")ready();else window.addEventListener("load",ready,{once:true})},[]);return(${jsxView})}createRoot(document.querySelector("#root")).render(<Demo/>);`);
       entryPoints[id]=file;
       mapped[library+"/"+name]={js:id+".mjs",style};
     }

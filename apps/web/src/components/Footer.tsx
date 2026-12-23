@@ -41,7 +41,7 @@ export function Footer() {
             <div>
               <h3>Project</h3>
               <ul>
-                <li><a href={REPO_URL}>GitHub</a></li>
+                <li><a href={REPO_URL}>Star on GitHub</a></li>
                 <li><a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Contribute</a></li>
                 <li><a href={`${REPO_URL}/blob/main/LICENSE`}>MIT licence</a></li>
               </ul>

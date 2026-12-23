@@ -12,3 +12,4 @@ apps/web/public/llms.txt
 apps/web/src/generated/
 test-results/
 playwright-report/
+__pycache__/

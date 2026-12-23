@@ -1,84 +1,101 @@
-import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
-import { FULLSCREEN_VERTEX, HASH, HEADER, NOISE, type PingPong } from "@outcraft/gl";
-import { poster } from "../_shared/posters";
-import { FIT, subject } from "../_shared/subject";
+import { defineOriginal, p, type ParamsOf } from "@outcraft/core";
+import { FULLSCREEN_VERTEX, HASH, HEADER } from "@outcraft/gl";
+import { assetUrl } from "../_shared/assets";
+import { fitFont, FONT_STACKS, makeCanvas, splitLines } from "../_shared/canvas";
+import { createFluid } from "../_shared/fluid";
+
+const SLUG = "liquid-distortion";
 
 const schema = {
-  subject: p.select("type", ["type", "landscape", "art", "product"] as const, { label: "Built-in subject", group: "Subject", description: "Used when no image is set." }),
-  text: p.text("LIQUID\\nMATTER", { label: "Text", group: "Subject", maxLength: 60, description: "For the type subject. Use \\n for a line break." }),
-  image: p.image("", { label: "Image", group: "Subject" }),
-  fit: p.select("cover", ["cover", "contain"] as const, { label: "Fit", group: "Subject" }),
-  strength: p.number(1, { min: 0, max: 3, step: 0.01, label: "Strength", group: "Liquid", description: "How far a stroke drags the picture." }),
-  radius: p.number(0.12, { min: 0.03, max: 0.4, step: 0.005, label: "Brush", group: "Liquid" }),
-  viscosity: p.number(0.6, { min: 0.05, max: 1, step: 0.01, label: "Viscosity", group: "Liquid", description: "Low: watery and fast. High: thick, like honey." }),
-  heal: p.number(0.5, { min: 0, max: 2, step: 0.01, label: "Heal", group: "Liquid", description: "How quickly the picture settles back. 0 keeps every stroke." }),
-  melt: p.number(0.25, { min: 0, max: 1.5, step: 0.01, label: "Ambient melt", group: "Liquid", description: "Slow flow even when nobody touches it." }),
-  chroma: p.number(0.6, { min: 0, max: 2, step: 0.01, label: "Chromatic edge", group: "Look" }),
-  sheen: p.number(0.7, { min: 0, max: 2, step: 0.01, label: "Sheen", group: "Look", description: "Specular light on the moving surface." }),
-  background: p.color("#0a0a0c", { label: "Background", group: "Look" }),
+  image: p.image("", { label: "Image", group: "Subject", description: "Covers the stage. Empty uses the built-in satin." }),
+  text: p.text("Stay\\nliquid", { label: "Text", group: "Subject", maxLength: 60, description: "Set over the image and distorted with it. Use \\n for a line break; empty for none." }),
+  font: p.select("serif", ["serif", "sans", "mono"] as const, { label: "Typeface", group: "Subject" }),
+  ink: p.color("#ffffff", { label: "Text colour", group: "Subject" }),
+  background: p.color("#0c0c10", { label: "Background", group: "Subject", description: "Shown while the image loads, and behind transparent images." }),
+  strength: p.number(0.45, { min: 0, max: 2.5, step: 0.01, label: "Push", group: "Liquid", description: "How far a stroke carries the picture." }),
+  radius: p.number(0.09, { min: 0.03, max: 0.3, step: 0.005, label: "Brush", group: "Liquid" }),
+  gel: p.number(0.3, { min: 0, max: 2, step: 0.01, label: "Gel", group: "Liquid", description: "Thickness of the clear layer each stroke leaves behind." }),
+  viscosity: p.number(0.72, { min: 0, max: 1, step: 0.01, label: "Viscosity", group: "Liquid", description: "Low: watery, keeps swirling. High: stops with your hand, like honey." }),
+  swirl: p.number(0.04, { min: 0, max: 1, step: 0.01, label: "Swirl", group: "Liquid" }),
+  heal: p.number(1.4, { min: 0, max: 2, step: 0.01, label: "Heal", group: "Liquid", description: "How quickly the picture pulls itself back together. 0 keeps every stroke." }),
+  dispersion: p.number(0.2, { min: 0, max: 2, step: 0.01, label: "Dispersion", group: "Look", description: "Splits colour where the gel bends light hardest." }),
+  gloss: p.number(0.25, { min: 0, max: 2, step: 0.01, label: "Gloss", group: "Look" }),
+  ambient: p.boolean(true, { label: "Move when idle", group: "Liquid", description: "The picture breathes very slightly until someone touches it." }),
 };
 type Params = ParamsOf<typeof schema>;
 
-const SIM = `${HEADER}${NOISE}
+/** xy: where this pixel's picture came from (UV offset). z: gel thickness. Both ride the flow. */
+const CARRY = `${HEADER}
 in vec2 vUv; out vec4 o;
-uniform sampler2D uState;
-uniform vec2 uPointer, uPointerVel, uTexel;
-uniform float uDt, uRadius, uStrength, uDamp, uHeal, uMelt, uTime, uAspect, uActive;
+uniform sampler2D uField, uV; uniform vec2 uTexel, uFrom, uTo; uniform float uDt, uHeal, uDry, uAspect, uRadius, uDeposit, uTension;
 void main() {
-  // No self-advection: on its own, without a pressure solve, velocity carrying itself forms shocks that tear the
-  // image. The field is damped and diffused in place; the curl term supplies the flowing look.
-  vec4 s = texture(uState, vUv);
-  vec4 n = texture(uState, vUv + vec2(uTexel.x, 0.0)) + texture(uState, vUv - vec2(uTexel.x, 0.0))
-         + texture(uState, vUv + vec2(0.0, uTexel.y)) + texture(uState, vUv - vec2(0.0, uTexel.y));
-  s = mix(s, n * 0.25, 0.45);
-  // Offsets drift along the local flow, which reads as liquid without the instability.
-  s.zw = mix(s.zw, texture(uState, vUv - s.xy * uDt * 0.5).zw, 0.5);
-  vec2 vel = s.xy * uDamp;
-  vec2 d = (vUv - uPointer) * vec2(uAspect, 1.0);
-  float w = exp(-dot(d, d) / (uRadius * uRadius));
-  vel += uPointerVel * w * uStrength * uActive * 0.45;
-  vec3 c = curl(vec3(vUv * vec2(uAspect, 1.0) * 1.6, uTime * 0.07));
-  vel += c.xy * uMelt * 0.05;
-  vec2 off = s.zw + vel * uDt * 0.35;
-  off *= exp(-uHeal * uDt);
-  // Soft-limit the offset so heavy strokes stretch instead of tearing.
-  off = off / (1.0 + length(off) * 2.5);
-  o = vec4(clamp(vel, -3.0, 3.0), off);
+  vec2 step1 = -uDt * texture(uV, vUv).xy * uTexel;
+  // Midpoint tracing keeps tight curls round.
+  vec2 step2 = -uDt * texture(uV, vUv + step1 * 0.5).xy * uTexel;
+  vec2 q = vUv + step2, e = 1.6 / vec2(textureSize(uField, 0));
+  vec4 s = texture(uField, q);
+  // Surface tension: wrinkles relax into broad, rounded forms while the bulk keeps its shape.
+  vec4 around = 0.25 * (texture(uField, q + vec2(e.x, 0.0)) + texture(uField, q - vec2(e.x, 0.0)) + texture(uField, q + vec2(0.0, e.y)) + texture(uField, q - vec2(0.0, e.y)));
+  s.z = mix(s.z, around.z, uTension);
+  s.xy = mix(s.xy, around.xy, uTension * 0.7);
+  s.xy = (s.xy + step2) * exp(-uHeal * uDt);
+  vec2 k = vec2(uAspect, 1.0), p = (vUv - uFrom) * k, d = (uTo - uFrom) * k;
+  p -= d * clamp(dot(p, d) / max(dot(d, d), 1e-8), 0.0, 1.0);
+  float r = dot(p, p) / (uRadius * uRadius);
+  // A bead with a rounded shoulder; it tops up toward full rather than piling up without limit.
+  float bead = sqrt(max(1.0 - r * 0.8, 0.0));
+  s.z = max(s.z * exp(-uDry * uDt), mix(s.z, bead, uDeposit));
+  o = s;
 }`;
 
-const RENDER = `${HEADER}${HASH}${FIT}
+const RENDER = `${HEADER}${HASH}
 in vec2 vUv; out vec4 o;
-uniform sampler2D uState, uTex;
-uniform vec2 uRes, uTexel;
-uniform float uTexAspect, uContain, uChroma, uSheen;
-uniform vec3 uBg;
-vec3 pick(vec2 uv) {
-  vec2 t = fitUv(uv, uRes.x / uRes.y, uTexAspect, uContain);
-  return mix(uBg, texture(uTex, t).rgb, inside01(t));
-}
+uniform sampler2D uField, uTex; uniform float uAspect, uGel, uDisp, uGloss;
+float gel(vec2 uv) { return smoothstep(0.02, 0.95, texture(uField, uv).z); }
 void main() {
-  vec2 off = texture(uState, vUv).zw;
-  float m = length(off);
-  vec2 ca = off * uChroma * 0.12;
-  vec3 col = vec3(pick(vUv - off - ca).r, pick(vUv - off).g, pick(vUv - off + ca).b);
-  // Surface normal from the offset field's slope: light skates across moving liquid.
-  float l = length(texture(uState, vUv + vec2(uTexel.x, 0.0)).zw), r = length(texture(uState, vUv - vec2(uTexel.x, 0.0)).zw);
-  float u = length(texture(uState, vUv + vec2(0.0, uTexel.y)).zw), b = length(texture(uState, vUv - vec2(0.0, uTexel.y)).zw);
-  vec3 n = normalize(vec3((r - l) * 40.0, (b - u) * 40.0, 1.0));
-  float spec = pow(max(dot(n, normalize(vec3(-0.4, 0.6, 1.0))), 0.0), 48.0) * smoothstep(0.0, 0.03, m);
-  col += spec * uSheen * 0.9;
-  col *= 1.0 - smoothstep(0.02, 0.25, m) * 0.12 * (1.0 - n.z);
-  o = vec4(col + (hash12(vUv * uRes) - 0.5) / 255.0, 1.0);
+  vec2 off = texture(uField, vUv).xy;
+  float h = gel(vUv);
+  vec2 e = 1.5 / vec2(textureSize(uField, 0));
+  vec2 g = vec2(gel(vUv + vec2(e.x, 0.0)) - gel(vUv - vec2(e.x, 0.0)), gel(vUv + vec2(0.0, e.y)) - gel(vUv - vec2(0.0, e.y))) * 0.5;
+  vec2 g2 = vec2(gel(vUv + vec2(e.x * 3.0, 0.0)) - gel(vUv - vec2(e.x * 3.0, 0.0)), gel(vUv + vec2(0.0, e.y * 3.0)) - gel(vUv - vec2(0.0, e.y * 3.0))) / 6.0;
+  g = mix(g, g2, 0.65) / e.y;          // slope per stage height
+  vec3 n = normalize(vec3(-g * 0.09 * uGel, 1.0));
+  vec2 bend = n.xy * 0.1 * uGel / vec2(uAspect, 1.0);
+
+  // Spectral refraction: nine wavelengths, each bent a little further than the last.
+  vec3 sum = vec3(0.0), wsum = vec3(0.0);
+  float j = hash12(gl_FragCoord.xy) / 9.0;
+  float split = uDisp * 0.55;
+  vec2 shear = off * 0.05 * uDisp;
+  for (int i = 0; i < 9; i++) {
+    float t = float(i) / 9.0 + j;
+    vec3 w = clamp(1.0 - abs(t - vec3(0.15, 0.5, 0.85)) * vec3(2.6), 0.0, 1.0);
+    vec2 uv = vUv + off - bend * (1.0 + (t - 0.5) * split) + shear * (t - 0.5);
+    uv = 1.0 - abs(1.0 - mod(uv, 2.0));  // mirror at the edges, so strokes never drag in a border
+    sum += texture(uTex, uv).rgb * w; wsum += w;
+  }
+  vec3 col = sum / wsum;
+
+  // Studio reflections on the gel: one long window, one small strip, and a rim at grazing slopes.
+  vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+  float window = smoothstep(0.05, 0.0, abs(r.x + 0.42) - 0.13) * smoothstep(0.06, 0.0, abs(r.y - 0.46) - 0.26);
+  float strip = smoothstep(0.05, 0.0, abs(r.x - 0.6) - 0.05) * smoothstep(0.08, 0.0, abs(r.y + 0.2) - 0.32);
+  float fres = pow(1.0 - n.z, 1.6);
+  float wet = smoothstep(0.0, 0.25, h);
+  col *= 1.0 - fres * 0.75 * wet * min(uGel, 1.0);
+  col += (window * 0.75 + strip * 0.3 + fres * 0.4 * smoothstep(-0.2, 0.7, n.y)) * uGloss * wet;
+  col += h * 0.018 * uGloss;
+  o = vec4(col + (hash12(gl_FragCoord.xy + 7.0) - 0.5) / 255.0, 1.0);
 }`;
 
 export const liquidDistortion = defineOriginal({
-  slug: "liquid-distortion",
+  slug: SLUG,
   name: "Liquid Distortion",
-  tagline: "Drag a finger through the picture and it flows like liquid.",
+  tagline: "Pull a finger through the picture. It swirls, refracts and heals.",
   description:
-    "A self-advecting velocity field, painted by the cursor and stirred by slow curl noise, accumulates a displacement field that smears the subject like paint on wet glass. Viscosity sets how thick it feels, heal sets how fast it settles back, and the displacement's own slope lights a moving specular sheen with chromatic edges.",
-  medium: "WebGL2 · semi-Lagrangian advection · displacement field · specular sheen",
-  version: "1.0.0",
+    "The picture floats on a real fluid. Strokes push an incompressible flow that carries the image and its type into curls, and leave a bead of clear gel behind that bends the light, splits it into colour at the edges and catches a studio window. Then the surface slowly pulls itself back together. The displacement is tracked, not the pixels, so the image stays full resolution however far it is dragged.",
+  medium: "WebGL2 · stable-fluids solver · backward-mapped advection · spectral refraction",
+  version: "2.1.0",
   tags: {
     mood: ["sensual", "playful", "editorial", "fluid"],
     capability: ["image", "typography", "simulation", "shader"],
@@ -88,75 +105,118 @@ export const liquidDistortion = defineOriginal({
   cost: "medium",
   schema,
   presets: {
-    mercury: {},
-    honey: { viscosity: 0.92, heal: 0.25, subject: "landscape", sheen: 1.1, chroma: 0.3 },
-    watercolour: { viscosity: 0.25, heal: 0.08, subject: "art", melt: 0.6, chroma: 0.2, sheen: 0.2 },
-    vinyl: { subject: "type", text: "SIDE\\nA", strength: 1.6, chroma: 1.4, sheen: 1.4, background: "#050505" },
-    "still life": { melt: 0, heal: 1.2, viscosity: 0.5 },
+    satin: {},
+    honey: { viscosity: 0.95, gel: 0.8, radius: 0.13, heal: 0.6, gloss: 0.5 },
+    water: { viscosity: 0.3, gel: 0.2, swirl: 0.12, heal: 1.1, text: "" },
+    prism: { dispersion: 1.2, gel: 0.7, gloss: 0.6, text: "Prism", font: "sans" },
+    expressive: { strength: 1, radius: 0.11, gel: 1, viscosity: 0.45, swirl: 0.15, heal: 0.6, dispersion: 0.7, gloss: 0.8 },
+    "finger paint": { heal: 0, gel: 0, gloss: 0, strength: 1.2 },
   },
-  reducedMotion: "static",
-  fallback: "linear-gradient(135deg, #315bff, #8fb3ff 50%, #0a0a0c)",
+  reducedMotion: "slow",
+  fallback: "linear-gradient(110deg, #1c2be0, #6a4cff 30%, #ff5a8a 50%, #ff4214 70%, #ffb04a)",
   guidance: {
-    summary: "Turns an image or headline into a liquid surface the cursor can smear.",
+    summary: "An image and headline on real fluid: strokes swirl it and leave refracting gel that heals.",
     use: ["Editorial and fashion heroes", "Album and release pages", "Portfolio covers", "Big type that invites play"],
-    avoid: ["Images with text that must stay readable", "Small thumbnails (the brush is relative to the surface)"],
-    notes: ["Set heal to 0 to make strokes permanent (a finger-painting toy).", "The simulation runs at quarter resolution; the image is sampled at full resolution, so it stays sharp.", "Reduced motion shows the still subject; strokes still work but do not flow on their own."],
+    avoid: ["Images with text that must stay readable at all times", "Small thumbnails (the brush is relative to the surface)"],
+    notes: ["Set heal to 0 to make strokes permanent (a finger-painting toy).", "The headline is drawn into the canvas: keep the real heading in the DOM for screen readers and search.", "Reduced motion slows the idle strokes; the surface still answers touch.", "Images must be CORS-enabled."],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
-    if (!gl.caps.floatTargets) throw new Error("Liquid Distortion requires float render targets");
     let params: Params = initial;
-    const sim = gl.program(FULLSCREEN_VERTEX, SIM);
-    const render = gl.program(FULLSCREEN_VERTEX, RENDER);
-    const subj = subject(ctx);
-    let state: PingPong | null = null;
-    let width = 1, height = 1, sw = 1, sh = 1;
-    const res = new Float32Array(2), texel = new Float32Array(2), ptr = new Float32Array(2), pvel = new Float32Array(2);
-    let lastX = 0.5, lastY = 0.5;
+    const fluid = createFluid(ctx);
+    const carry = gl.program(FULLSCREEN_VERTEX, CARRY), render = gl.program(FULLSCREEN_VERTEX, RENDER);
+    const field = gl.pingPong(8, 8, { float: true, channels: 4 });
+    const picture = gl.texture({ flipY: true, mipmaps: true });
+    let img: HTMLImageElement | null = null, wanted = "", disposed = false;
+    let width = 1, height = 1, composedAspect = 0;
 
-    const sync = () => subj.sync(params.image, `${params.subject}|${params.text}`, () =>
-      poster(params.subject, 1600, 1100, { text: params.text, seed: params.subject === "art" ? 3 : 0 }));
-    sync();
+    /** The subject is composed at the stage's own aspect, so the headline is never cropped. */
+    function compose() {
+      const aspect = width / height, long = Math.min(2048, Math.max(width, height, 900));
+      const { canvas, ctx: c } = makeCanvas(aspect >= 1 ? long : long * aspect, aspect >= 1 ? long / aspect : long);
+      const W = canvas.width, H = canvas.height;
+      composedAspect = aspect;
+      c.fillStyle = params.background; c.fillRect(0, 0, W, H);
+      if (img) {
+        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+        c.drawImage(img, (W - img.naturalWidth * s) / 2, (H - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+      }
+      const lines = splitLines(params.text);
+      if (lines.length) {
+        const lh = params.font === "serif" ? 0.84 : 0.92, weight = params.font === "serif" ? 400 : params.font === "sans" ? 700 : 500;
+        const size = fitFont(c, lines, FONT_STACKS[params.font], weight, W * 0.86, H * 0.8, lh);
+        c.font = `${weight} ${size}px ${FONT_STACKS[params.font]}`;
+        (c as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${-size * 0.035}px`;
+        c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = params.ink;
+        const top = H / 2 - (size * lh * lines.length) / 2 + size * (lh * 0.5 + 0.29);
+        lines.forEach((l, i) => c.fillText(l, W / 2, top + i * size * lh));
+      }
+      picture.upload(canvas);
+      ctx.invalidate();
+    }
+    function load() {
+      const src = params.image || assetUrl(SLUG, "satin.webp");
+      if (src === wanted) return;
+      wanted = src;
+      ctx.loadImage(src).then(i => { if (!disposed && wanted === src) { img = i; compose(); } }).catch(() => {});
+    }
+    load();
+    // Web fonts may arrive after the first compose.
+    void document.fonts?.ready.then(() => { if (!disposed && composedAspect) compose(); });
+
+    let px = 0.5, py = 0.5, started = false, wasInside = false;
+    const from = new Float32Array(2), to = new Float32Array(2);
 
     return {
       resize(w, h) {
         width = w; height = h;
-        sw = Math.max(32, Math.round(w / 4)); sh = Math.max(32, Math.round(h / 4));
-        if (!state) state = gl.pingPong(sw, sh, { float: true, filter: "linear" });
-        else state.resize(sw, sh);
+        fluid.resize(w, h);
+        const n = { low: 256, medium: 384, high: 512 }[ctx.quality], a = w / h;
+        field.resize(a >= 1 ? Math.round(n * a) : n, a >= 1 ? n : Math.round(n / a));
+        if (Math.abs(a / (composedAspect || 1e-3) - 1) > 0.01) compose();
       },
       update(next, changed) {
         params = next;
-        if (changed.some(k => k === "image" || k === "subject" || k === "text")) sync();
+        if (changed.includes("image")) load();
+        if (changed.some(k => k === "text" || k === "font" || k === "ink" || k === "background")) compose();
       },
       frame(frame) {
-        if (!state) return;
-        const dt = Math.min(frame.delta, 1 / 30);
-        const pt = frame.pointer;
-        // Pointer velocity in UV/s, from position deltas so touch and mouse behave the same.
-        const vx = dt > 0 ? (pt.x - lastX) / dt : 0, vy = dt > 0 ? (pt.y - lastY) / dt : 0;
-        lastX = pt.x; lastY = pt.y;
-        ptr[0] = pt.x; ptr[1] = pt.y;
-        pvel[0] = Math.max(-3, Math.min(3, vx)); pvel[1] = Math.max(-3, Math.min(3, vy));
-        texel[0] = 1 / sw; texel[1] = 1 / sh;
-        if (dt > 0) {
-          gl.pass(sim, state.write, {
-            uState: state.read, uPointer: ptr, uPointerVel: pvel, uTexel: texel, uDt: dt,
-            uRadius: params.radius, uStrength: params.strength, uDamp: Math.exp(-(1.05 - params.viscosity) * 6 * dt) ** 1,
-            uHeal: params.heal, uMelt: ctx.reducedMotion ? 0 : params.melt, uTime: frame.time, uAspect: width / height,
-            uActive: pt.inside && pt.idle < 0.2 ? 1 : 0,
-          }, sw, sh);
-          state.swap();
+        const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, aspect = width / height, brush = params.radius * Math.min(1, aspect * 1.05);
+        const touched = pt.inside && pt.idle < 2.5;
+        let x = pt.x, y = pt.y, on = touched;
+        if (!touched && params.ambient) {
+          // The unseen hand: a slow, never-repeating loop that lifts off now and then.
+          const t = frame.time * 0.26 + 1.2;
+          x = 0.5 + Math.sin(t * 1.0) * 0.3 + Math.sin(t * 2.3) * 0.07; y = 0.5 + Math.sin(t * 1.63 + 0.9) * 0.24;
+          on = Math.sin(t * 0.7) > -0.55;
         }
-        res[0] = width; res[1] = height;
+        // Never draw a line from where the last stroke ended to where a new one begins.
+        if (!started || touched !== wasInside) { px = x; py = y; }
+        started = true; wasInside = touched;
+        const dx = x - px, dy = y - py, moved = Math.hypot(dx * aspect, dy);
+        if (dt > 0) {
+          if (on && moved > 1e-5) {
+            // A flick carries no further than a firm stroke: speed above about one stage height a second is compressed.
+            const speed = moved / dt, ease = 1 / Math.sqrt(1 + speed * speed);
+            const gain = (params.strength * 0.17 * ease * (touched ? 1 : 0.6)) / dt;
+            fluid.push(px, py, x, y, (dx / fluid.texel[0]!) * gain, (dy / fluid.texel[1]!) * gain, brush);
+          }
+          const v = params.viscosity;
+          fluid.step(dt, { swirl: params.swirl * 22, drag: 0.5 + v * 7 });
+          from[0] = px; from[1] = py; to[0] = x; to[1] = y;
+          gl.pass(carry, field.write, {
+            uField: field.read, uV: fluid.velocity, uTexel: fluid.texel, uFrom: from, uTo: to, uDt: dt, uAspect: aspect,
+            uHeal: params.heal, uDry: 0.25 + params.heal * 0.5, uRadius: brush * 0.8, uTension: 1 - Math.exp(-dt * 34),
+            uDeposit: on && params.gel > 0 ? Math.min(1, moved * 60) * (touched ? 1 : 0.35) : 0,
+          });
+          field.swap();
+        }
+        px = x; py = y;
         ctx.output();
-        render.use().uniforms({
-          uState: state.read, uTex: subj.texture, uRes: res, uTexel: texel,
-          uTexAspect: subj.aspect, uContain: params.fit === "contain" ? 1 : 0,
-          uChroma: params.chroma, uSheen: params.sheen, uBg: rgb(params.background),
-        });
+        render.use().uniforms({ uField: field.read, uTex: picture, uAspect: aspect, uGel: params.gel, uDisp: params.dispersion, uGloss: params.gloss });
         gl.fullscreen();
       },
+      dispose() { disposed = true; },
     };
   },
 });

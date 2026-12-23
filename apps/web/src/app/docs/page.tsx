@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { Param } from "@outcraft/core";
 import { originals } from "@outcraft/originals";
 import { CopyChip } from "@/components/CopyButton";
-import { COST_DETAIL, MCP_URL, SITE_URL, installCommand, studioHref } from "@/lib/site";
+import { Icon } from "@/components/Icon";
+import { COST_DETAIL, MCP_URL, REPO_URL, SITE_URL, installCommand, studioHref } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Docs",
@@ -223,6 +224,10 @@ controller.dispose();`}</code></pre>
               <p style={{ fontSize: "0.9rem", color: "var(--stone)" }}>Presets: {Object.keys(o.presets).join(", ")}</p>
             </section>
           ))}
+          <p className="docs__star">
+            <span><strong>That’s everything.</strong> If Outcraft saved you an afternoon, a star helps the next person find it.</span>
+            <a className="btn btn--sm" href={REPO_URL}><Icon name="star" /> Star on GitHub</a>
+          </p>
         </article>
       </div>
     </>

@@ -60,7 +60,7 @@ try {
           await page.goto(base+"__capture",{waitUntil:"domcontentloaded",timeout:6000});
           await page.evaluate(html=>{
             window.previewReady=false;
-            window.addEventListener("message",e=>{if(e.source===frame.contentWindow&&e.data==="ybc-preview-ready")window.previewReady=true;});
+            window.addEventListener("message",e=>{if(e.source===frame.contentWindow&&e.data==="outcraft-preview-ready")window.previewReady=true;});
             const frame=document.createElement("iframe");
             frame.setAttribute("sandbox","allow-scripts");frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
             frame.srcdoc=html;document.body.append(frame);

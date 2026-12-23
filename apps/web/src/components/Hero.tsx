@@ -3,39 +3,42 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { particleMorph } from "@outcraft/originals";
 import { OriginalCanvas } from "@outcraft/react";
-import { installCommand, shortInstall } from "@/lib/site";
 import { CopyChip } from "./CopyButton";
 import { Icon } from "./Icon";
 
+/** Black, and the words. Scrolling lets go of them, and the paper of the gallery slides up over what is left. */
 export function Hero() {
-  // Lift the particle form clear of the headline: further on tall screens.
-  const [layout, setLayout] = useState({ offsetY: 0.3, size: 0.86 });
+  const [portrait, setPortrait] = useState(false);
+  const [scatter, setScatter] = useState(0);
   useEffect(() => {
-    const fit = () => {
-      const portrait = window.innerHeight > window.innerWidth;
-      setLayout(portrait ? { offsetY: 0.5, size: 0.92 } : { offsetY: 0.4, size: 0.74 });
+    const fit = () => setPortrait(window.innerHeight > window.innerWidth);
+    const scroll = () => {
+      const t = Math.max(0, Math.min(1, window.scrollY / (window.innerHeight * 0.85)));
+      setScatter(Math.round(t * t * (3 - 2 * t) * 40) / 40);
     };
-    fit();
+    fit(); scroll();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => { window.removeEventListener("resize", fit); window.removeEventListener("scroll", scroll); };
   }, []);
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero__work">
-        <OriginalCanvas original={particleMorph} context="dedicated" params={{ text: "Outcraft / Good isn’t / good enough.", cycle: true, sequence: "text, torus-knot, dna, galaxy", interval: 4.5, ...layout }} />
-        <div className="hero__copy">
-          <div className="hero__lede">
-            <h1 id="hero-title">Components AI can’t write.</h1>
-            <p>Real-time effects (cursor swarms that build your page, liquid reveals, 3D fly-throughs, particles, cloth and glass) packaged as components you own, tune in the browser and hand to your coding agent.</p>
+      <div className="hero__stage">
+        <h1 id="hero-title" className="sr-only">Outcraft. Good isn’t good enough.</h1>
+        <OriginalCanvas original={particleMorph} context="dedicated" params={{
+          text: "Outcraft / Good isn’t\\ngood enough.", interval: 5.5, morphSpeed: 10, background: "#000000", dust: 0.02,
+          size: portrait ? 1.04 : 0.98, offsetY: portrait ? 0.08 : 0.05, scatter,
+        }} />
+        {/* The paper covers these once you scroll, so keyboard focus brings them back into view. */}
+        <div className="hero__copy" onFocus={() => { if (window.scrollY > window.innerHeight * 0.3) window.scrollTo({ top: 0 }); }} style={{ opacity: 1 - Math.min(1, scatter * 2.2) }}>
+          <p>Interfaces worth stopping for.<br /><span>Interactive effects and React components you own, tune and ship.</span></p>
+          <div className="hero__cta">
             <div className="hero__actions">
-              <Link className="btn btn--cobalt" href="/originals">Explore the Originals <Icon name="arrow" /></Link>
-              <CopyChip text={installCommand("particle-morph")} label="Copy install command">{shortInstall("particle-morph")}</CopyChip>
+              <CopyChip text="npx outcraft@latest init" label="Copy install command">npx outcraft@latest init</CopyChip>
+              <Link className="btn btn--paper" href="/originals">See the Originals <Icon name="arrow" /></Link>
             </div>
+            <p className="hero__then">Then add anything, like <code>npx outcraft add spiral-gallery</code></p>
           </div>
-          <p className="hero__label">
-            <strong>Particle Morph</strong>
-            Up to 300,000 GPU particles<br />Words, then objects · press to skip
-          </p>
         </div>
       </div>
     </section>
