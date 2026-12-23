@@ -1,19 +1,37 @@
 """
-Liquid Cursor Reveal assets: an original helmet sculpture, rendered twice from one camera.
-  top.webp     white plaster study
-  hidden.webp  the finished helmet: banded livery, iridescent chrome visor
-  nd.webp      RG camera-space normal, B depth (near = 1), A coverage
-Usage: blender -b -P assets-src/liquid-cursor-reveal/render.py -- <outdir>
-Everything is procedural; lighting uses Blender's bundled CC0 studio HDRI (Poly Haven).
+Liquid Cursor Reveal assets: a plaster bust, and the same bust wearing an original helmet, from one camera.
+  top.webp     the bare bust
+  hidden.webp  the bust in the finished helmet: banded livery, iridescent chrome visor
+  glass.webp   the helmet's silhouette as a faint clear shell (greyscale), hinting at what is there
+  nd.webp      RG camera-space normal, B depth (near = 1), of the bust
+Usage: blender -b -P assets-src/liquid-cursor-reveal/render.py -- <outdir> <human_base_meshes_bundle.blend> [preview]
+The head is Blender Studio's Human Base Meshes (CC0); the helmet is procedural and ours.
+Lighting uses Blender's bundled CC0 studio HDRI (Poly Haven).
 """
 import bpy, bmesh, math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "_lib"))
-from common import reset, world, area, camera, principled, srgb, render, normal_depth_material
+from common import reset, world, area, camera, principled, srgb, render, normal_depth_material, emission_override
 
-out = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/lcr"
+out, bundle, *flags = sys.argv[sys.argv.index("--") + 1:]
+preview = "preview" in flags
 os.makedirs(out, exist_ok=True)
-W, H = 1200, 1500
-reset(W, H, samples=128)
+W, H = (480, 600) if preview else (1280, 1600)
+reset(W, H, samples=24 if preview else 128)
+
+# The head, scaled so the skull fits the helmet built below (cranium centre at the origin).
+with bpy.data.libraries.load(bundle) as (src, dst):
+    dst.collections = ["Head (Sculpting) - Realistic"]
+col = dst.collections[0]
+bpy.context.scene.collection.children.link(col)
+head = [o for o in col.all_objects if o.type == "MESH"]
+K, CENTRE = 0.158, (1.786, -0.052, 0.733)   # helmet radius and centre, in the head file's metres
+fit = bpy.data.objects.new("Fit", None); bpy.context.scene.collection.objects.link(fit)
+for o in list(col.all_objects):
+    if o.parent is None: o.parent = fit
+    for m in o.modifiers:
+        if m.type == "MULTIRES": m.render_levels = min(m.total_levels, 2 if preview else 5)
+fit.scale = (1 / K,) * 3
+fit.location = tuple(-c / K for c in CENTRE)
 
 SX, SY, SZ = 0.88, 1.1, 1.0
 
@@ -23,7 +41,7 @@ def window(az, el, grow=0.0):
 def sphere_mesh(name, keep, scale=1.0):
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=256, v_segments=128, radius=1.0)
     kill = []
     for f in bm.faces:
         c = f.calc_center_median()
@@ -31,6 +49,13 @@ def sphere_mesh(name, keep, scale=1.0):
         az = math.atan2(c.x, -c.y)
         if not keep(az, el, c): kill.append(f)
     bmesh.ops.delete(bm, geom=kill, context="FACES")
+    # Cut edges follow the grid in steps; relax them along the cut into one clean curve.
+    for _ in range(40):
+        moved = {}
+        for v in bm.verts:
+            ring = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(ring) == 2: moved[v] = v.co.lerp((ring[0].co + ring[1].co) / 2, 0.6).normalized()
+        for v, co in moved.items(): v.co = co
     for v in bm.verts:
         x, y, z = v.co.x, v.co.y, v.co.z
         # Chin bar pushes forward and down; the back flares into a lip.
@@ -46,7 +71,7 @@ def sphere_mesh(name, keep, scale=1.0):
     bpy.context.scene.collection.objects.link(o)
     return o
 
-def finish(o, thickness, levels=3):
+def finish(o, thickness, levels=1 if preview else 2):
     s = o.modifiers.new("Solidify", "SOLIDIFY"); s.thickness = thickness; s.offset = -1; s.use_even_offset = True
     sub = o.modifiers.new("Sub", "SUBSURF"); sub.levels = levels; sub.render_levels = levels
     return o
@@ -68,19 +93,22 @@ for side in (-1, 1):
     bpy.ops.object.shade_smooth()
     pivots.append(pv)
 
-# Look: tilt the helmet a touch, as if the rider glanced at you.
-for o in [shell, visor, spoiler, *pivots]:
-    o.select_set(False)
+# Everything turns together, as if the sitter had just looked past you.
+helmet = [shell, visor, spoiler, *pivots]
 root = bpy.data.objects.new("Root", None); bpy.context.scene.collection.objects.link(root)
-for o in [shell, visor, spoiler, *pivots]:
-    o.parent = root
-root.rotation_euler = (math.radians(7), 0, math.radians(-36))
+for o in [*helmet, fit]: o.parent = root
+root.rotation_euler = (0, 0, math.radians(-17))
 
-camera((0.0, -5.6, 0.25), (0.0, 0.0, -0.06), lens=55)
-world("studio", 0.55, math.radians(140))
-area("Key", (-3.2, -1.6, 2.4), (math.radians(58), 0, math.radians(-62)), 1.6, 330)
-area("Rim", (2.8, 1.8, 1.6), (math.radians(65), 0, math.radians(125)), 1.4, 420, (0.85, 0.9, 1.0))
-area("Top", (0, 0, 3.4), (0, 0, 0), 3.0, 260)
+camera((0.0, -8.4, 0.05), (0.02, 0.0, -0.17), lens=104)
+world("studio", 0.42, math.radians(140))
+area("Key", (-3.4, -2.6, 2.6), (math.radians(60), 0, math.radians(-52)), 1.4, 420)
+area("Rim", (2.9, 1.9, 1.4), (math.radians(68), 0, math.radians(125)), 1.4, 460, (0.88, 0.92, 1.0))
+# One long strip, so the visor carries a horizon rather than windows.
+strip = area("Front", (-1.2, -4.6, 1.9), (math.radians(68), 0, math.radians(-14)), 7.0, 95, (1.0, 0.93, 0.86))
+strip.data.shape = "RECTANGLE"; strip.data.size_y = 0.42
+low = area("Low", (0.6, -4.4, -1.5), (math.radians(112), 0, math.radians(8)), 6.0, 34, (0.62, 0.72, 1.0))
+low.data.shape = "RECTANGLE"; low.data.size_y = 0.9
+area("Top", (0, 0.2, 3.4), (0, 0, 0), 2.4, 160)
 
 # Materials.
 def clay():
@@ -112,31 +140,44 @@ def livery():
     return m
 
 def visor_mat():
-    return principled("Visor", (0.62, 0.6, 0.58), rough=0.05, metal=1.0, **{"Thin Film Thickness": 380.0, "Thin Film IOR": 1.45})
+    return principled("Visor", (0.95, 0.56, 0.3), rough=0.13, metal=1.0, **{"Thin Film Thickness": 460.0, "Thin Film IOR": 1.6})
 
 def assign(o, mats):
     o.data.materials.clear()
     for m in mats: o.data.materials.append(m)
 
 interior = principled("Interior", srgb("#1a1a1c"), rough=0.9)
-CLAY = clay()
+BUST = clay()
+for o in head: assign(o, [BUST])
+assign(shell, [livery()]); assign(visor, [visor_mat()])
+assign(spoiler, [principled("Ink", srgb("#0d0e12"), rough=0.3, coat=1.0)])
+for pv in pivots: assign(pv, [principled("Chrome", (0.9, 0.9, 0.92), rough=0.08, metal=1.0)])
+def show(objects, on):
+    for o in objects: o.hide_render = not on
 
-def set_look(final):
-    shell_m = livery() if final else CLAY
-    assign(shell, [shell_m])
-    assign(visor, [visor_mat() if final else CLAY])
-    assign(spoiler, [principled("Ink", srgb("#0d0e12"), rough=0.3, coat=1.0) if final else CLAY])
-    for pv in pivots: assign(pv, [principled("Chrome", (0.9, 0.9, 0.92), rough=0.08, metal=1.0) if final else CLAY])
+show(helmet, False); render(os.path.join(out, "top.webp"), quality=88)
+show(helmet, True); render(os.path.join(out, "hidden.webp"), quality=88)
 
-set_look(False); render(os.path.join(out, "top.webp"), quality=88)
-set_look(True); render(os.path.join(out, "hidden.webp"), quality=88)
-
-# Normal + depth for refraction and parallax.
-nd = normal_depth_material(4.4, 6.8)
-for o in [shell, visor, spoiler, *pivots]: assign(o, [nd])
 sc = bpy.context.scene
 sc.world = None
 for l in [o for o in sc.objects if o.type == "LIGHT"]: l.hide_render = True
-sc.cycles.samples = 16; sc.cycles.use_denoising = False
+sc.cycles.use_denoising = False
 sc.render.resolution_percentage = 50
+
+# The clear shell: brightest where the surface turns away, nothing where it faces you.
+def rim(nodes, links):
+    lw = nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.22
+    p = nodes.new("ShaderNodeMath"); p.operation = "POWER"; p.inputs[1].default_value = 1.8
+    links.new(lw.outputs["Facing"], p.inputs[0]); return p.outputs[0]
+glass = emission_override("Glass", rim)
+for o in helmet: assign(o, [glass])
+show(head, False)
+sc.cycles.samples = 32
+render(os.path.join(out, "glass.webp"), quality=85, raw=True)
+
+# Bust normal and depth, for parallax.
+show(head, True); show(helmet, False)
+nd = normal_depth_material(7.0, 9.8)
+for o in head: assign(o, [nd])
+sc.cycles.samples = 16
 render(os.path.join(out, "nd.webp"), quality=92, raw=True)

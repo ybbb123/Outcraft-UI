@@ -66,6 +66,8 @@ export interface TextureOptions extends TargetOptions {
   height?: number;
   mipmaps?: boolean;
   flipY?: boolean;
+  /** Multiply colour by alpha on upload. Needed for cut-outs: otherwise filtering pulls in the colour of invisible pixels. */
+  premultiply?: boolean;
 }
 
 export interface GLStats {
@@ -297,6 +299,7 @@ export class GL {
         if (gone) return;
         gl.bindTexture(gl.TEXTURE_2D, handle);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!options.flipY);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!options.premultiply);
         if (source === null || ArrayBuffer.isView(source)) {
           texture.width = width ?? texture.width;
           texture.height = height ?? texture.height;
@@ -309,6 +312,7 @@ export class GL {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
         }
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         if (options.mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
       },
       dispose() {

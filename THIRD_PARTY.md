@@ -12,7 +12,9 @@ None of the Originals, Kit or CLI source is copied from another project. If that
 
 ## Pictures
 
-Every picture that ships with an Original was modelled and rendered for Outcraft in Blender, from the scripts in `assets-src/`. The renders are lit with the studio HDRI that comes with Blender, released as CC0 by Poly Haven (Greg Zaal). No scans, stock photographs or third-party models are used.
+Every picture that ships with an Original was modelled and rendered for Outcraft in Blender, from the scripts in `assets-src/`. The renders are lit with the studio HDRI that comes with Blender, released as CC0 by Poly Haven (Greg Zaal). No stock photographs are used, and one third-party model:
+
+- **Human Base Meshes** by Blender Studio, CC0: the head under the plaster in Liquid Cursor Reveal. Only the rendered pictures are included here, not the model. The helmet is ours.
 
 ## Fonts
 
