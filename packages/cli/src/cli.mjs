@@ -6,7 +6,7 @@ import { createInterface } from "node:readline/promises";
 import { CONFIG, detect, loadConfig, target, transform } from "./project.mjs";
 import { DEFAULT_REGISTRY, canonical, createRegistry } from "./registry.mjs";
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = code => s => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const c = { dim: paint(2), bold: paint(1), blue: paint(34), green: paint(32), yellow: paint(33), red: paint(31) };

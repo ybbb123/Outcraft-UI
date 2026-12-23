@@ -200,10 +200,11 @@ code, kbd, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .hero__copy p { font-size: var(--step-1); line-height: 1.35; letter-spacing: -0.015em; font-weight: 550; }
 .hero__copy p span { color: color-mix(in srgb, var(--paper) 58%, transparent); font-weight: 450; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.hero__copy .hero__then { flex-basis: 100%; margin-top: -8px; font-size: 0.86rem; font-weight: 450; letter-spacing: 0; text-align: right; color: color-mix(in srgb, var(--paper) 58%, transparent); }
+.hero__cta { display: grid; gap: 12px; justify-items: end; flex: none; }
+.hero__copy .hero__then { padding-right: 6px; font-size: 0.86rem; font-weight: 450; letter-spacing: 0; color: color-mix(in srgb, var(--paper) 62%, transparent); }
 .hero__then code { color: color-mix(in srgb, var(--paper) 82%, transparent); }
 @keyframes hero-copy { from { translate: 0 14px; filter: blur(6px); visibility: hidden; } }
-@media (max-width: 860px) { .hero__copy { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 860px) { .hero__copy { flex-direction: column; align-items: flex-start; } .hero__cta { justify-items: start; flex: 0 1 auto; } }
 @media (prefers-reduced-motion: reduce) { .hero { height: 100svh; margin-bottom: 0; } .hero__copy { animation: none; } }
 .home-paper { position: relative; z-index: 1; background: var(--paper); border-radius: 28px 28px 0 0; }
 

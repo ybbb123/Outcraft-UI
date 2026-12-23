@@ -1,6 +1,6 @@
 {
   "name": "outcraft",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Interfaces worth stopping for. Add interactive effects and accessible React components to your project as source you own.",
   "type": "module",
   "license": "MIT",
