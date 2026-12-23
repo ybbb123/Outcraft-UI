@@ -25,5 +25,6 @@ export function SiteToaster() {
     window.addEventListener(COPIED_EVENT, ask);
     return () => { window.removeEventListener(COPIED_EVENT, ask); clearTimeout(timer); };
   }, []);
-  return <Toaster position="bottom-right" />;
+  // Centred, so it never lands under the cursor on a button in the corner (hovering pauses its timer).
+  return <Toaster position="bottom-center" />;
 }

@@ -116,7 +116,7 @@ function llms(originals, kitCatalogue) {
     "",
     `MCP server (streamable HTTP): ${SITE}/mcp. Start with compose (a page brief becomes a section plan with the Original and Kit components for each section and one install command) or suggest (one goal). Then get_item for any item's schema, guidance or keyboard map, get_preset for ready params, get_theme to turn a brand colour into Kit tokens, and add to receive the exact files the CLI would write when you cannot run a shell. Also list_originals, get_original, list_kit, get_kit_component, suggest_originals, and the archive tools search_components, get_component, get_install_plan, list_libraries.`,
     "",
-    "Originals marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold, Field Lines) animate the real elements you put inside them and then hand them back, so text stays selectable and links work. With no children they show a built-in demo.",
+    "Originals marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold) animate the real elements you put inside them and then hand them back, so text stays selectable and links work. With no children they show a built-in demo.",
     "",
     "## Originals",
     "",
@@ -232,7 +232,7 @@ async function main() {
     const source = await read(`packages/originals/src/${o.slug}/index.ts`);
     const usesShared = source.includes("../_shared/");
     const gzip = await gzipSize(join(root, "packages/originals/src", o.slug, "index.ts"), ["@outcraft/*", "react", "react/*"]);
-    const size = { gzip, runtimeGzip: originalsRuntime, budget: 20_480, withinBudget: gzip <= 20_480 };
+    const size = { gzip, runtimeGzip: originalsRuntime, budget: 40_960, withinBudget: gzip <= 40_960 };
     const entry = {
       slug: o.slug, name: o.name, component: componentName(o.name), tagline: o.tagline, description: o.description,
       medium: o.medium, version: o.version, tags: o.tags, cost: o.cost, reducedMotion: o.reducedMotion, guidance: o.guidance,

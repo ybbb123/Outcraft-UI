@@ -5,7 +5,7 @@ import { FONT_STACKS, makeCanvas } from "../_shared/canvas";
 const schema = {
   text: p.text("Ink remembers\\nevery hand.", { label: "Text", group: "Type", maxLength: 80, description: "Use \\n for a line break." }),
   font: p.select("serif", ["serif", "sans", "script", "mono"] as const, { label: "Face", group: "Type" }),
-  size: p.number(0.19, { min: 0.05, max: 0.4, step: 0.005, label: "Size", group: "Type", description: "Cap height as a share of the frame height." }),
+  size: p.number(0.19, { min: 0.05, max: 0.6, step: 0.005, label: "Size", group: "Type", description: "Cap height as a share of the frame height." }),
   write: p.number(3.2, { min: 0.5, max: 10, step: 0.1, label: "Writing time", group: "Ink", description: "Seconds for the pen to lay down the whole text." }),
   bleed: p.number(0.5, { min: 0, max: 1.5, step: 0.01, label: "Bleed", group: "Ink", description: "How far wet ink travels along the paper fibres." }),
   dry: p.number(0.5, { min: 0.05, max: 2, step: 0.01, label: "Drying", group: "Ink" }),

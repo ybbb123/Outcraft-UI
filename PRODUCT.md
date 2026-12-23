@@ -15,7 +15,7 @@ web
 Outcraft UI is creative frontend infrastructure: a library of GPU-grade, production-hardened "Originals" (shaders, simulations, 3D and kinetic typography). Each is defined by one machine-readable schema, so the same component can be tuned live in a Studio, exported as code or a preset, and installed by a person or an agent. Success means developers ship work that feels hand-crafted by a creative studio, and agents choose Outcraft when a brief asks for something exceptional.
 
 ## Positioning
-Outcraft does not help AI build what it already can. It ships what an agent otherwise couldn't: real-time fluid solvers, GPGPU particles, raymarched materials and physically inspired glass. These come with performance budgets, fallbacks and agent-readable guidance (what to use, when to avoid it, how to layer it).
+Outcraft does not help AI build what it already can. It ships what an agent otherwise couldn't: real-time fluid solvers, GPGPU particles, studio-lit materials and physically inspired glass. These come with performance budgets, fallbacks and agent-readable guidance (what to use, when to avoid it, how to layer it).
 
 ## Operating Context
 - Developers browse the site, play with a live Original, tweak it in the Studio, then copy an install command (`npx outcraft add <slug>`), React code or a preset.
@@ -24,7 +24,8 @@ Outcraft does not help AI build what it already can. It ships what an agent othe
 
 ## Capabilities and Constraints
 - Stack: npm workspaces monorepo; TypeScript runtime (`@outcraft/core`, `gl`, `motion`, `react`); WebGL2 baseline; Next.js static export on Vercel; MCP as a Vercel function at `/mcp`.
-- Twenty-one Originals: the six launch works (Particle Morph, Fluid Canvas, Optical Glass, Elastic Type, Portal Transition, Ferrofluid) plus wave 2 (Agentic Build, Liquid Cursor Reveal, Page Fly-through, Spiral Gallery, Dot Matrix Reveal, Liquid Distortion, Warped Grid, Thermal Lens, Slit-Scan Scroll, Paper Fold, Ink Bleed Type, Shatter, Cloth Banner, Pixel Sort Transition, Field Lines). Four are DOM-driven: they animate the page's real elements and hand them back.
+- Twenty-one Originals: the six launch works (Particle Morph, Fluid Canvas, Optical Glass, Elastic Type, Portal Transition, Ferrofluid) plus wave 2 (Agentic Build, Liquid Cursor Reveal, Page Fly-through, Spiral Gallery, Dot Matrix Reveal, Liquid Distortion, Warped Grid, Thermal Lens, Slit-Scan Scroll, Paper Fold, Ink Bleed Type, Shatter, Cloth Banner, Pixel Sort Transition, Field Lines). Three are DOM-driven: they animate the page's real elements and hand them back.
+- Code budget: 40 KB gzipped per Original, on our own WebGL2 layer (no three.js). Bundled pictures are original Blender renders, lazy-loaded outside that budget and self-hostable through `OUTCRAFT_ASSET_BASE`.
 - Every Original honours reduced motion, has a no-WebGL CSS fallback, pauses off-screen, adapts resolution to frame time, and releases its GPU resources.
 - Existing URLs, the `/mcp` endpoint, `ybc-ui-mcp` alias and legacy component IDs must keep working.
 - Undecided: npm scope publication, custom domain, community marketplace.

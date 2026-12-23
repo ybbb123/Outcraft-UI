@@ -20,37 +20,37 @@
 
 ## Why this exists
 
-Coding agents can produce a competent button, card or modal in seconds. They cannot produce a stable fluid simulation, 300,000 particles morphing between typefaces, physically based glass with chromatic dispersion, or a ray-marched ferrofluid that holds 60 fps on a laptop and cleans up after itself. Those take weeks of shader work, performance tuning and edge-case hardening.
+Coding agents can produce a competent button, card or modal in seconds. They cannot produce a stable fluid simulation, 300,000 particles morphing between typefaces, physically based glass with chromatic dispersion, or a studio-lit ferrofluid that holds 60 fps on a laptop and cleans up after itself. Those take weeks of shader work, performance tuning and edge-case hardening.
 
 Outcraft does that work once, properly, and gives you the source.
 
 ## The Originals
 
-Twenty-one of them. The four marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold, Field Lines) animate your real markup and hand it back, so text stays selectable and links keep working.
+Twenty-one of them. Three of them (Agentic Build, Page Fly-through and Paper Fold) animate your real markup and hand it back, so text stays selectable and links keep working.
 
 | | What it is | Try it |
 |---|---|---|
-| **Agentic Build** | A swarm of named cursors builds your real page in front of you: marquees, snap guides, typed headlines. | [Studio](https://ybc-ui-components.vercel.app/originals/agentic-build) |
-| **Liquid Cursor Reveal** | Paint a liquid trail across a face and find the chrome helmet underneath, or any two images of yours. | [Studio](https://ybc-ui-components.vercel.app/originals/liquid-cursor-reveal) |
-| **Page Fly-through** | Your real sections hung in 3D space; the camera flies chapter to chapter. | [Studio](https://ybc-ui-components.vercel.app/originals/page-flythrough) |
-| **Spiral Gallery** | Your work curving through space on an endless, scroll-driven 3D spiral. | [Studio](https://ybc-ui-components.vercel.app/originals/spiral-gallery) |
-| **Dot Matrix Reveal** | A grid of glowing dots that sharpens into the real product screenshot. | [Studio](https://ybc-ui-components.vercel.app/originals/dot-matrix-reveal) |
-| **Liquid Distortion** | Drag through any picture and it flows like liquid, with chromatic edges. | [Studio](https://ybc-ui-components.vercel.app/originals/liquid-distortion) |
-| **Particle Morph** | Up to 300k GPU particles that form your words, shapes, 3D objects or images, cycling on their own. | [Studio](https://ybc-ui-components.vercel.app/originals/particle-morph) |
-| **Warped Grid** | A field of lines that bends around your cursor like spacetime: flat, tunnel or blueprint. | [Studio](https://ybc-ui-components.vercel.app/originals/warped-grid) |
-| **Thermal Lens** | A heat camera you hold over the page; it warms where it lingers and shows a hidden layer. | [Studio](https://ybc-ui-components.vercel.app/originals/thermal-lens) |
-| **Slit-Scan Scroll** | Every row of the picture lives a moment in the past; scroll and motion smear through time. | [Studio](https://ybc-ui-components.vercel.app/originals/slit-scan-scroll) |
-| **Paper Fold** | Real sections arrive folded like a map and open crease by crease, text still selectable. | [Studio](https://ybc-ui-components.vercel.app/originals/paper-fold) |
-| **Ink Bleed Type** | Type written in wet ink that creeps along the paper fibres and dries at the edges. | [Studio](https://ybc-ui-components.vercel.app/originals/ink-bleed-type) |
-| **Shatter** | Click and the picture cracks into glass, hangs in the air, and mends. | [Studio](https://ybc-ui-components.vercel.app/originals/shatter) |
-| **Cloth Banner** | Your print on simulated cloth, moving in the wind and swaying from your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/cloth-banner) |
-| **Pixel Sort Transition** | Images melt into sorted streaks of light, then condense into the next. | [Studio](https://ybc-ui-components.vercel.app/originals/pixel-sort-transition) |
-| **Field Lines** | Your page elements become electric charges; the field between them is drawn live. | [Studio](https://ybc-ui-components.vercel.app/originals/field-lines) |
-| **Fluid Canvas** | Real stable-fluids simulation: paint with the cursor, reveal content, or distort an image. | [Studio](https://ybc-ui-components.vercel.app/originals/fluid-canvas) |
-| **Optical Glass** | Refraction, dispersion, frost, iridescence and caustics over whatever sits behind it. | [Studio](https://ybc-ui-components.vercel.app/originals/optical-glass) |
-| **Elastic Type** | Headlines on a spring-mass mesh: push, drag and shock-wave them. | [Studio](https://ybc-ui-components.vercel.app/originals/elastic-type) |
-| **Portal Transition** | Ink, dissolve, shatter and warp transitions between images, slides or routes. | [Studio](https://ybc-ui-components.vercel.app/originals/portal-transition) |
-| **Ferrofluid** | A ray-marched magnetic liquid that spikes toward your cursor, or to a beat. | [Studio](https://ybc-ui-components.vercel.app/originals/ferrofluid) |
+| **Agentic Build** | A crew of named cursors builds your real page, element by element. | [Studio](https://ybc-ui-components.vercel.app/originals/agentic-build) |
+| **Liquid Cursor Reveal** | Paint liquid across a plaster study and find the finished piece beneath it. | [Studio](https://ybc-ui-components.vercel.app/originals/liquid-cursor-reveal) |
+| **Page Fly-through** | Your sections stand up on a road through space, and the camera drives you from one to the next. | [Studio](https://ybc-ui-components.vercel.app/originals/page-flythrough) |
+| **Spiral Gallery** | Your work on sheets of paper, winding through space. Grab it, fling it, open one. | [Studio](https://ybc-ui-components.vercel.app/originals/spiral-gallery) |
+| **Dot Matrix Reveal** | An LED wall of glowing dots that sparks, blooms and resolves into the real thing. | [Studio](https://ybc-ui-components.vercel.app/originals/dot-matrix-reveal) |
+| **Liquid Distortion** | Pull a finger through the picture. It swirls, refracts and heals. | [Studio](https://ybc-ui-components.vercel.app/originals/liquid-distortion) |
+| **Particle Morph** | Hundreds of thousands of particles that become your words. | [Studio](https://ybc-ui-components.vercel.app/originals/particle-morph) |
+| **Warped Grid** | A flat, perfect grid, printed on something elastic. | [Studio](https://ybc-ui-components.vercel.app/originals/warped-grid) |
+| **Thermal Lens** | Hold an infrared camera over the picture and see what is still warm. | [Studio](https://ybc-ui-components.vercel.app/originals/thermal-lens) |
+| **Slit-Scan Scroll** | Scroll turns the page like a tower, and every row turns a moment late. | [Studio](https://ybc-ui-components.vercel.app/originals/slit-scan-scroll) |
+| **Paper Fold** | Your sections arrive folded like a map and open crease by crease. | [Studio](https://ybc-ui-components.vercel.app/originals/paper-fold) |
+| **Ink Bleed Type** | Your words in wet ink. It wicks into the fibres and blooms. | [Studio](https://ybc-ui-components.vercel.app/originals/ink-bleed-type) |
+| **Shatter** | Tap the glass. The picture breaks, hangs in the air, and falls away to the next. | [Studio](https://ybc-ui-components.vercel.app/originals/shatter) |
+| **Cloth Banner** | Your print on real cloth, moving in the wind and swaying from your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/cloth-banner) |
+| **Pixel Sort Transition** | One picture comes apart into sorted light, and the same pixels build the next. | [Studio](https://ybc-ui-components.vercel.app/originals/pixel-sort-transition) |
+| **Field Lines** | Thousands of steel filings, combed by the magnet under your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/field-lines) |
+| **Fluid Canvas** | Real fluid dynamics you can paint with. | [Studio](https://ybc-ui-components.vercel.app/originals/fluid-canvas) |
+| **Optical Glass** | Physically inspired glass that bends whatever sits behind it. | [Studio](https://ybc-ui-components.vercel.app/originals/optical-glass) |
+| **Elastic Type** | Typography with mass, momentum and a sense of humour. | [Studio](https://ybc-ui-components.vercel.app/originals/elastic-type) |
+| **Portal Transition** | An opening tears through the picture, and the next room is behind it. | [Studio](https://ybc-ui-components.vercel.app/originals/portal-transition) |
+| **Ferrofluid** | Black magnetic liquid on a studio table. It rises, and spikes, under your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/ferrofluid) |
 
 ## Quick start
 
@@ -96,8 +96,18 @@ npx outcraft@latest add select command toast
 - **One animation loop, one shared WebGL context.** Put a dozen Originals on a page; off-screen ones cost nothing.
 - **Adaptive quality.** Device tiers cap particle counts and ray-march steps, and a frame-time governor trades resolution for frame rate before you notice.
 - **Leak-free by test.** Every GPU object is counted. The [quality harness](https://ybc-ui-components.vercel.app/lab?harness) mounts, updates and disposes each Original repeatedly and checks the count returns to zero.
-- **Small.** Each Original is 3–10 KB gzipped (budget: 20 KB); the shared runtime is about 13 KB. Measured on every build by `npm run registry`.
+- **Small.** Every Original is measured against a 40 KB gzipped code budget, and most are a fraction of it; the shared runtime is about 13 KB. Pictures some of them use (a few hundred KB at most) load lazily, and you can host them yourself. Measured on every build by `npm run registry`.
 - **Accessible and resilient.** Reduced motion is honoured per Original, keyboard arrows drive the pointer, lost GPU contexts are restored, and browsers without WebGL2 get a CSS rendition.
+
+### Bundled pictures
+
+Some Originals come with their own renders, made in Blender for Outcraft (scripts in [`assets-src`](assets-src)). By default they load from the Outcraft site. To host them yourself, copy `apps/web/public/assets/originals/<slug>/` to your server and set the origin before mounting:
+
+```js
+globalThis.OUTCRAFT_ASSET_BASE = "https://your.cdn"; // or "" for the same origin
+```
+
+Passing your own images avoids them altogether.
 
 ## For coding agents
 
@@ -172,3 +182,7 @@ Write `packages/originals/src/<slug>/index.ts` with `defineOriginal({ schema, pr
 ## License
 
 [MIT](LICENSE)
+
+---
+
+If Outcraft saved you an afternoon, [a star](https://github.com/ybbb123/Outcraft-UI) helps the next person find it.

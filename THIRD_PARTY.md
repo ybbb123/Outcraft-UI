@@ -6,6 +6,14 @@ Outcraft's own code is MIT licensed (see `LICENSE`). This file lists what Outcra
 
 None of the Originals, Kit or CLI source is copied from another project. If that changes, the source, its licence (MIT, Apache-2.0 or BSD only) and the files it landed in are recorded here.
 
+## Used on the website only
+
+- **Lenis** by darkroom.engineering, MIT licence: smooth scrolling. Installed from npm; no Original, Kit component or CLI install includes it.
+
+## Pictures
+
+Every picture that ships with an Original was modelled and rendered for Outcraft in Blender, from the scripts in `assets-src/`. The renders are lit with the studio HDRI that comes with Blender, released as CC0 by Poly Haven (Greg Zaal). No scans, stock photographs or third-party models are used.
+
 ## Fonts
 
 - **Geist** and **Geist Mono** by Vercel, SIL Open Font License 1.1, loaded through the `geist` npm package on the website only. Kit components fall back to the system font stack when Geist is absent.
@@ -19,7 +27,8 @@ Techniques and published specifications studied while building Outcraft. Nothing
 - React Aria, Radix, Base UI, Ariakit, Headless UI and Zag.js (all MIT or Apache-2.0): focus management, dismissable layers and typeahead behaviour, compared to settle edge cases.
 - Motion and react-spring (MIT): interruptible springs that keep velocity.
 - Vaul and Sonner (MIT): drag-to-dismiss thresholds and toast stacking ideas.
-- Jos Stam, "Stable Fluids" (1999), and GPU Gems chapter 38: the Fluid Canvas solver.
+- Published descriptions of slit-scan photography, pixel sorting, magnetic field simulation and paper hinges, listed in the pull request that rebuilt those Originals. No code was taken from them.
+- Jos Stam, "Stable Fluids" (1999), and GPU Gems chapter 38: the solver behind Fluid Canvas and the other liquid Originals.
 
 ## Archive
 
