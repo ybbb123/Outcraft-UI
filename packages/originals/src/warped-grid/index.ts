@@ -7,14 +7,14 @@ const schema = {
   lineWidth: p.number(1, { min: 0.5, max: 4, step: 0.05, unit: "px", label: "Line width", group: "Grid" }),
   major: p.number(4, { min: 0, max: 10, step: 1, label: "Major lines", group: "Grid", description: "Every nth line is drawn heavier. 0 keeps them all equal." }),
   force: p.select("pull", ["pull", "push", "twist"] as const, { label: "Cursor force", group: "Force", description: "pull gathers the sheet, push magnifies it, twist winds it up." }),
-  strength: p.number(0.8, { min: 0, max: 1, step: 0.01, label: "Strength", group: "Force" }),
-  reach: p.number(0.24, { min: 0.08, max: 0.6, step: 0.01, label: "Reach", group: "Force", description: "Radius of the cursor's pull, as a share of the height." }),
-  ripple: p.number(1, { min: 0, max: 2, step: 0.01, label: "Click ripple", group: "Force" }),
+  strength: p.number(0.28, { min: 0, max: 1, step: 0.01, label: "Strength", group: "Force" }),
+  reach: p.number(0.18, { min: 0.08, max: 0.6, step: 0.01, label: "Reach", group: "Force", description: "Radius of the cursor's pull, as a share of the height." }),
+  ripple: p.number(0.25, { min: 0, max: 2, step: 0.01, label: "Click ripple", group: "Force" }),
   tension: p.number(0.5, { min: 0, max: 1, step: 0.01, label: "Tension", group: "Material", description: "Tight sheets snap and ring; loose ones wallow." }),
-  damping: p.number(0.35, { min: 0, max: 1, step: 0.01, label: "Damping", group: "Material" }),
+  damping: p.number(0.85, { min: 0, max: 1, step: 0.01, label: "Damping", group: "Material", description: "High: eases back without a wobble. Low: rings like a drum skin." }),
   idle: p.boolean(true, { label: "Move when idle", group: "Material", description: "A slow, wandering pull keeps the sheet alive until the pointer arrives." }),
   line: p.color("#17171b", { label: "Ink", group: "Look" }),
-  accent: p.color("#ff3d14", { label: "Strain", group: "Look", description: "Ink heats toward this colour where the sheet is stretched or squeezed." }),
+  accent: p.color("#17171b", { label: "Strain", group: "Look", description: "Ink shifts toward this colour where the sheet is stretched or squeezed. Match it to the ink for a single-colour grid." }),
   background: p.color("#f3f1ec", { label: "Background", group: "Look" }),
 };
 type Params = ParamsOf<typeof schema>;
@@ -110,9 +110,9 @@ export const warpedGrid = defineOriginal({
   name: "Warped Grid",
   tagline: "A flat, perfect grid, printed on something elastic.",
   description:
-    "A front-facing grid drawn on a simulated elastic sheet. The cursor gathers it, magnifies it or winds it up; grab it and drag to stretch it by hand; let go and it recoils, rings and settles flat again. Clicks send a wave through the material. Lines are real geometry at a constant width, so they stay crisp however hard the sheet is pulled, and the ink heats up where it strains.",
+    "A front-facing grid drawn on a simulated elastic sheet. The cursor gathers it, magnifies it or winds it up; grab it and drag to stretch it by hand; let go and it eases flat again. By default it barely leans toward the pointer; turn up Strength and turn down Damping for a sheet that rings. Lines are real geometry at a constant width, so they stay crisp however hard the sheet is pulled.",
   medium: "WebGL2 · spring-mass sheet · cubic-smoothed line geometry",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["technical", "calm", "playful", "editorial"],
     capability: ["physics", "shader"],
@@ -123,16 +123,17 @@ export const warpedGrid = defineOriginal({
   schema,
   presets: {
     drafting: {},
-    midnight: { background: "#08090d", line: "#c9d2ea", accent: "#5b7cff" },
-    checker: { pattern: "checker", density: 14, force: "push", strength: 1, reach: 0.34, accent: "#17171b" },
-    vortex: { force: "twist", reach: 0.4, strength: 1, background: "#ff4a1c", line: "#ffffff", accent: "#ffffff", major: 0, density: 28 },
+    midnight: { background: "#08090d", line: "#c9d2ea", accent: "#c9d2ea" },
+    checker: { pattern: "checker", density: 14, force: "push", strength: 0.4, reach: 0.28 },
+    twist: { force: "twist", reach: 0.3, strength: 0.35, background: "#ff4a1c", line: "#ffffff", accent: "#ffffff", major: 0, density: 28 },
     blueprint: { background: "#1238c9", line: "#dfe7ff", accent: "#ffffff", major: 5, density: 30 },
-    halftone: { pattern: "dots", density: 34, force: "push", reach: 0.3, background: "#e9e4d8", accent: "#ff3d14" },
+    halftone: { pattern: "dots", density: 34, force: "push", reach: 0.24, background: "#e9e4d8" },
+    lively: { strength: 0.8, reach: 0.24, ripple: 1, damping: 0.2, accent: "#ff3d14" },
   },
   reducedMotion: "slow",
   fallback: "linear-gradient(#17171b2e 1px, transparent 1px) 0 0 / 36px 36px, linear-gradient(90deg, #17171b2e 1px, #f3f1ec 1px) 0 0 / 36px 36px",
   guidance: {
-    summary: "A flat, front-facing elastic grid that warps under the cursor and springs back.",
+    summary: "A flat, front-facing elastic grid that leans gently toward the cursor and settles.",
     use: ["Hero backgrounds for technical, AI or developer products", "Event and launch pages", "Behind short headlines where motion should feel physical but calm"],
     avoid: ["Behind long body text (lines compete with text)", "Dense data UIs"],
     notes: ["The simulation is a few thousand nodes and the drawing is plain geometry, so it is safe on phones.", "Turn off Move when idle for a still grid that only reacts to the visitor.", "The checker pattern is high contrast; keep it away from text and use it at section scale."],
@@ -183,7 +184,7 @@ export const warpedGrid = defineOriginal({
     function simulate(steps: number) {
       const h = (2 * halfY) / (NY - 1);
       const stiff = 0.35 + params.tension * 2.2;            // wave speed, in stage heights per second
-      const spread = (stiff * stiff) / (h * h), home = 14 + params.tension * 60, drag = 1.2 + params.damping * 9;
+      const spread = (stiff * stiff) / (h * h), home = 14 + params.tension * 60, drag = 1.2 + params.damping * 16;
       const r2 = params.reach * params.reach, twist = params.force === "twist", push = params.force === "push";
       const gain = params.strength * (push ? 1.15 : twist ? 2.6 : 0.86);
       for (let s = 0; s < steps; s++) {
@@ -201,7 +202,7 @@ export const warpedGrid = defineOriginal({
               else { const f = (push ? 1 : -1) * gain * w; tx = dx * f; ty = dy * f; }
               const hold = 900 * cursor.on * Math.min(1, w * 6);
               ax += hold * (tx - u[k]!); ay += hold * (ty - u[k + 1]!);
-              ax -= 26 * cursor.on * w * v[k]!; ay -= 26 * cursor.on * w * v[k + 1]!;
+              ax -= 44 * cursor.on * w * v[k]!; ay -= 44 * cursor.on * w * v[k + 1]!;
             }
           }
           if (grab.on > 0.002) {
@@ -228,10 +229,10 @@ export const warpedGrid = defineOriginal({
         const present = pt.inside && (held || pt.idle < 6);
         let gx = px, gy = py, goal = present ? 1 : 0;
         if (!present && params.idle) {
-          const t = frame.time * 0.35;
+          const t = frame.time * 0.2;
           gx = Math.sin(t * 1.1) * Math.min(0.42, aspect * 0.28); gy = Math.sin(t * 1.7 + 0.8) * 0.2; goal = 0.85;
         }
-        const follow = 1 - Math.exp(-dt * (present ? 16 : 3));
+        const follow = 1 - Math.exp(-dt * (present ? 8 : 2));
         if (cursor.on < 0.01) { cursor.x = gx; cursor.y = gy; }
         cursor.x += (gx - cursor.x) * follow; cursor.y += (gy - cursor.y) * follow;
 
@@ -247,7 +248,7 @@ export const warpedGrid = defineOriginal({
         presses = pt.presses;
         if (!pt.down) held = false;
         if (held) {
-          const dx = px - grab.x, dy = py - grab.y, d = Math.hypot(dx, dy), max = params.reach * 0.95;
+          const dx = px - grab.x, dy = py - grab.y, d = Math.hypot(dx, dy), max = params.reach * (0.25 + params.strength * 0.85);
           // Resists more the further it is pulled, and never far enough to fold over itself.
           const k = d > 1e-4 ? (max * (1 - Math.exp(-d / max))) / d : 0;
           grab.dx = dx * k; grab.dy = dy * k;

@@ -12,15 +12,15 @@ const schema = {
   font: p.select("serif", ["serif", "sans", "mono"] as const, { label: "Typeface", group: "Subject" }),
   ink: p.color("#ffffff", { label: "Text colour", group: "Subject" }),
   background: p.color("#0c0c10", { label: "Background", group: "Subject", description: "Shown while the image loads, and behind transparent images." }),
-  strength: p.number(1, { min: 0, max: 2.5, step: 0.01, label: "Push", group: "Liquid", description: "How far a stroke carries the picture." }),
-  radius: p.number(0.11, { min: 0.03, max: 0.3, step: 0.005, label: "Brush", group: "Liquid" }),
-  gel: p.number(1, { min: 0, max: 2, step: 0.01, label: "Gel", group: "Liquid", description: "Thickness of the clear layer each stroke leaves behind." }),
-  viscosity: p.number(0.45, { min: 0, max: 1, step: 0.01, label: "Viscosity", group: "Liquid", description: "Low: watery, keeps swirling. High: stops with your hand, like honey." }),
-  swirl: p.number(0.15, { min: 0, max: 1, step: 0.01, label: "Swirl", group: "Liquid" }),
-  heal: p.number(0.6, { min: 0, max: 2, step: 0.01, label: "Heal", group: "Liquid", description: "How quickly the picture pulls itself back together. 0 keeps every stroke." }),
-  dispersion: p.number(0.7, { min: 0, max: 2, step: 0.01, label: "Dispersion", group: "Look", description: "Splits colour where the gel bends light hardest." }),
-  gloss: p.number(0.8, { min: 0, max: 2, step: 0.01, label: "Gloss", group: "Look" }),
-  ambient: p.boolean(true, { label: "Move when idle", group: "Liquid", description: "An unseen hand draws slow strokes until someone touches it." }),
+  strength: p.number(0.45, { min: 0, max: 2.5, step: 0.01, label: "Push", group: "Liquid", description: "How far a stroke carries the picture." }),
+  radius: p.number(0.09, { min: 0.03, max: 0.3, step: 0.005, label: "Brush", group: "Liquid" }),
+  gel: p.number(0.3, { min: 0, max: 2, step: 0.01, label: "Gel", group: "Liquid", description: "Thickness of the clear layer each stroke leaves behind." }),
+  viscosity: p.number(0.72, { min: 0, max: 1, step: 0.01, label: "Viscosity", group: "Liquid", description: "Low: watery, keeps swirling. High: stops with your hand, like honey." }),
+  swirl: p.number(0.04, { min: 0, max: 1, step: 0.01, label: "Swirl", group: "Liquid" }),
+  heal: p.number(1.4, { min: 0, max: 2, step: 0.01, label: "Heal", group: "Liquid", description: "How quickly the picture pulls itself back together. 0 keeps every stroke." }),
+  dispersion: p.number(0.2, { min: 0, max: 2, step: 0.01, label: "Dispersion", group: "Look", description: "Splits colour where the gel bends light hardest." }),
+  gloss: p.number(0.25, { min: 0, max: 2, step: 0.01, label: "Gloss", group: "Look" }),
+  ambient: p.boolean(true, { label: "Move when idle", group: "Liquid", description: "The picture breathes very slightly until someone touches it." }),
 };
 type Params = ParamsOf<typeof schema>;
 
@@ -95,7 +95,7 @@ export const liquidDistortion = defineOriginal({
   description:
     "The picture floats on a real fluid. Strokes push an incompressible flow that carries the image and its type into curls, and leave a bead of clear gel behind that bends the light, splits it into colour at the edges and catches a studio window. Then the surface slowly pulls itself back together. The displacement is tracked, not the pixels, so the image stays full resolution however far it is dragged.",
   medium: "WebGL2 · stable-fluids solver · backward-mapped advection · spectral refraction",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["sensual", "playful", "editorial", "fluid"],
     capability: ["image", "typography", "simulation", "shader"],
@@ -106,10 +106,11 @@ export const liquidDistortion = defineOriginal({
   schema,
   presets: {
     satin: {},
-    honey: { viscosity: 0.95, gel: 1.6, radius: 0.15, swirl: 0.1, heal: 0.25, dispersion: 0.4 },
-    water: { viscosity: 0.05, gel: 0.45, swirl: 0.3, heal: 0.9, strength: 1.2, text: "" },
-    prism: { dispersion: 2, gel: 1.4, gloss: 1.2, text: "Prism", font: "sans" },
-    "finger paint": { heal: 0, gel: 0, dispersion: 0.2, gloss: 0, strength: 1.4 },
+    honey: { viscosity: 0.95, gel: 0.8, radius: 0.13, heal: 0.6, gloss: 0.5 },
+    water: { viscosity: 0.3, gel: 0.2, swirl: 0.12, heal: 1.1, text: "" },
+    prism: { dispersion: 1.2, gel: 0.7, gloss: 0.6, text: "Prism", font: "sans" },
+    expressive: { strength: 1, radius: 0.11, gel: 1, viscosity: 0.45, swirl: 0.15, heal: 0.6, dispersion: 0.7, gloss: 0.8 },
+    "finger paint": { heal: 0, gel: 0, gloss: 0, strength: 1.2 },
   },
   reducedMotion: "slow",
   fallback: "linear-gradient(110deg, #1c2be0, #6a4cff 30%, #ff5a8a 50%, #ff4214 70%, #ffb04a)",
@@ -185,7 +186,7 @@ export const liquidDistortion = defineOriginal({
         let x = pt.x, y = pt.y, on = touched;
         if (!touched && params.ambient) {
           // The unseen hand: a slow, never-repeating loop that lifts off now and then.
-          const t = frame.time * 0.55 + 1.2;
+          const t = frame.time * 0.26 + 1.2;
           x = 0.5 + Math.sin(t * 1.0) * 0.3 + Math.sin(t * 2.3) * 0.07; y = 0.5 + Math.sin(t * 1.63 + 0.9) * 0.24;
           on = Math.sin(t * 0.7) > -0.55;
         }
@@ -195,7 +196,9 @@ export const liquidDistortion = defineOriginal({
         const dx = x - px, dy = y - py, moved = Math.hypot(dx * aspect, dy);
         if (dt > 0) {
           if (on && moved > 1e-5) {
-            const gain = (params.strength * 0.17) / dt;
+            // A flick carries no further than a firm stroke: speed above about one stage height a second is compressed.
+            const speed = moved / dt, ease = 1 / Math.sqrt(1 + speed * speed);
+            const gain = (params.strength * 0.17 * ease * (touched ? 1 : 0.6)) / dt;
             fluid.push(px, py, x, y, (dx / fluid.texel[0]!) * gain, (dy / fluid.texel[1]!) * gain, brush);
           }
           const v = params.viscosity;
@@ -204,7 +207,7 @@ export const liquidDistortion = defineOriginal({
           gl.pass(carry, field.write, {
             uField: field.read, uV: fluid.velocity, uTexel: fluid.texel, uFrom: from, uTo: to, uDt: dt, uAspect: aspect,
             uHeal: params.heal, uDry: 0.25 + params.heal * 0.5, uRadius: brush * 0.8, uTension: 1 - Math.exp(-dt * 34),
-            uDeposit: on && params.gel > 0 ? Math.min(1, moved * 60) : 0,
+            uDeposit: on && params.gel > 0 ? Math.min(1, moved * 60) * (touched ? 1 : 0.35) : 0,
           });
           field.swap();
         }
