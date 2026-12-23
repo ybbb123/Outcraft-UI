@@ -27,7 +27,6 @@ Techniques and published specifications studied while building Outcraft. Nothing
 - React Aria, Radix, Base UI, Ariakit, Headless UI and Zag.js (all MIT or Apache-2.0): focus management, dismissable layers and typeahead behaviour, compared to settle edge cases.
 - Motion and react-spring (MIT): interruptible springs that keep velocity.
 - Vaul and Sonner (MIT): drag-to-dismiss thresholds and toast stacking ideas.
-- Published descriptions of slit-scan photography, pixel sorting, magnetic field simulation and paper hinges, listed in the pull request that rebuilt those Originals. No code was taken from them.
 - Jos Stam, "Stable Fluids" (1999), and GPU Gems chapter 38: the solver behind Fluid Canvas and the other liquid Originals.
 
 ## Archive
