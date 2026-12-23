@@ -202,7 +202,7 @@ export const fluidCanvas = defineOriginal({
       update(next) { params = next; syncImage(); },
       frame(frame) {
         const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer;
-        if (!warm) { warm = true; for (let i = 0; i < 150; i++) { clock += 1 / 60; hue += 0.004; wander(1 / 60, 1.2); step(1 / 60); } }
+        if (!warm) { warm = true; for (let i = 0; i < 380; i++) { clock += 1 / 60; hue += 0.004; wander(1 / 60, 1.2); step(1 / 60); } }
         clock += dt; hue += dt * 0.16;
         if (presses >= 0 && pt.presses !== presses) {
           // A drop lands: a ring of push outward, and a bloom of ink.
