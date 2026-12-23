@@ -53,7 +53,7 @@ Geist Sans and Geist Mono. One fluid scale (`--step--1` to `--step-5`). Headings
 
 ## Asking for stars
 
-Three places, none of which interrupt: the header link (the count shows only once it reaches 25), one toast after a visitor's first copy, once ever, and a line at the end of the docs and README. Never on load, never a modal, never twice.
+Quiet places only: the header link (the count shows only once it reaches 25), the footer link, a line at the end of the docs and README, and one toast after a visitor's first copy, once ever. Never on load, never a modal, never twice.
 
 ## Accessibility
 

@@ -70,7 +70,7 @@ import { FluidCanvas } from "@/components/outcraft/fluid-canvas";
 - Off-screen pausing, adaptive resolution, reduced motion, lost-context recovery and a no-WebGL fallback are built in. Do not add your own rAF loops, resize observers or visibility checks around them.
 - Use at most one `high` cost Original in view at a time. Several on one page share a WebGL context automatically.
 - DOM-driven Originals (`agentic-build`, `page-flythrough`, `paper-fold`) animate the real elements you pass as children and then hand them back, so text stays selectable and links work. With no children they show a built-in demo, so always pass the page's own content.
-- Bundled pictures load from the Outcraft site unless you pass your own `images`/`image`. To self-host them, copy `/assets/originals/<slug>/` and set `globalThis.OUTCRAFT_ASSET_BASE` before mounting.
+- Bundled pictures load from the Outcraft site unless you pass your own `images`/`image`. To self-host them, copy `/assets/originals/<slug>/` (and `/assets/originals/series/`, which several share) and set `globalThis.OUTCRAFT_ASSET_BASE` before mounting.
 - For non-React code, use `mount(element, engine, { preset, params })` from `@/lib/outcraft/core`, and call `dispose()` when done.
 
 ## Tune

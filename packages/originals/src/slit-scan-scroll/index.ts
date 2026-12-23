@@ -1,6 +1,7 @@
 import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
 import { FULLSCREEN_VERTEX, HASH, HEADER, type Texture } from "@outcraft/gl";
 import { imageList, trackProgress } from "../_shared/series";
+import { focusable } from "../_shared/focusable";
 
 const MAX = 8;
 const schema = {
@@ -160,6 +161,7 @@ export const slitScanScroll = defineOriginal({
       if (by && params.drive !== "scroll") { goal = Math.round(goal) + by; rest = 0; e.preventDefault(); }
     };
     host.addEventListener("keydown", onKey);
+    const unfocus = focusable(host, "Picture tower. Arrow keys turn it."), cursor = host.style.cursor;
 
     return {
       resize(w, h) { width = w; height = h; },
@@ -215,7 +217,7 @@ export const slitScanScroll = defineOriginal({
         });
         gl.fullscreen();
       },
-      dispose() { disposed = true; host.style.cursor = ""; host.removeEventListener("keydown", onKey); },
+      dispose() { disposed = true; host.style.cursor = cursor; unfocus(); host.removeEventListener("keydown", onKey); },
     };
   },
 });

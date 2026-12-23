@@ -101,7 +101,7 @@ npx outcraft@latest add select command toast
 
 ### Bundled pictures
 
-Some Originals come with their own renders, made in Blender for Outcraft (scripts in [`assets-src`](assets-src)). By default they load from the Outcraft site. To host them yourself, copy `apps/web/public/assets/originals/<slug>/` to your server and set the origin before mounting:
+Some Originals come with their own renders, made in Blender for Outcraft (scripts in [`assets-src`](assets-src)). By default they load from the Outcraft site. To host them yourself, copy `apps/web/public/assets/originals/<slug>/` (and `series/` beside it, which several share) to your server and set the origin before mounting:
 
 ```js
 globalThis.OUTCRAFT_ASSET_BASE = "https://your.cdn"; // or "" for the same origin

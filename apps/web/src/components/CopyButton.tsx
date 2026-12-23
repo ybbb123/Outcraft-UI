@@ -8,6 +8,7 @@ export const COPIED_EVENT = "outcraft:copied";
 export async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
+    window.dispatchEvent(new Event(COPIED_EVENT));
     return true;
   } catch {
     const area = document.createElement("textarea");
@@ -18,6 +19,7 @@ export async function copyText(text: string) {
     area.select();
     const ok = document.execCommand("copy");
     area.remove();
+    if (ok) window.dispatchEvent(new Event(COPIED_EVENT));
     return ok;
   }
 }
@@ -29,7 +31,6 @@ export function useCopy() {
     copy: async (text: string) => {
       if (await copyText(text)) {
         setCopied(true);
-        window.dispatchEvent(new Event(COPIED_EVENT));
         setTimeout(() => setCopied(false), 1600);
       }
     },

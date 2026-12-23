@@ -11,7 +11,7 @@ const models = [
   { id: "local", name: "Llama 4 8B", provider: "Local", tags: ["Offline"], context: 128_000 },
 ];
 
-const ANSWER = "Ferrofluid spikes form where magnetic pressure beats surface tension. The Original fakes that balance with a height field: each frame, spikes grow toward the cursor's field strength and relax under a spring, so they feel heavy rather than springy. Raymarching the field gives the chrome its depth.";
+const ANSWER = "Ferrofluid spikes form where magnetic pressure beats surface tension. The Original models that balance as a lit distance field: each frame, spikes grow toward the cursor's field strength and relax under a spring, so they feel heavy rather than springy. Raymarching the field gives the chrome its depth.";
 
 /** Runs a scripted agent turn so every AI component is seen working together. */
 function useScriptedTurn() {

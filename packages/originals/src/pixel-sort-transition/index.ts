@@ -143,7 +143,14 @@ export const pixelSortTransition = defineOriginal({
         ctx.loadImage(src).then(img => {
           if (disposed || !pictures.includes(pic)) return;
           pic.img = img; pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); pic.tex.upload(img); ctx.invalidate();
-        }).catch(() => {});
+        }).catch(() => {
+          // A picture that won't load drops out of the show instead of stopping it.
+          const at = pictures.indexOf(pic);
+          if (disposed || at < 0 || pictures.length < 2) return;
+          pictures.splice(at, 1); pic.tex.dispose(); pic.sorted.dispose();
+          if (at < current) current--;
+          current %= pictures.length; t = 0; moving = false; ctx.invalidate();
+        });
         return pic;
       });
     }
@@ -202,7 +209,7 @@ export const pixelSortTransition = defineOriginal({
           // Each picture gets a rest at either end of its stretch of track.
           const x = track * (n - 1), i = Math.min(n - 2, Math.floor(x));
           if (i !== current) { current = i; announce(); }
-          from = i; to = i + 1; t = Math.max(0, Math.min(1, (x - i - 0.12) / 0.76)); moving = t > 0 && t < 1; seed = i + 1;
+          from = i; to = i + 1; t = Math.max(0, Math.min(1, (x - i - 0.12) / 0.76)); if (ctx.reducedMotion) t = Math.round(t); moving = t > 0 && t < 1; seed = i + 1;
         } else if (n > 1) {
           rest += dt;
           if (!moving && (clicked || (params.drive !== "click" && rest > params.hold))) { moving = true; t = 0; seed = 1 + ((current * 7.31) % 97); }

@@ -190,7 +190,10 @@ export const fluidCanvas = defineOriginal({
 
     return {
       resize(w, h) {
+        // The frame governor nudges the size; the ink on the page must survive that.
+        const same = warm && Math.abs(w / h - aspect) < 0.01 && w / width < 2 && width / w < 2;
         width = w; height = h; aspect = w / h;
+        if (same) return;
         fluid.resize(w, h);
         const base = Math.min(DYE_RES[ctx.quality], Math.max(w, h)), dw = aspect >= 1 ? base : Math.round(base * aspect), dh = aspect >= 1 ? Math.round(base / aspect) : base;
         dye.resize(dw, dh); dyeTexel[0] = 1 / dw; dyeTexel[1] = 1 / dh;

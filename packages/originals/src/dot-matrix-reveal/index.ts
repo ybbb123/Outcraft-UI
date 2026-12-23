@@ -2,11 +2,12 @@ import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
 import { FULLSCREEN_VERTEX, HASH, HEADER } from "@outcraft/gl";
 import { FIT } from "../_shared/subject";
 import { assetUrl } from "../_shared/assets";
+import { isVideo, videoSource, type VideoSource } from "../_shared/video";
 
 const SLUG = "dot-matrix-reveal";
 
 const schema = {
-  image: p.image("", { label: "Image", group: "Subject", description: "What the dots resolve into. Leave empty for the built-in pendant render." }),
+  image: p.image("", { label: "Image or video", group: "Subject", description: "What the dots resolve into: an image, or a muted looping video (.mp4, .webm). Leave empty for the built-in pendant render." }),
   fit: p.select("cover", ["cover", "contain"] as const, { label: "Fit", group: "Subject" }),
   trigger: p.select("visible", ["visible", "loop", "scroll", "hover"] as const, { label: "Trigger", group: "Reveal", description: "visible: once, when it scrolls into view. loop: resolve, hold, dissolve. scroll: tied to page scroll. hover: resolves while hovered." }),
   duration: p.number(3.2, { min: 0.8, max: 10, step: 0.1, unit: "s", label: "Duration", group: "Reveal" }),
@@ -136,6 +137,15 @@ export const dotMatrixReveal = defineOriginal({
     const tex = gl.texture({ flipY: true, mipmaps: true });
     tex.upload(new Uint8Array([3, 3, 5, 255]), 1, 1);
     let aspect = 1.6, ready = 0, shown = "", disposed = false;
+    let video: VideoSource | null = null;
+    const dropVideo = () => { video?.dispose(); video = null; };
+    const uploadVideo = () => {
+      const v = video?.el;
+      if (!v || v.readyState < 2) return;
+      tex.upload(v);
+      aspect = v.videoWidth / Math.max(1, v.videoHeight);
+      ready = 1;
+    };
     const res = new Float32Array(2), ptr = new Float32Array(2);
     let width = 1, height = 1, progress = ctx.reducedMotion ? 1 : 0, clock = 0, seen = false;
     const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) seen = true; }, { threshold: 0.3 }) : null;
@@ -146,6 +156,8 @@ export const dotMatrixReveal = defineOriginal({
       const src = params.image || assetUrl(SLUG, "product.webp");
       if (src === shown) return;
       shown = src;
+      dropVideo();
+      if (isVideo(src)) { video = videoSource(ctx, src, () => { uploadVideo(); ctx.invalidate(); }); return; }
       ctx.loadImage(src).then(img => {
         if (disposed || shown !== src) return;
         tex.upload(img);
@@ -165,9 +177,10 @@ export const dotMatrixReveal = defineOriginal({
       },
       frame(frame) {
         const dt = frame.delta;
+        if (video && !video.el.paused) uploadVideo();
         const ease = (target: number, speed: number) => { progress += (target - progress) * (1 - Math.exp(-dt * speed)); };
         // Wait for the picture before starting, so the reveal never plays over nothing.
-        if (ctx.reducedMotion && params.trigger !== "scroll") progress = 1;
+        if (ctx.reducedMotion) progress = 1;
         else if (params.trigger === "visible") { if (seen && ready) progress = Math.min(1, progress + dt / params.duration); }
         else if (params.trigger === "loop") {
           if (ready) clock = (clock + dt) % (params.duration * 2 + 4);
@@ -193,7 +206,7 @@ export const dotMatrixReveal = defineOriginal({
         });
         gl.fullscreen();
       },
-      dispose() { disposed = true; io?.disconnect(); },
+      dispose() { disposed = true; dropVideo(); io?.disconnect(); },
     };
   },
 });

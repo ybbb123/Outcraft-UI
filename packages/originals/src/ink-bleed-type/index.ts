@@ -204,7 +204,10 @@ export const inkBleedType = defineOriginal({
 
     return {
       resize(w, h) {
+        // The frame governor nudges the size; a written sheet must survive that.
+        const same = state && Math.abs(w / h - width / height) < 0.01 && w / width < 2 && width / w < 2;
         width = w; height = h;
+        if (same) return;
         const k = Math.min(1, { low: 640, medium: 1000, high: 1440 }[ctx.quality] / Math.max(w, h));
         sw = Math.max(64, Math.round(w * k)); sh = Math.max(64, Math.round(h * k));
         if (!state) state = gl.pingPong(sw, sh, { float: true }); else state.resize(sw, sh);

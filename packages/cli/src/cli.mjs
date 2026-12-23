@@ -147,6 +147,7 @@ async function add(ctx, names) {
   if (flags.dryRun) io.log(c.dim("\n  Dry run: nothing was written."));
   const usage = items.filter(i => requested.has(i.name)).map(i => i.meta?.usage ?? i.meta?.example).filter(Boolean).map(u => usageFor(u, config));
   if (usage.length && !flags.dryRun) io.log(`\n  ${c.bold("Use it")}\n${usage.map(u => u.split("\n").map(l => `    ${c.blue(l)}`).join("\n")).join("\n\n")}`);
+  if (written.some(w => w.content.includes("OUTCRAFT_ASSET_BASE"))) io.log(c.dim("\n  The built-in pictures load from the Outcraft site. Pass your own images, or host copies and set globalThis.OUTCRAFT_ASSET_BASE."));
   io.log("");
   return 0;
 }

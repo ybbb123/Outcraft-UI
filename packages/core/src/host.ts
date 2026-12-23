@@ -282,14 +282,19 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
   motionQuery.addEventListener("change", onMotion);
   cleanups.push(() => motionQuery.removeEventListener("change", onMotion));
 
+  // A still Original draws only when asked, so scroll-driven ones need asking.
+  const onStillScroll = () => { if (reducedMotion && original.reducedMotion === "static" && visible) { needsFrame = true; runtime.wake(); } };
+  window.addEventListener("scroll", onStillScroll, { passive: true, capture: true });
+  cleanups.push(() => window.removeEventListener("scroll", onStillScroll, { capture: true }));
+
   const onVisibility = () => { if (!document.hidden) runtime.wake(); };
   document.addEventListener("visibilitychange", onVisibility);
   cleanups.push(() => document.removeEventListener("visibilitychange", onVisibility));
 
   // Context loss: rebuild the instance from scratch on restore.
   if (mode === "dedicated") {
-    const lost = (e: Event) => { e.preventDefault(); instance = null; gl = null; };
-    const restored = () => { teardownGL(); init(); runtime.wake(); };
+    const lost = (e: Event) => { e.preventDefault(); teardownGL(); };
+    const restored = () => { if (!disposed) { init(); runtime.wake(); } };
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     cleanups.push(() => { canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", restored); });
@@ -323,6 +328,8 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
     const onDown = (e: PointerEvent) => { refreshRect(); move(e.clientX, e.clientY); pointer.down = true; pointer.presses++; };
     const onUp = () => { pointer.down = false; };
     const onKey = (e: KeyboardEvent) => {
+      // Keys typed into the author's own fields are not ours.
+      if (e.target !== element && (e.target as Element).closest?.("input,textarea,select,[contenteditable]")) return;
       const step = e.shiftKey ? 0.1 : 0.03;
       const keys: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
       const d = keys[e.key];

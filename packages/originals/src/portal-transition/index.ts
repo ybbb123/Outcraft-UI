@@ -181,7 +181,14 @@ export const portalTransition = defineOriginal({
       pics = order.map(src => {
         const pic: Pic = { tex: gl.texture({ flipY: true, mipmaps: true }), aspect: 1.6 };
         pic.tex.upload(new Uint8Array([24, 24, 28, 255]), 1, 1);
-        ctx.loadImage(src).then(img => { if (disposed || !pics.includes(pic)) return; pic.tex.upload(img); pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); ctx.invalidate(); }).catch(() => {});
+        ctx.loadImage(src).then(img => { if (disposed || !pics.includes(pic)) return; pic.tex.upload(img); pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); ctx.invalidate(); }).catch(() => {
+          // A picture that won't load drops out of the show.
+          const at = pics.indexOf(pic);
+          if (disposed || at < 0 || pics.length < 2) return;
+          pics.splice(at, 1); pic.tex.dispose();
+          if (at < index) index--;
+          index %= pics.length; running = false; clock = 0; ctx.invalidate();
+        });
         return pic;
       });
     }
@@ -200,6 +207,7 @@ export const portalTransition = defineOriginal({
           // A rest at each picture, so scrubbing has places to stop.
           const at = scrub * (n - 1); from = Math.min(n - 2, Math.floor(at));
           t = Math.max(0, Math.min(1, (at - from - 0.08) / 0.84));
+          if (ctx.reducedMotion && params.drive === "scroll") t = Math.round(t);
           index = t > 0.5 ? from + 1 : from; tell(index);
         } else if (n > 1) {
           clock += dt;

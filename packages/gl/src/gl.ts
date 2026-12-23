@@ -286,12 +286,15 @@ export class GL {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    let gone = false;
     const texture: Texture = {
       kind: "texture",
       handle,
       width: options.width ?? 1,
       height: options.height ?? 1,
       upload(source, width, height) {
+        // A picture can finish loading after its Original has gone; on a shared context it would land in someone else's texture.
+        if (gone) return;
         gl.bindTexture(gl.TEXTURE_2D, handle);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!options.flipY);
         if (source === null || ArrayBuffer.isView(source)) {
@@ -309,6 +312,7 @@ export class GL {
         if (options.mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
       },
       dispose() {
+        gone = true;
         gl.deleteTexture(handle);
       },
     };

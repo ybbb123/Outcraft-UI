@@ -175,9 +175,9 @@ export const liquidCursorReveal = defineOriginal({
     let disposed = false;
     let want = "";
 
-    const load = (src: string, t: Texture, onAspect: (a: number) => void) =>
+    const load = (src: string, t: Texture, onAspect: (a: number) => void, asked = want) =>
       ctx.loadImage(src).then(img => {
-        if (disposed) return;
+        if (disposed || asked !== want) return;
         t.upload(img);
         onAspect(img.naturalWidth / Math.max(1, img.naturalHeight));
         ctx.invalidate();

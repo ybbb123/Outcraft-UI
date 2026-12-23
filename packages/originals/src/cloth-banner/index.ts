@@ -174,12 +174,13 @@ export const clothBanner = defineOriginal({
     ], index.length, raw.TRIANGLES, index);
     let aspect = 1, w = 1, h = 1, hangKey = "", t = 0;
     const springs: [number, number, number, number][] = [];
-    let hvx = 0, hvy = 0;
+    let hvx = 0, hvy = 0, settled = 0, carry = 0;
 
     function layout() {
       const key = `${params.hang}|${aspect.toFixed(3)}|${params.drape}|${params.stiffness}|${subj.aspect.toFixed(3)}`;
       if (key === hangKey) return;
       hangKey = key;
+      if (ctx.reducedMotion) settled = 0;
       // Cloth sized to the frame, keeping the print's aspect.
       const sa = subj.aspect || 1.5;
       const fit = params.hang === "flag" ? 0.68 : 0.8;
@@ -269,7 +270,6 @@ export const clothBanner = defineOriginal({
       geometry.write(0, P); geometry.write(2, shade);
     }
 
-    let settled = 0;
     return {
       resize(cw, chh) { aspect = cw / chh; layout(); },
       update(next, changed) {
@@ -284,7 +284,11 @@ export const clothBanner = defineOriginal({
         t += dt;
         const px = (pt.x - 0.5) * aspect, py = pt.y - 0.5;
         // Reduced motion: let it settle under gravity alone, then hold still.
-        const sub = ctx.reducedMotion ? (settled++ < 1 ? 160 : 0) : settled++ < 1 ? 90 : 2;
+        // Fixed steps from real time, so the wind blows alike on every display.
+        carry = Math.min(carry + dt, 1 / 30);
+        const due = Math.floor(carry * 120 + 1e-3);
+        carry = Math.max(0, carry - due / 120);
+        const sub = ctx.reducedMotion ? (settled++ < 1 ? 160 : 0) : settled++ < 1 ? 90 : due;
         const wind = params.wind;
         if (ctx.reducedMotion) params = { ...params, wind: 0, gusts: 0 };
         for (let i = 0; i < sub; i++) simulate(1 / 120, px, py, !ctx.reducedMotion && pt.inside ? 1 : 0, pt.vx * aspect, pt.vy);

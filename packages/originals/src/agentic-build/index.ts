@@ -259,14 +259,29 @@ export const agenticBuild = defineOriginal({
     const fading: { box: Box; t: number; c: [number, number, number] }[] = [];
     const rings: { x: number; y: number; t: number; c: [number, number, number] }[] = [];
     let seen = params.trigger === "load";
-    let rewound = false;
+    let shifted = false, onControl = false;
+
+    // The page may re-render while it is being built: forget parts that left, and follow parts that moved.
+    const mutations = typeof MutationObserver !== "undefined" ? new MutationObserver(() => { shifted = true; }) : null;
+    mutations?.observe(content, { childList: true, subtree: true });
+    function reconcile() {
+      shifted = false;
+      for (const t of tasks) {
+        if (t.done) continue;
+        if (t.el.isConnected) t.box = layoutBox(t.el, host);
+        else if (!t.claimed) { t.done = true; doneCount++; }
+      }
+    }
+    const onDown = (e: Event) => { onControl = !!(e.target as Element).closest?.("a,button,input,select,textarea,label,summary"); };
+    host.addEventListener("pointerdown", onDown, true);
 
     const io = typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(entries => {
           for (const e of entries) {
             if (e.isIntersecting) { seen = true; continue; }
             // Scrolled back above the section: reset so it builds again next time.
-            if (params.rewind && started && e.boundingClientRect.top > 0) { rewound = true; seen = false; }
+            // Done here, not in a frame: frames stop off-screen, and a fast jump could skip one.
+            if (params.rewind && started && e.boundingClientRect.top > 0) { rewind(); seen = false; }
           }
         }, { threshold: [0, 0.3] })
       : null;
@@ -362,6 +377,13 @@ export const agenticBuild = defineOriginal({
       makeAgents();
       for (const a of agents) { a.phase = "idle"; a.task = null; a.cursor.style.opacity = "1"; }
       hud.style.opacity = params.hud ? "1" : "0";
+    }
+
+    function rewind() {
+      started = false;
+      dom.restore(); hideAll();
+      for (const a of agents) a.cursor.style.opacity = "0";
+      hud.style.opacity = "0";
     }
 
     function start() { started = true; plan(); }
@@ -555,11 +577,12 @@ export const agenticBuild = defineOriginal({
           ctx.output(); gl.clear(0, 0, 0, 0);
           return;
         }
-        if (rewound && !seen) { rewound = false; started = false; dom.restore(); hideAll(); for (const a of agents) a.cursor.style.opacity = "0"; hud.style.opacity = "0"; }
         const pressed = frame.pointer.presses !== lastPresses;
         lastPresses = frame.pointer.presses;
         if (!started && (params.trigger === "click" ? pressed : seen)) start();
-        if (started && pressed && finishedAt >= 0) plan();
+        // Building again hides the page, so a click does it only on the demo or when clicks are the trigger, never on a control.
+        if (started && pressed && finishedAt >= 0 && !onControl && (demo || params.trigger === "click")) plan();
+        if (started && shifted) reconcile();
         if (started) step(Math.min(frame.delta, 1 / 20));
         res[0] = frame.width / frame.dpr; res[1] = frame.height / frame.dpr;
         ctx.output();
@@ -577,6 +600,8 @@ export const agenticBuild = defineOriginal({
       },
       dispose() {
         io?.disconnect();
+        mutations?.disconnect();
+        host.removeEventListener("pointerdown", onDown, true);
         dom.dispose();
         overlay.remove();
         demo?.remove();

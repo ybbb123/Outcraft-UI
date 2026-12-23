@@ -144,10 +144,6 @@ export const paperFold = defineOriginal({
     const io = typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) seen.add(e.target); }, { threshold: 0.3 })
       : null;
-    const onOver = (e: PointerEvent) => { hovered = folded.find(f => f.item.el.contains(e.target as Node))?.item.el ?? null; };
-    host.addEventListener("pointerover", onOver);
-    const onLeave = () => { hovered = null; };
-    host.addEventListener("pointerleave", onLeave);
 
     function cloneOf(el: HTMLElement, w: number, h: number) {
       const c = el.cloneNode(true) as HTMLElement;
@@ -268,6 +264,9 @@ export const paperFold = defineOriginal({
         if (ctx.reducedMotion) { for (const f of folded) { f.f = 1; pose(f); } }
         else {
           const vh = window.innerHeight || 1;
+          // Hit-tested by hand: a folded element is hidden, so it can't receive the pointer itself.
+          const pt = frame.pointer, hx = (pt.x * frame.width) / frame.dpr, hy = ((1 - pt.y) * frame.height) / frame.dpr;
+          hovered = pt.inside ? folded.find(({ item: { box: b } }) => hx >= b.x && hx <= b.x + b.w && hy >= b.y && hy <= b.y + b.h)?.item.el ?? null : null;
           const cycle = params.duration + params.stagger * folded.length + 3.4, closing = params.loop && params.trigger === "reveal" && clock - cycleStart > cycle;
           if (closing && clock - cycleStart > cycle + params.duration * 0.75 + params.stagger * folded.length * 0.5 + 0.7) { cycleStart = clock; for (const f of folded) f.start = -1; }
           folded.forEach((f, i) => {
@@ -299,8 +298,6 @@ export const paperFold = defineOriginal({
       },
       dispose() {
         io?.disconnect();
-        host.removeEventListener("pointerover", onOver);
-        host.removeEventListener("pointerleave", onLeave);
         dom.dispose();
         layer.remove();
         demo?.remove();

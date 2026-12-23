@@ -294,8 +294,7 @@ export const particleMorph = defineOriginal({
     syncModel();
 
     // Re-rasterise once webfonts arrive so glyphs match the page.
-    let fontsReady = false;
-    document.fonts?.ready.then(() => { fontsReady = true; dirty = true; ctx.invalidate(); });
+    document.fonts?.ready.then(() => { dirty = true; ctx.invalidate(); });
 
     return {
       resize(w, h, ratio) {
@@ -386,7 +385,6 @@ export const particleMorph = defineOriginal({
         });
         points.draw();
         raw.disable(raw.BLEND);
-        void fontsReady;
       },
     };
   },

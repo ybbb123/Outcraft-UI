@@ -51,7 +51,7 @@ void main() {
 
 const ROAD_FRAGMENT = `${HEADER}${HASH}
 in float vS; in float vV; in float vDist; out vec4 o;
-uniform vec3 uCols[8]; uniform float uN, uSpacing, uHalf, uFar, uMarks;
+uniform vec3 uCols[12]; uniform float uN, uSpacing, uHalf, uFar, uMarks;
 vec3 chapter(float c) {
   float i = floor(c), f = fract(c);
   int a = int(mod(i, uN)), b = int(mod(i + 1.0, uN));
@@ -179,20 +179,17 @@ function buildScenery(period: number, half: number, rand: () => number): Float32
 function demoMarkup() {
   const sans = "font-family:var(--font-sans, ui-sans-serif, system-ui, sans-serif);";
   const panel = `${sans}box-sizing:border-box;width:min(880px, 82%);background:#fbfbfa;color:#101010;border-radius:22px;padding:clamp(20px,3.4vw,38px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 40px 120px rgba(0,0,0,.35);`;
-  const kicker = "font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#6b6b6b";
   const h = "margin:12px 0 0;font-size:clamp(28px,4.4vw,56px);line-height:.98;letter-spacing:-.035em;font-weight:650";
   const body = "margin:14px 0 0;color:#555;font-size:15px;line-height:1.5;max-width:46ch";
   const tile = (bg: string, label: string, note = "") => `<div ${note ? `data-oc-note="${note}"` : ""} style="border-radius:14px;overflow:hidden;background:#fff;border:1px solid #ececec"><div style="aspect-ratio:4/3;background:${bg}"></div><div style="padding:10px 12px;font-size:13px;color:#333">${label}</div></div>`;
   const btn = (label: string, primary: boolean, note = "") => `<a href="#" ${note ? `data-oc-note="${note}"` : ""} style="display:inline-block;text-decoration:none;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:500;${primary ? "background:#101010;color:#fff" : "background:#efefef;color:#101010"}">${label}</a>`;
   return `
 <section data-oc-demo data-oc-title="Arrive" style="${panel}">
-  <div style="${kicker}">01 · Arrive</div>
   <h2 style="${h}">A page you travel through.</h2>
   <p style="${body}">Every panel on this road is live HTML. It stands up as you arrive, and you can click it, select it and tab through it.</p>
   <div style="margin-top:22px;display:flex;gap:10px">${btn("Start the tour", true, "Real link, not a picture")}${btn("Skip ahead", false)}</div>
 </section>
 <section data-oc-demo data-oc-title="Compose" style="${panel}">
-  <div style="${kicker}">02 · Compose</div>
   <h2 style="${h}">Lay out chapters, not slides.</h2>
   <div style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
     ${tile("linear-gradient(135deg,#7b3dff,#ff5a2e)", "Hero frames", "Any markup you like")}
@@ -201,7 +198,6 @@ function demoMarkup() {
   </div>
 </section>
 <section data-oc-demo data-oc-title="Annotate" style="${panel}">
-  <div style="${kicker}">03 · Annotate</div>
   <h2 style="${h}">Point at what matters.</h2>
   <p style="${body}" data-oc-note="data-oc-note draws this label">Mark any element with a note and a leader line runs from it to a label beside the panel, in the same 3D space.</p>
   <ul style="margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:14px;color:#333">
@@ -209,13 +205,11 @@ function demoMarkup() {
   </ul>
 </section>
 <section data-oc-demo data-oc-title="Tune" style="${panel}">
-  <div style="${kicker}">04 · Tune</div>
   <h2 style="${h}">One road, many moods.</h2>
   <p style="${body}">Change the curve, the lens, the crane and the colours. The road, the scenery and your panels share one camera.</p>
   <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">${["#315bff", "#7b3dff", "#ff5a2e", "#0f9d6b", "#b02cd6"].map(c => `<span style="width:34px;height:34px;border-radius:50%;background:${c}"></span>`).join("")}</div>
 </section>
 <section data-oc-demo data-oc-title="Land" style="${panel}text-align:center">
-  <div style="${kicker}">05 · Land</div>
   <h2 style="${h}">Bring your own sections.</h2>
   <p style="${body};margin-left:auto;margin-right:auto">Place them inside the Original. Each one becomes a chapter.</p>
   <div style="margin-top:22px">${btn("Copy install command", true, "Clickable at arrival")}</div>
@@ -346,11 +340,13 @@ export const pageFlythrough = defineOriginal({
 
     function layout() {
       const items = dom.items;
-      if (items.length === built) return;
+      if (items.length === built && items.every((it, i) => it.el === panels[i]?.el)) return;
       built = items.length;
       for (const pn of panels) pn.overlay?.remove();
+      for (const pn of panels) if (!items.some(it => it.el === pn.el)) { dom.restore(pn.el); pn.el.removeAttribute("inert"); }
+      // The host keeps its own position (it may be sticky); an inner wrapper is ours to stretch over the stage.
       dom.style(content, {
-        position: "absolute", inset: "0", overflow: "hidden", transform: "none",
+        ...(content === host ? {} : { position: "absolute", inset: "0", transform: "none" }), overflow: "hidden",
         perspective: `${params.lens}px`, "perspective-origin": "50% 50%", "transform-style": "preserve-3d",
       });
       panels = items.map(item => {
@@ -386,7 +382,6 @@ export const pageFlythrough = defineOriginal({
         notes.forEach((el, i) => {
           const b = layoutBox(el, pn.el);
           const side = params.nav || b.x + b.w / 2 > pn.w * 0.4 ? 1 : -1;
-          void i;
           const ax = GUTTER + (side > 0 ? b.x + b.w : b.x), ay = b.y + Math.min(b.h / 2, 18);
           const lx = side > 0 ? GUTTER + pn.w + 36 : GUTTER - 36, ly = Math.max(10, Math.min(pn.h - 10, ay - 26 + (i % 3) * 14));
           const path = document.createElementNS(svgNS, "path");
@@ -427,17 +422,36 @@ export const pageFlythrough = defineOriginal({
     function go(by: number) {
       if (ctx.reducedMotion) ctx.invalidate();
       if (params.drive === "tour") { cTarget = Math.round(c) + by; phaseT = 0; return; }
-      cTarget = Math.min(n - 1, Math.max(0, Math.round(cTarget) + by));
+      const to = Math.min(n - 1, Math.max(0, Math.round(cTarget) + by));
+      if (params.drive !== "scroll") { cTarget = to; return; }
+      // The page's own scroll position is the truth here, so move that.
+      const { top, span } = trackOf();
+      window.scrollTo({ top: window.scrollY + top + (to / Math.max(1, n - 1)) * span, behavior: ctx.reducedMotion ? "auto" : "smooth" });
     }
+    const trackOf = () => {
+      const track = host.closest<HTMLElement>("[data-oc-track]") ?? host.parentElement ?? host;
+      const r = track.getBoundingClientRect();
+      return { top: r.top, span: Math.max(1, r.height - (window.innerHeight || 1)) };
+    };
     const onKey = (e: KeyboardEvent) => {
+      if (e.target !== host && (e.target as Element).closest?.("input,textarea,select,[contenteditable]")) return;
       if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "PageDown") go(1);
       else if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") go(-1);
       else return;
       e.preventDefault();
     };
-    let wheelAcc = 0;
+    let wheelAcc = 0, wheelFrom = 0, lastWheel = 0;
     const onWheel = (e: WheelEvent) => {
       if (params.drive !== "wheel") return;
+      if (ctx.reducedMotion) {
+        // Whole chapters only: one per push of the wheel, and the page scrolls on at either end.
+        const to = Math.min(n - 1, Math.max(0, cTarget + Math.sign(e.deltaY)));
+        if (to === cTarget) return;
+        e.preventDefault(); e.stopPropagation();
+        if (e.timeStamp - lastWheel > 350) { cTarget = to; ctx.invalidate(); lastWheel = e.timeStamp; }
+        return;
+      }
+      if (wheelAcc === 0) wheelFrom = Math.round(cTarget);
       const next = Math.min(n - 1, Math.max(0, cTarget + e.deltaY / 900));
       if (next === cTarget) return;
       // Ours now: neither the page nor a smooth-scroll library on it should move too.
@@ -445,17 +459,14 @@ export const pageFlythrough = defineOriginal({
       wheelAcc = 0.25;
       cTarget = next;
     };
-    // Without motion nothing travels: chapters change in place, by nav, keys, scroll or a press beside the content.
-    const onScroll = () => { if (ctx.reducedMotion && params.drive === "scroll") ctx.invalidate(); };
+    // Without motion nothing travels: chapters change in place, by nav, keys, wheel, scroll or a press beside the content.
     const onPress = (e: MouseEvent) => { if (ctx.reducedMotion && !(e.target as Element).closest?.("a,button,input,select,textarea,label")) go(1); };
     host.addEventListener("keydown", onKey);
     host.addEventListener("click", onPress);
-    window.addEventListener("scroll", onScroll, { passive: true });
     host.addEventListener("wheel", onWheel, { passive: false });
 
-    const proj = m4(), viewM = m4(), model = m4(), rot = m4(), tmp = m4();
-    const cols = new Float32Array(24);
-    const res = { cam: [0, 0, 0] as V3 };
+    const proj = m4(), viewM = m4(), model = m4(), rot = m4();
+    const cols = new Float32Array(36);
 
     // Rest pose for chapter `i` (unbounded index; the road repeats every n chapters).
     const panelS = (i: number) => i * params.spacing;
@@ -500,16 +511,18 @@ export const pageFlythrough = defineOriginal({
               if (f >= 1) { cTarget = base + 1; c = cTarget; phaseT = 0; }
             } else c += (base - c) * (1 - Math.exp(-dt * 5));
           } else if (params.drive === "scroll") {
-            const track = host.closest<HTMLElement>("[data-oc-track]") ?? host.parentElement ?? host;
-            const r = track.getBoundingClientRect(), vh = window.innerHeight || 1;
-            const t = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
+            const { top, span } = trackOf();
+            const t = Math.min(1, Math.max(0, -top / span));
             cTarget = t * (n - 1);
             c += (cTarget - c) * (1 - Math.exp(-dt * 6));
           } else {
             wheelAcc = Math.max(0, wheelAcc - dt);
-            // After the wheel settles, glide to the nearest chapter.
-            const goal = wheelAcc > 0 ? cTarget : Math.round(cTarget);
-            if (wheelAcc === 0) cTarget = goal;
+            // After the wheel settles, glide on to the chapter it was heading for: even one notch is a decision.
+            if (wheelAcc === 0 && cTarget !== Math.round(cTarget)) {
+              const moved = cTarget - wheelFrom;
+              cTarget = Math.min(n - 1, Math.max(0, Math.abs(moved) < 0.08 ? wheelFrom : moved > 0 ? Math.max(wheelFrom + 1, Math.round(cTarget)) : Math.min(wheelFrom - 1, Math.round(cTarget))));
+            }
+            const goal = cTarget;
             c += (goal - c) * (1 - Math.exp(-dt * 4));
           }
           if (ctx.reducedMotion) c = cTarget = Math.round(cTarget);
@@ -530,7 +543,6 @@ export const pageFlythrough = defineOriginal({
           dir = v3.norm(v3.add(dir, v3.add(v3.scale(b.R, panX * 0.09), v3.scale(b.U, panY * 0.06))));
           const up = v3.norm(v3.lerp(r0.up, r1.up, e));
           view(viewM, eye, dir, up);
-          res.cam = eye;
           const far = params.spacing * 3.6;
           perspective(proj, (2 * params.lens) / H, W / H, 10, far * 1.4);
 
@@ -577,12 +589,12 @@ export const pageFlythrough = defineOriginal({
 
           // Chapter colours.
           const list = panels.map((pn, j) => pn.el.getAttribute("data-oc-color") ?? parseColors(params.colors)[j % parseColors(params.colors).length]!);
-          for (let k = 0; k < 8; k++) cols.set(rgb(list[k % list.length]!), k * 3);
+          for (let k = 0; k < 12; k++) cols.set(rgb(list[k % list.length]!), k * 3);
         }
 
         ctx.output();
         const bg = rgb(params.background);
-        const tint = !panels.length ? bg : cols.subarray(mod(Math.round(c), n) * 3, mod(Math.round(c), n) * 3 + 3);
+        const tint = !panels.length ? bg : cols.subarray((mod(Math.round(c), n) % 12) * 3, (mod(Math.round(c), n) % 12) * 3 + 3);
         sky.use().uniforms({ uBg: bg, uTint: tint });
         gl.fullscreen();
         if (!panels.length) return;
@@ -592,7 +604,7 @@ export const pageFlythrough = defineOriginal({
         raw.enable(raw.BLEND);
         raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
         const camS = c * params.spacing - params.lens;
-        road.use().uniforms({ ...pathUniforms, uS0: camS - 200, uSpan: far + 400, uHalf: half, uCols: cols, uN: Math.min(8, n), uSpacing: params.spacing, uFar: far, uMarks: params.markings });
+        road.use().uniforms({ ...pathUniforms, uS0: camS - 200, uSpan: far + 400, uHalf: half, uCols: cols, uN: Math.min(12, n), uSpacing: params.spacing, uFar: far, uMarks: params.markings });
         roadGeometry.draw();
         if (scenery && params.scenery > 0) {
           lineProgram.use().uniforms({ ...pathUniforms, uLine: rgb(params.lines), uAlpha: params.scenery * 0.6, uFar: far * 1.2 });
@@ -603,13 +615,11 @@ export const pageFlythrough = defineOriginal({
           }
         }
         raw.disable(raw.BLEND);
-        void tmp;
       },
       dispose() {
         host.removeEventListener("keydown", onKey);
         host.removeEventListener("wheel", onWheel);
         host.removeEventListener("click", onPress);
-        window.removeEventListener("scroll", onScroll);
         for (const pn of panels) { pn.overlay?.remove(); pn.el.removeAttribute("inert"); }
         dom.dispose();
         nav.remove();

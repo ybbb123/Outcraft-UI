@@ -1,6 +1,8 @@
 import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
 import { FULLSCREEN_VERTEX, HASH, HEADER, type Texture } from "@outcraft/gl";
 import { assetUrl } from "../_shared/assets";
+import { focusable } from "../_shared/focusable";
+import { isVideo, videoSource, type VideoSource } from "../_shared/video";
 
 const SLUG = "spiral-gallery";
 
@@ -115,7 +117,7 @@ void main() {
   o = vec4(col + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 
-interface Work { tex: Texture; aspect: number; ready: number; video: HTMLVideoElement | null }
+interface Work { tex: Texture; aspect: number; ready: number; video: VideoSource | null }
 
 const mod = (a: number, m: number) => ((a % m) + m) % m;
 
@@ -182,7 +184,7 @@ export const spiralGallery = defineOriginal({
     const release = () => {
       for (const w of works) {
         w.tex.dispose();
-        if (w.video) { w.video.pause(); w.video.removeAttribute("src"); w.video.load(); }
+        w.video?.dispose();
       }
       works = [];
     };
@@ -194,15 +196,10 @@ export const spiralGallery = defineOriginal({
       const own = params.images.split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WORKS);
       const list = own.length ? own : Array.from({ length: Math.min(BUILT_IN, params.count) }, (_, i) => assetUrl(SLUG, `work-${String(i).padStart(2, "0")}.webp`));
       works = list.map(src => {
-        const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(src);
         const work: Work = { tex: gl.texture({ flipY: true, mipmaps: true }), aspect: 4 / 3, ready: 0, video: null };
         work.tex.upload(new Uint8Array([40, 40, 46, 255]), 1, 1);
-        if (isVideo) {
-          const v = document.createElement("video");
-          v.crossOrigin = "anonymous"; v.muted = true; v.loop = true; v.playsInline = true; v.src = src;
-          if (!ctx.reducedMotion) void v.play().catch(() => {});
-          work.video = v;
-        } else {
+        if (isVideo(src)) work.video = videoSource(ctx, src, () => ctx.invalidate());
+        else {
           ctx.loadImage(src).then(img => {
             if (disposed || built !== key) return;
             work.tex.upload(img);
@@ -258,8 +255,11 @@ export const spiralGallery = defineOriginal({
       const by = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
       if (by) { if (open !== null) open = null; step += by; e.preventDefault(); }
       else if (e.key === "Escape" && open !== null) { open = null; e.preventDefault(); }
-      else if (e.key === "Enter" && e.target === host) select(Math.round(phase));
+      else if ((e.key === "Enter" || e.key === " ") && e.target === host) { typed = true; if (open !== null) open = null; else select(Math.round(phase)); }
     };
+    // The host counts Enter as a press too; that one is not a hand on the spiral.
+    let typed = false;
+    const unfocus = focusable(host, "Gallery. Arrow keys browse, Enter opens a work."), cursor = host.style.cursor;
     host.addEventListener("keydown", onKey);
     function select(idx: number) {
       host.dispatchEvent(new CustomEvent("outcraft:select", { bubbles: true, detail: { index: mod(idx, works.length) } }));
@@ -293,8 +293,8 @@ export const spiralGallery = defineOriginal({
         const before = phase;
         const frontW = inside ? params.radius + cam : cam - params.radius;
         const ux = ((params.radius * stepAngle * F) / Math.max(frontW, 0.2)) * 0.5, uy = ((params.rise * F) / Math.max(frontW, 0.2)) * 0.5;
-        const pressed = pt.presses !== presses && presses >= 0;
-        presses = pt.presses;
+        const pressed = pt.presses !== presses && presses >= 0 && !typed;
+        presses = pt.presses; typed = false;
         if (pressed && pt.inside) { grabbed = true; travelled = 0; lastX = pt.x; lastY = pt.y; }
         const released = grabbed && !pt.down;
         if (params.drive === "scroll") {
@@ -354,9 +354,10 @@ export const spiralGallery = defineOriginal({
         }
 
         for (const w of works) {
-          if (!w.video || w.video.readyState < 2) continue;
-          w.tex.upload(w.video);
-          w.aspect = w.video.videoWidth / Math.max(1, w.video.videoHeight);
+          const v = w.video?.el;
+          if (!v || v.readyState < 2) continue;
+          w.tex.upload(v);
+          w.aspect = v.videoWidth / Math.max(1, v.videoHeight);
           w.ready = 1;
         }
 
@@ -394,7 +395,8 @@ export const spiralGallery = defineOriginal({
       dispose() {
         disposed = true;
         release();
-        host.style.cursor = "";
+        host.style.cursor = cursor;
+        unfocus();
         host.removeEventListener("keydown", onKey);
       },
     };

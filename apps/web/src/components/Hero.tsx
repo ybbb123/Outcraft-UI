@@ -30,7 +30,8 @@ export function Hero() {
           text: "Outcraft / Good isn’t\\ngood enough.", interval: 5.5, morphSpeed: 10, background: "#000000", dust: 0.02,
           size: portrait ? 1.04 : 0.98, offsetY: portrait ? 0.08 : 0.05, scatter,
         }} />
-        <div className="hero__copy" style={{ opacity: 1 - Math.min(1, scatter * 2.2) }}>
+        {/* The paper covers these once you scroll, so keyboard focus brings them back into view. */}
+        <div className="hero__copy" onFocus={() => { if (window.scrollY > window.innerHeight * 0.3) window.scrollTo({ top: 0 }); }} style={{ opacity: 1 - Math.min(1, scatter * 2.2) }}>
           <p>Components AI can’t write.<br /><span>Particles, fluid, cloth and glass that you own, tune and ship.</span></p>
           <div className="hero__actions">
             <CopyChip text={installCommand("particle-morph")} label="Copy install command">{shortInstall("particle-morph")}</CopyChip>

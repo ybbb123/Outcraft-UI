@@ -26,6 +26,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
+        {/* This site is where the bundled pictures live, so previews and local dev use their own copies. */}
+        <script dangerouslySetInnerHTML={{ __html: 'globalThis.OUTCRAFT_ASSET_BASE=""' }} />
         <a className="skip" href="#main">Skip to content</a>
         <Header stars={stars} />
         <main id="main">{children}</main>
