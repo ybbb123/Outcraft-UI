@@ -24,7 +24,7 @@ Outcraft does not help AI build what it already can. It ships what an agent othe
 
 ## Capabilities and Constraints
 - Stack: npm workspaces monorepo; TypeScript runtime (`@outcraft/core`, `gl`, `motion`, `react`); WebGL2 baseline; Next.js static export on Vercel; MCP as a Vercel function at `/mcp`.
-- Twenty-one Originals: the six launch works (Particle Morph, Fluid Canvas, Optical Glass, Elastic Type, Portal Transition, Ferrofluid) plus wave 2 (Agentic Build, Liquid Cursor Reveal, Page Fly-through, Spiral Gallery, Dot Matrix Reveal, Liquid Distortion, Warped Grid, Thermal Lens, Slit-Scan Scroll, Paper Fold, Ink Bleed Type, Shatter, Cloth Banner, Pixel Sort Transition, Field Lines). Three are DOM-driven: they animate the page's real elements and hand them back.
+- Eighteen Originals: the six launch works (Particle Morph, Fluid Canvas, Optical Glass, Elastic Type, Portal Transition, Ferrofluid) plus wave 2 (Agentic Build, Liquid Cursor Reveal, Page Fly-through, Spiral Gallery, Dot Matrix Reveal, Liquid Distortion, Warped Grid, Thermal Lens, Paper Fold, Ink Bleed Type, Shatter, Cloth Banner). Three are DOM-driven: they animate the page's real elements and hand them back.
 - Code budget: 40 KB gzipped per Original, on our own WebGL2 layer (no three.js). Bundled pictures are original Blender renders, lazy-loaded outside that budget and self-hostable through `OUTCRAFT_ASSET_BASE`.
 - Every Original honours reduced motion, has a no-WebGL CSS fallback, pauses off-screen, adapts resolution to frame time, and releases its GPU resources.
 - Existing URLs, the `/mcp` endpoint, `ybc-ui-mcp` alias and legacy component IDs must keep working.
@@ -37,7 +37,7 @@ Outcraft does not help AI build what it already can. It ships what an agent othe
 - Voice: describe exactly what someone can do ("Try it", "Copy install command"); never overstate; distinguish originals from third-party work.
 
 ## Evidence on Hand
-- Twenty-one working Originals in `packages/originals/src/*`, rendered live in the browser (the demos are the proof).
+- Eighteen working Originals in `packages/originals/src/*`, rendered live in the browser (the demos are the proof).
 - No testimonials, user counts, star counts or benchmarks exist yet; do not invent any. Performance numbers may only come from the in-browser quality harness.
 
 ## Product Principles

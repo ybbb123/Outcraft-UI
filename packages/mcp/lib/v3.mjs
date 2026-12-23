@@ -233,8 +233,8 @@ export function add(names, { framework = "next", src = true, alias = "@", skip =
 const ROLES = {
   nav: { words: ["nav", "navigation", "header", "menu", "search"], purpose: "Wayfinding and the ⌘K command palette.", originals: [], kit: ["menu", "command", "kbd", "button"] },
   hero: { words: ["hero", "headline", "landing", "intro", "launch"], purpose: "First impression: the product's promise, one call to action.", originals: ["dot-matrix-reveal", "particle-morph", "liquid-cursor-reveal", "agentic-build", "fluid-canvas", "warped-grid", "ink-bleed-type", "thermal-lens", "optical-glass", "elastic-type"], kit: ["button", "badge"] },
-  features: { words: ["features", "feature", "benefits", "capabilities", "how", "works", "steps", "process", "integrations"], purpose: "What it does, in three to six scannable points.", originals: ["field-lines", "page-flythrough", "paper-fold", "agentic-build"], kit: ["card", "tabs", "badge"] },
-  showcase: { words: ["gallery", "portfolio", "work", "showcase", "photos", "images", "projects", "collection", "lookbook", "case"], purpose: "Let the work speak; images first, chrome recedes.", originals: ["spiral-gallery", "pixel-sort-transition", "slit-scan-scroll", "shatter", "page-flythrough"], kit: ["segmented", "dialog"] },
+  features: { words: ["features", "feature", "benefits", "capabilities", "how", "works", "steps", "process", "integrations"], purpose: "What it does, in three to six scannable points.", originals: ["page-flythrough", "paper-fold", "agentic-build"], kit: ["card", "tabs", "badge"] },
+  showcase: { words: ["gallery", "portfolio", "work", "showcase", "photos", "images", "projects", "collection", "lookbook", "case"], purpose: "Let the work speak; images first, chrome recedes.", originals: ["spiral-gallery", "shatter", "page-flythrough"], kit: ["segmented", "dialog"] },
   proof: { words: ["testimonials", "testimonial", "reviews", "customers", "logos", "proof", "trusted", "quotes"], purpose: "Evidence from real customers.", originals: ["paper-fold"], kit: ["card", "avatar"] },
   pricing: { words: ["pricing", "plans", "price", "tiers", "billing"], purpose: "Plans side by side; the recommended one stands out.", originals: [], kit: ["card", "segmented", "badge", "button", "tooltip"] },
   faq: { words: ["faq", "questions", "answers"], purpose: "Objections answered before they are asked.", originals: [], kit: ["accordion"] },
@@ -243,7 +243,7 @@ const ROLES = {
   dashboard: { words: ["dashboard", "settings", "admin", "console", "workspace", "usage"], purpose: "Daily work: dense, scannable, predictable.", originals: [], kit: ["tabs", "select", "menu", "switch", "tooltip", "token-meter", "toast"] },
   signup: { words: ["signup", "sign", "waitlist", "newsletter", "subscribe", "contact", "form", "demo", "book"], purpose: "Capture intent with as few fields as possible.", originals: ["liquid-distortion", "ferrofluid"], kit: ["field", "select", "checkbox", "button", "toast"] },
   cta: { words: ["cta", "closing", "download"], purpose: "One last, confident push to act.", originals: ["cloth-banner", "liquid-distortion", "ferrofluid", "shatter", "optical-glass"], kit: ["button"] },
-  transition: { words: ["transition", "route", "routes", "between", "navigate"], purpose: "Carry the visitor between pages without a hard cut.", originals: ["portal-transition", "pixel-sort-transition", "shatter"], kit: [] },
+  transition: { words: ["transition", "route", "routes", "between", "navigate"], purpose: "Carry the visitor between pages without a hard cut.", originals: ["portal-transition", "shatter"], kit: [] },
   error: { words: ["404", "error", "notfound", "missing", "lost"], purpose: "Turn a dead end into a moment, with a way back.", originals: ["shatter", "ferrofluid", "elastic-type"], kit: ["button"] },
   footer: { words: ["footer", "sitemap", "legal"], purpose: "Links, legal, a quiet sign-off.", originals: ["warped-grid", "optical-glass"], kit: [] },
 };

@@ -1,6 +1,6 @@
 ---
 name: outcraft
-description: Add Outcraft Originals (real-time GPU and DOM effects such as particle morphing, fluid, glass, ferrofluid, cursor swarms that build the page, 3D fly-throughs, spiral galleries, dot-matrix reveals, shatter, cloth, paper folds and pixel sorting) and Outcraft Kit components (accessible React select, combobox, menu, command palette, dialog, sheet, toast and AI-app parts such as prompt input, streaming text and tool-call cards) to a React or TypeScript project. Use when the user wants a showpiece effect, a page planned around effects, or a polished, accessible UI control, instead of hand-writing one.
+description: Add Outcraft Originals (real-time GPU and DOM effects such as particle morphing, fluid, glass, ferrofluid, cursor swarms that build the page, 3D fly-throughs, spiral galleries, dot-matrix reveals, shatter, cloth and paper folds) and Outcraft Kit components (accessible React select, combobox, menu, command palette, dialog, sheet, toast and AI-app parts such as prompt input, streaming text and tool-call cards) to a React or TypeScript project. Use when the user wants a showpiece effect, a page planned around effects, or a polished, accessible UI control, instead of hand-writing one.
 ---
 
 # Outcraft Originals
@@ -33,10 +33,7 @@ Without MCP, read `https://ybc-ui-components.vercel.app/llms.txt` or `/r/origina
 | A portfolio on bending sheets winding through 3D | `spiral-gallery` | medium |
 | Cursors that build the real page live (AI and builder products) | `agentic-build` | low |
 | Real, clickable sections standing on a road through 3D, driven past like chapters | `page-flythrough` | medium |
-| A turning tower of pictures where every row lags a moment | `slit-scan-scroll` | low |
-| Thousands of steel filings combed by a magnet at the cursor, around your words | `field-lines` | medium |
 | Type written in wet ink that bleeds along paper fibres | `ink-bleed-type` | medium |
-| A slideshow where one picture's pixels are sorted and rebuild the next | `pixel-sort-transition` | medium |
 | A picture on glass that shatters where you tap and falls away to the next, or mends (404s too) | `shatter` | low |
 | A print on real, wind-blown cloth | `cloth-banner` | low |
 | Sections that arrive folded and open crease by crease | `paper-fold` | low |

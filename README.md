@@ -6,7 +6,7 @@
     </picture>
   </a>
   <h1>Components AI can’t write.</h1>
-  <p>Twenty-one real-time effects (cursor swarms that build your page, 3D fly-throughs, liquid reveals, particles, fluids, glass, cloth, shatter) packaged as React components you own, tune in a Studio and hand to your coding agent. Plus the Kit: 35 accessible, spring-animated components for everything around them, AI interfaces included.</p>
+  <p>Eighteen real-time effects (cursor swarms that build your page, 3D fly-throughs, liquid reveals, particles, fluids, glass, cloth, shatter) packaged as React components you own, tune in a Studio and hand to your coding agent. Plus the Kit: 35 accessible, spring-animated components for everything around them, AI interfaces included.</p>
   <p>
     <a href="https://ybc-ui-components.vercel.app/"><strong>See them live →</strong></a> ·
     <a href="https://ybc-ui-components.vercel.app/docs">Docs</a> ·
@@ -26,7 +26,7 @@ Outcraft does that work once, properly, and gives you the source.
 
 ## The Originals
 
-Twenty-one of them. Three of them (Agentic Build, Page Fly-through and Paper Fold) animate your real markup and hand it back, so text stays selectable and links keep working.
+Eighteen of them. Three of them (Agentic Build, Page Fly-through and Paper Fold) animate your real markup and hand it back, so text stays selectable and links keep working.
 
 | | What it is | Try it |
 |---|---|---|
@@ -39,13 +39,10 @@ Twenty-one of them. Three of them (Agentic Build, Page Fly-through and Paper Fol
 | **Particle Morph** | Hundreds of thousands of particles that become your words. | [Studio](https://ybc-ui-components.vercel.app/originals/particle-morph) |
 | **Warped Grid** | A flat, perfect grid, printed on something elastic. | [Studio](https://ybc-ui-components.vercel.app/originals/warped-grid) |
 | **Thermal Lens** | Hold an infrared camera over the picture and see what is still warm. | [Studio](https://ybc-ui-components.vercel.app/originals/thermal-lens) |
-| **Slit-Scan Scroll** | Scroll turns the page like a tower, and every row turns a moment late. | [Studio](https://ybc-ui-components.vercel.app/originals/slit-scan-scroll) |
 | **Paper Fold** | Your sections arrive folded like a map and open crease by crease. | [Studio](https://ybc-ui-components.vercel.app/originals/paper-fold) |
 | **Ink Bleed Type** | Your words in wet ink. It wicks into the fibres and blooms. | [Studio](https://ybc-ui-components.vercel.app/originals/ink-bleed-type) |
 | **Shatter** | Tap the glass. The picture breaks, hangs in the air, and falls away to the next. | [Studio](https://ybc-ui-components.vercel.app/originals/shatter) |
 | **Cloth Banner** | Your print on real cloth, moving in the wind and swaying from your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/cloth-banner) |
-| **Pixel Sort Transition** | One picture comes apart into sorted light, and the same pixels build the next. | [Studio](https://ybc-ui-components.vercel.app/originals/pixel-sort-transition) |
-| **Field Lines** | Thousands of steel filings, combed by the magnet under your cursor. | [Studio](https://ybc-ui-components.vercel.app/originals/field-lines) |
 | **Fluid Canvas** | Real fluid dynamics you can paint with. | [Studio](https://ybc-ui-components.vercel.app/originals/fluid-canvas) |
 | **Optical Glass** | Physically inspired glass that bends whatever sits behind it. | [Studio](https://ybc-ui-components.vercel.app/originals/optical-glass) |
 | **Elastic Type** | Typography with mass, momentum and a sense of humour. | [Studio](https://ybc-ui-components.vercel.app/originals/elastic-type) |
@@ -156,7 +153,7 @@ packages/
   motion/     springs, easing, sequencing, scroll progress
   core/       schema system, runtime (scheduler, shared context, quality governor), mount(), DOM bridge
   react/      <OriginalCanvas> and createOriginalComponent()
-  originals/  the twenty-one Originals
+  originals/  the eighteen Originals
   kit-core/   headless behaviour for the Kit: positioning, layers, focus, presence springs, lists
   kit/        the Kit components (one folder each) and their catalogue
   cli/        the outcraft CLI (init, add, list, diff, update, preset)
