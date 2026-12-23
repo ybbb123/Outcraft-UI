@@ -1,629 +1,585 @@
-import { bridge, defineOriginal, layoutBox, p, rgb, type ParamsOf } from "@outcraft/core";
-import { HEADER, HASH, cssMatrix, frame as frameMatrix, m4, multiply, perspective, rotationX, v3, view, type Geometry, type V3 } from "@outcraft/gl";
+import { bridge, defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
+import { HASH, HEADER, type Geometry } from "@outcraft/gl";
+import { demoMarkup } from "./demo";
+import { blockMatrix, projectClip, projectPx, SHEET_GLSL, sheetAt, type Point, type Pose } from "./sheet";
 
 const schema = {
-  drive: p.select("tour", ["tour", "scroll", "wheel"] as const, { label: "Drive", group: "Camera", description: "tour: glides from chapter to chapter on its own. scroll: page scroll drives the camera (wrap the Original in a tall element, e.g. 500vh, and make the Original itself sticky and 100vh). wheel: the wheel or trackpad over the section drives it." }),
-  path: p.select("sweep", ["sweep", "serpent", "straight"] as const, { label: "Road", group: "Camera", description: "sweep: long banked curves that rise and fall. serpent: tighter switchbacks. straight: one long runway." }),
-  spacing: p.number(1900, { min: 1000, max: 4000, step: 50, label: "Chapter distance", group: "Camera", description: "Road length between chapters, in CSS pixels." }),
-  lens: p.number(1100, { min: 600, max: 2000, step: 10, label: "Lens", group: "Camera", description: "CSS perspective. Panels arrive at exactly 1:1 size, so text stays crisp at any lens." }),
-  pitch: p.number(16, { min: 0, max: 40, step: 0.5, unit: "°", label: "Look down", group: "Camera", description: "Camera angle onto the road at each chapter. Panels lean back to match, so they still land face-on and crisp." }),
-  crane: p.number(1, { min: 0, max: 2, step: 0.01, label: "Crane", group: "Camera", description: "How high the camera lifts and looks down at the road between chapters." }),
-  dwell: p.number(3, { min: 0.5, max: 10, step: 0.1, label: "Dwell", group: "Tour", description: "Seconds spent at each chapter." }),
-  travel: p.number(2.2, { min: 0.6, max: 5, step: 0.05, label: "Travel", group: "Tour", description: "Seconds to fly between chapters." }),
-  tilt: p.number(0.6, { min: 0, max: 1.5, step: 0.01, label: "Cursor look", group: "Camera" }),
-  colors: p.text("#315bff, #7b3dff, #ff5a2e, #0f9d6b, #b02cd6, #1f7cff", { label: "Chapter colours", group: "Road", maxLength: 200, description: "Comma-separated hex colours, one per chapter (cycled). A section's own data-oc-color wins." }),
-  background: p.color("#050507", { label: "Space", group: "Road" }),
-  lines: p.color("#ffffff", { label: "Linework", group: "Scenery" }),
-  scenery: p.number(0.55, { min: 0, max: 1, step: 0.01, label: "Wireframe city", group: "Scenery", description: "Strength of the line-drawn architecture along the road." }),
-  markings: p.number(0.6, { min: 0, max: 1, step: 0.01, label: "Road markings", group: "Road" }),
-  notes: p.boolean(true, { label: "Annotations", group: "Panels", description: "Elements with data-oc-note=\"…\" get a label and a leader line beside their panel." }),
-  nav: p.boolean(true, { label: "Chapter index", group: "Panels" }),
+  open: p.boolean(false, { label: "3D view", group: "View", description: "Start in 3D, or switch from your own control. Visitors use the button." }),
+  button: p.select("bottom-left", ["bottom-left", "bottom-right", "top-right", "none"] as const, { label: "Button", group: "View" }),
+  label: p.text("3D view", { label: "Button label", group: "View", maxLength: 24 }),
+  back: p.text("Back", { label: "Label in 3D", group: "View", maxLength: 24 }),
+  time: p.number(0.75, { min: 0.2, max: 2, step: 0.05, unit: "s", label: "Switch time", group: "View" }),
+  tilt: p.number(60, { min: 20, max: 74, step: 1, unit: "°", label: "Tilt", group: "Camera", description: "How far the near end of the page lies down." }),
+  distance: p.number(0.42, { min: 0, max: 1.2, step: 0.01, label: "Distance", group: "Camera", description: "How far the camera steps back." }),
+  look: p.number(0.5, { min: 0, max: 1.5, step: 0.01, label: "Cursor look", group: "Camera" }),
+  raise: p.number(26, { min: 0, max: 80, step: 1, unit: "px", label: "Slab height", group: "Page", description: "How far cards stand off the page." }),
+  extrude: p.number(1, { min: 0, max: 2, step: 0.01, label: "Heading depth", group: "Page" }),
+  notes: p.boolean(true, { label: "Notes", group: "Page", description: "Leader-line labels from data-oc-note." }),
+  index: p.boolean(true, { label: "Section index", group: "Page" }),
+  space: p.color("#0b0c0e", { label: "Space", group: "Around it" }),
+  lines: p.color("#dfe6e2", { label: "Lines", group: "Around it" }),
+  grid: p.number(0.5, { min: 0, max: 1, step: 0.01, label: "Grid", group: "Around it" }),
+  objects: p.number(0.7, { min: 0, max: 1, step: 0.01, label: "Line objects", group: "Around it" }),
+  reel: p.boolean(false, { label: "Show reel", group: "View", advanced: true, description: "For previews: scrolls slowly by itself inside a fixed-height host until someone presses it." }),
 };
 type Params = ParamsOf<typeof schema>;
 
-/** The road: a periodic centre line with a banked frame. Mirrored exactly in GLSL below. */
-const PATH_GLSL = /* glsl */ `
-uniform float uW, uAx, uAy, uBank;
-vec3 pathP(float s) { return vec3(uAx * (sin(uW * s) + 0.3 * sin(2.0 * uW * s + 1.3)), uAy * sin(uW * s + 0.6), -s); }
-vec3 pathD(float s) { return vec3(uAx * uW * (cos(uW * s) + 0.6 * cos(2.0 * uW * s + 1.3)), uAy * uW * cos(uW * s + 0.6), -1.0); }
-void basis(float s, out vec3 T, out vec3 R, out vec3 U) {
-  T = normalize(pathD(s));
-  R = normalize(cross(T, vec3(0.0, 1.0, 0.0)));
-  U = cross(R, T);
-  float r = clamp(-uAx * uW * uW * (sin(uW * s) + 1.2 * sin(2.0 * uW * s + 1.3)) * uBank, -0.3, 0.3);
-  vec3 R2 = R * cos(r) + U * sin(r);
-  U = cross(R2, T); R = R2;
-}
-`;
-
-const ROAD_VERTEX = `${HEADER}${PATH_GLSL}
-in vec2 position;
-uniform mat4 uProj, uView; uniform float uS0, uSpan, uHalf;
-out float vS; out float vV; out float vDist;
+const BAND_VERTEX = `${HEADER}${SHEET_GLSL}
+in vec2 position; // across, along
+uniform vec4 uBand; // left, right (from the centre), start, end (along the sheet)
+out vec2 vAt; out float vDepth;
 void main() {
-  float s = uS0 + uSpan * position.x * position.x;
-  vec3 T, R, U; basis(s, T, R, U);
-  vec3 p = pathP(s) + R * position.y * uHalf;
-  vec4 v = uView * vec4(p, 1.0);
-  vS = s; vV = position.y; vDist = -v.z;
-  gl_Position = uProj * v;
+  float s = mix(uBand.z, uBand.w, position.y), x = mix(uBand.x, uBand.y, position.x);
+  vec2 yz = sheetAt(s);
+  vAt = vec2(x, s); vDepth = -yz.y;
+  gl_Position = project(vec3(x, yz));
 }`;
 
-const ROAD_FRAGMENT = `${HEADER}${HASH}
-in float vS; in float vV; in float vDist; out vec4 o;
-uniform vec3 uCols[12]; uniform float uN, uSpacing, uHalf, uFar, uMarks;
-vec3 chapter(float c) {
-  float i = floor(c), f = fract(c);
-  int a = int(mod(i, uN)), b = int(mod(i + 1.0, uN));
-  return mix(uCols[a], uCols[b], smoothstep(0.45, 0.85, f));
-}
-float hair(float d, float w) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + fwidth(d) * 1.2, abs(d)); }
+const BAND_FRAGMENT = `${HEADER}
+in vec2 vAt; in float vDepth; out vec4 o;
+uniform vec4 uStage, uBand; uniform vec3 uColor, uLine; uniform float uT;
 void main() {
-  vec3 col = chapter(vS / uSpacing);
-  float lat = vV * uHalf;
-  // Paper-like surface: lighter towards the centre, a soft sheen down the middle.
-  col *= mix(0.78, 1.04, 1.0 - vV * vV);
-  float m = 0.0;
-  m += hair(abs(vV) - 0.985, 0.01) * 0.9;                                   // edge hairlines
-  m += hair(abs(vV) - 0.94, 0.004) * step(0.5, fract(vS / 46.0)) * 0.55;    // dashed inner edge
-  float tick = hair(fract(vS / 240.0) - 0.5, 0.004) * step(0.9, abs(vV));    // measurement ticks
-  float major = hair(fract(vS / 1200.0) - 0.5, 0.0012) * step(0.8, abs(vV));
-  m += tick * 0.6 + major * 0.9;
-  m += hair(fract(lat / 160.0 + 0.5) - 0.5, 0.012) * 0.09;                   // faint lanes
-  m += hair(fract(vS / 160.0) - 0.5, 0.012) * 0.07;
-  col = mix(col, vec3(1.0), clamp(m * uMarks, 0.0, 1.0) * 0.65);
-  float fog = smoothstep(uFar * 0.35, uFar, vDist) ;
-  float a = (1.0 - fog) * smoothstep(20.0, 160.0, vDist);
-  o = vec4(col * a + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, a);
+  float e = min(vAt.x - uBand.x, uBand.y - vAt.x) / fwidth(vAt.x);
+  // A little light falls off toward the reader; the edge catches a hairline.
+  vec3 col = uColor * (1.0 - uT * 0.13 * smoothstep(0.35, -0.7, vAt.y / uStage.y));
+  col = mix(col, uLine, (1.0 - smoothstep(0.8, 1.8, e)) * uT * 0.55);
+  o = vec4(col, 1.0);
 }`;
 
-const LINE_VERTEX = `${HEADER}${PATH_GLSL}
-in vec4 position; // anchor s, lateral, up, along
-uniform mat4 uProj, uView; uniform float uShift;
-out float vDist;
+const GRID_FRAGMENT = `${HEADER}${HASH}
+in vec2 vAt; in float vDepth; out vec4 o;
+uniform vec4 uStage; uniform vec3 uLine; uniform float uT, uGrid, uShift;
+float rule(float v, float pitch) { float g = abs(fract(v / pitch - 0.5) - 0.5) * pitch; return 1.0 - smoothstep(0.0, 1.3, g / max(fwidth(v), 1e-4)); }
 void main() {
-  float s = position.x + uShift;
-  vec3 T, R, U; basis(s, T, R, U);
-  vec3 up = vec3(0.0, 1.0, 0.0);
-  vec3 p = pathP(s) + normalize(vec3(R.x, 0.0, R.z)) * position.y + up * position.z + T * position.w;
-  vec4 v = uView * vec4(p, 1.0);
-  vDist = -v.z;
-  gl_Position = uProj * v;
+  float unit = 84.0, y = vAt.y + uShift;
+  float fine = max(rule(vAt.x, unit), rule(y, unit)), bold = max(rule(vAt.x, unit * 5.0), rule(y, unit * 5.0));
+  float a = (fine * 0.11 + bold * 0.2) * uGrid * uT * exp(-pow(vAt.x / uStage.x * 0.95, 2.0)) * (1.0 - smoothstep(1.4, 3.6, vAt.y / uStage.y));
+  o = vec4(uLine, 1.0) * a;
+}`;
+
+const SHAPE_VERTEX = `${HEADER}
+in vec4 position; in vec4 color; in vec2 soft;
+out vec4 vColor; out vec2 vSoft;
+void main() { gl_Position = position; vColor = color; vSoft = soft; }`;
+
+const SHAPE_FRAGMENT = `${HEADER}
+in vec4 vColor; in vec2 vSoft; out vec4 o;
+void main() {
+  vec2 k = smoothstep(0.0, 0.16, min(vSoft, 1.0 - vSoft));
+  o = vec4(vColor.rgb, 1.0) * vColor.a * (vSoft.x < -0.5 ? 1.0 : k.x * k.y);
+}`;
+
+const SOLID_VERTEX = `${HEADER}${SHEET_GLSL}
+in vec3 position;
+uniform vec3 uAt, uTurn; uniform float uSize;
+void main() {
+  vec3 q = position * uSize;
+  q.xz = mat2(cos(uTurn.y), sin(uTurn.y), -sin(uTurn.y), cos(uTurn.y)) * q.xz;
+  q.yz = mat2(cos(uTurn.x), sin(uTurn.x), -sin(uTurn.x), cos(uTurn.x)) * q.yz;
+  gl_Position = project(uAt + q);
 }`;
 
 const LINE_FRAGMENT = `${HEADER}
-in float vDist; out vec4 o;
-uniform vec3 uLine; uniform float uAlpha, uFar;
-void main() {
-  float a = uAlpha * (1.0 - smoothstep(uFar * 0.3, uFar, vDist)) * smoothstep(40.0, 400.0, vDist);
-  o = vec4(uLine * a, a);
-}`;
+out vec4 o; uniform vec3 uLine; uniform float uAlpha;
+void main() { o = vec4(uLine, 1.0) * uAlpha; }`;
 
-const SKY_FRAGMENT = `${HEADER}${HASH}
-in vec2 vUv; out vec4 o;
-uniform vec3 uBg, uTint;
-void main() {
-  vec3 col = uBg + uTint * 0.07 * smoothstep(0.1, 1.0, vUv.y) + uTint * 0.05 * exp(-pow((vUv.y - 0.45) * 5.0, 2.0));
-  o = vec4(col + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
-}`;
-
-const SKY_VERTEX = `${HEADER}
-in vec2 position; out vec2 vUv;
-void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }`;
-
-/** Deterministic line-drawn architecture for one period of road, as (s, lateral, up, along) vertex pairs. */
-function buildScenery(period: number, half: number, rand: () => number): Float32Array {
-  const out: number[] = [];
-  const seg = (s: number, a: V3, b: V3) => out.push(s, a[0], a[1], a[2], s, b[0], b[1], b[2]);
-  const box = (s: number, x: number, y: number, z: number, w: number, h: number, d: number, floors: number) => {
-    const xs = [x - w / 2, x + w / 2], zs = [z - d / 2, z + d / 2];
-    for (const a of xs) for (const c of zs) seg(s, [a, y, c], [a, y + h, c]);
-    for (let f = 0; f <= floors; f++) {
-      const yy = y + (h * f) / floors;
-      seg(s, [xs[0]!, yy, zs[0]!], [xs[1]!, yy, zs[0]!]); seg(s, [xs[1]!, yy, zs[0]!], [xs[1]!, yy, zs[1]!]);
-      seg(s, [xs[1]!, yy, zs[1]!], [xs[0]!, yy, zs[1]!]); seg(s, [xs[0]!, yy, zs[1]!], [xs[0]!, yy, zs[0]!]);
+/** Line-drawn solids, each a list of segment end points in a unit box. */
+function solids(): Float32Array[] {
+  const out: number[][] = [];
+  const tau = Math.PI * 2;
+  const make = (fn: (seg: (a: number[], b: number[]) => void) => void) => { const v: number[] = []; fn((a, b) => v.push(...a, ...b)); out.push(v); };
+  // Icosahedron.
+  make(seg => {
+    const g = (1 + Math.sqrt(5)) / 2, n = Math.hypot(1, g), v: number[][] = [];
+    for (const a of [-1, 1]) for (const b of [-g, g]) v.push([0, a / n, b / n], [a / n, b / n, 0], [b / n, 0, a / n]);
+    for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) if (Math.hypot(v[i]![0]! - v[j]![0]!, v[i]![1]! - v[j]![1]!, v[i]![2]! - v[j]![2]!) < 1.1) seg(v[i]!, v[j]!);
+  });
+  // Torus.
+  make(seg => {
+    const at = (i: number, j: number) => { const a = (i / 26) * tau, b = (j / 9) * tau, r = 0.72 + 0.26 * Math.cos(b); return [Math.cos(a) * r, 0.26 * Math.sin(b), Math.sin(a) * r]; };
+    for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) { seg(at(i, j), at(i + 1, j)); seg(at(i, j), at(i, j + 1)); }
+  });
+  // Spiral stair.
+  make(seg => {
+    const at = (i: number, r: number) => { const a = (i / 18) * tau; return [Math.cos(a) * r, i / 24 - 0.9, Math.sin(a) * r]; };
+    for (let i = 0; i < 43; i++) { seg(at(i, 0.62), at(i + 1, 0.62)); seg(at(i, 0.16), at(i + 1, 0.16)); seg(at(i, 0.16), at(i, 0.62)); }
+  });
+  // Vase, turned on a lathe.
+  make(seg => {
+    const at = (i: number, j: number) => { const a = (i / 14) * tau, y = j / 12, r = 0.2 + 0.36 * Math.sin(y * 2.7 + 0.25) ** 2 + 0.1 * y * y; return [Math.cos(a) * r, y * 1.8 - 0.9, Math.sin(a) * r]; };
+    for (let j = 0; j <= 12; j++) for (let i = 0; i < 14; i++) { seg(at(i, j), at(i + 1, j)); if (j < 12) seg(at(i, j), at(i, j + 1)); }
+  });
+  // Nested frames.
+  make(seg => {
+    for (const r of [0.85, 0.55, 0.28]) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) for (const s of [-r, r]) for (const u of [-r, r]) {
+      const p0 = [0, 0, 0], p1 = [0, 0, 0], c = 3 - a - b; p0[a] = -r; p1[a] = r; p0[b] = p1[b] = s; p0[c] = p1[c] = u; seg(p0, p1);
     }
-  };
-  const lattice = (s: number, x: number, y: number, z: number, r: number, h: number, sides: number, rings: number, twist: number) => {
-    for (let k = 0; k <= rings; k++) {
-      const yy = y + (h * k) / rings, rr = r * (1 - 0.35 * (k / rings));
-      for (let i = 0; i < sides; i++) {
-        const a0 = (i / sides) * Math.PI * 2 + k * twist, a1 = ((i + 1) / sides) * Math.PI * 2 + k * twist;
-        seg(s, [x + Math.cos(a0) * rr, yy, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, yy, z + Math.sin(a1) * rr]);
-        if (k < rings) {
-          const r2 = r * (1 - 0.35 * ((k + 1) / rings)), a2 = a0 + twist;
-          seg(s, [x + Math.cos(a0) * rr, yy, z + Math.sin(a0) * rr], [x + Math.cos(a2) * r2, y + (h * (k + 1)) / rings, z + Math.sin(a2) * r2]);
-        }
-      }
-    }
-  };
-  const dome = (s: number, x: number, y: number, z: number, r: number) => {
-    for (let la = 1; la <= 5; la++) {
-      const t = (la / 6) * (Math.PI / 2), rr = Math.cos(t) * r, yy = y + Math.sin(t) * r;
-      for (let i = 0; i < 18; i++) {
-        const a0 = (i / 18) * Math.PI * 2, a1 = ((i + 1) / 18) * Math.PI * 2;
-        seg(s, [x + Math.cos(a0) * rr, yy, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, yy, z + Math.sin(a1) * rr]);
-      }
-    }
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      for (let la = 0; la < 6; la++) {
-        const t0 = (la / 6) * (Math.PI / 2), t1 = ((la + 1) / 6) * (Math.PI / 2);
-        seg(s, [x + Math.cos(a) * Math.cos(t0) * r, y + Math.sin(t0) * r, z + Math.sin(a) * Math.cos(t0) * r], [x + Math.cos(a) * Math.cos(t1) * r, y + Math.sin(t1) * r, z + Math.sin(a) * Math.cos(t1) * r]);
-      }
-    }
-  };
-  const mast = (s: number, x: number, y: number, z: number, h: number) => {
-    seg(s, [x, y, z], [x, y + h, z]);
-    for (let k = 1; k < 6; k++) { const yy = y + (h * k) / 6, w = 60 * (1 - k / 7); seg(s, [x - w, yy, z], [x + w, yy, z]); }
-    seg(s, [x - 120, y, z], [x, y + h * 0.6, z]); seg(s, [x + 120, y, z], [x, y + h * 0.6, z]);
-  };
-  const count = Math.round(period / 520);
-  for (let k = 0; k < count; k++) {
-    for (const side of [-1, 1]) {
-      if (rand() < 0.22) continue;
-      const s = (k / count) * period + rand() * 300;
-      const x = side * (half + 260 + rand() * 1400);
-      const y = -160 - rand() * 380;
-      const kind = rand();
-      if (kind < 0.42) box(s, x, y, 0, 180 + rand() * 340, 400 + rand() * 1500, 180 + rand() * 340, 4 + Math.floor(rand() * 12));
-      else if (kind < 0.62) lattice(s, x, y, 0, 120 + rand() * 180, 700 + rand() * 900, 6 + Math.floor(rand() * 4), 6 + Math.floor(rand() * 6), 0.18 + rand() * 0.3);
-      else if (kind < 0.78) dome(s, x, y, 0, 220 + rand() * 300);
-      else if (kind < 0.9) { box(s, x, y, 0, 520, 160, 520, 1); box(s, x, y + 160, 0, 360, 160, 360, 1); box(s, x, y + 320, 0, 200, 260, 200, 3); }
-      else mast(s, x, y, 0, 1100 + rand() * 900);
-    }
-  }
-  return new Float32Array(out);
+  });
+  return out.map(v => new Float32Array(v));
 }
 
-function demoMarkup() {
-  const sans = "font-family:var(--font-sans, ui-sans-serif, system-ui, sans-serif);";
-  const panel = `${sans}box-sizing:border-box;width:min(880px, 82%);background:#fbfbfa;color:#101010;border-radius:22px;padding:clamp(20px,3.4vw,38px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 40px 120px rgba(0,0,0,.35);`;
-  const h = "margin:12px 0 0;font-size:clamp(28px,4.4vw,56px);line-height:.98;letter-spacing:-.035em;font-weight:650";
-  const body = "margin:14px 0 0;color:#555;font-size:15px;line-height:1.5;max-width:46ch";
-  const tile = (bg: string, label: string, note = "") => `<div ${note ? `data-oc-note="${note}"` : ""} style="border-radius:14px;overflow:hidden;background:#fff;border:1px solid #ececec"><div style="aspect-ratio:4/3;background:${bg}"></div><div style="padding:10px 12px;font-size:13px;color:#333">${label}</div></div>`;
-  const btn = (label: string, primary: boolean, note = "") => `<a href="#" ${note ? `data-oc-note="${note}"` : ""} style="display:inline-block;text-decoration:none;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:500;${primary ? "background:#101010;color:#fff" : "background:#efefef;color:#101010"}">${label}</a>`;
-  return `
-<section data-oc-demo data-oc-title="Arrive" style="${panel}">
-  <h2 style="${h}">A page you travel through.</h2>
-  <p style="${body}">Every panel on this road is live HTML. It stands up as you arrive, and you can click it, select it and tab through it.</p>
-  <div style="margin-top:22px;display:flex;gap:10px">${btn("Start the tour", true, "Real link, not a picture")}${btn("Skip ahead", false)}</div>
-</section>
-<section data-oc-demo data-oc-title="Compose" style="${panel}">
-  <h2 style="${h}">Lay out chapters, not slides.</h2>
-  <div style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
-    ${tile("linear-gradient(135deg,#7b3dff,#ff5a2e)", "Hero frames", "Any markup you like")}
-    ${tile("radial-gradient(circle at 30% 30%,#ffd37a,#ff5a2e 60%,#3a0f05)", "Product detail")}
-    ${tile("linear-gradient(160deg,#0f9d6b,#0a2e3f)", "Field notes", "Images load lazily")}
-  </div>
-</section>
-<section data-oc-demo data-oc-title="Annotate" style="${panel}">
-  <h2 style="${h}">Point at what matters.</h2>
-  <p style="${body}" data-oc-note="data-oc-note draws this label">Mark any element with a note and a leader line runs from it to a label beside the panel, in the same 3D space.</p>
-  <ul style="margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:14px;color:#333">
-    <li>Chapter colour on the road</li><li>Crisp text at arrival</li><li>Keyboard and wheel</li><li data-oc-note="Respects reduced motion">Stands still on request</li>
-  </ul>
-</section>
-<section data-oc-demo data-oc-title="Tune" style="${panel}">
-  <h2 style="${h}">One road, many moods.</h2>
-  <p style="${body}">Change the curve, the lens, the crane and the colours. The road, the scenery and your panels share one camera.</p>
-  <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">${["#315bff", "#7b3dff", "#ff5a2e", "#0f9d6b", "#b02cd6"].map(c => `<span style="width:34px;height:34px;border-radius:50%;background:${c}"></span>`).join("")}</div>
-</section>
-<section data-oc-demo data-oc-title="Land" style="${panel}text-align:center">
-  <h2 style="${h}">Bring your own sections.</h2>
-  <p style="${body};margin-left:auto;margin-right:auto">Place them inside the Original. Each one becomes a chapter.</p>
-  <div style="margin-top:22px">${btn("Copy install command", true, "Clickable at arrival")}</div>
-</section>`;
-}
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const mod = (a: number, m: number) => ((a % m) + m) % m;
+const SLABS = 48, OWN = "data-oc-overlay";
+const CUBE = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5 14 4.8v6.4L8 14.5 2 11.2V4.8zM2 4.8l6 3.3 6-3.3M8 8.1v6.4"/></svg>`;
 
-const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-const smoothstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-
-function parseColors(list: string): string[] {
-  const out = list.split(",").map(s => s.trim()).filter(s => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s));
-  return out.length ? out : ["#315bff"];
+type Color = [number, number, number, number];
+function css(color: string): Color {
+  const m = color.match(/[\d.]+/g)?.map(Number) ?? [];
+  // color(srgb r g b / a) is already 0–1.
+  const k = color.startsWith("color(") ? 1 : 255;
+  return m.length < 3 ? [0, 0, 0, 0] : [m[0]! / k, m[1]! / k, m[2]! / k, m[3] ?? 1];
 }
+const over = (a: Color, b: Color): Color => [a[0] * a[3] + b[0] * (1 - a[3]), a[1] * a[3] + b[1] * (1 - a[3]), a[2] * a[3] + b[2] * (1 - a[3]), 1];
+
+interface Block { el: HTMLElement; x: number; y: number; w: number; h: number; slab: boolean; color: Color; ink: Color; on: boolean }
+interface Section { el: HTMLElement; title: string; x: number; y: number; w: number; h: number; color: Color }
+interface Note { text: string; x: number; y: number; w: number; block: Block; label: HTMLElement }
 
 export const pageFlythrough = defineOriginal({
   slug: "page-flythrough",
   name: "Page Fly-through",
-  tagline: "Your sections stand up on a road through space, and the camera drives you from one to the next.",
+  tagline: "An ordinary page, until someone presses the button and it tips back into space.",
   description:
-    "A banked, curving road runs through a line-drawn city, its surface washed in each chapter's colour. Your real sections lie flat on it in the distance and stand up as the camera arrives, landing at exactly 1:1 so text stays crisp and every link works. Between chapters the camera cranes up to show the road ahead. Leader-line annotations and a chapter index come from plain data attributes. Road and HTML share one camera matrix, so they never drift.",
-  medium: "CSS matrix3d on real sections · WebGL road and line scenery sharing one camera",
-  version: "2.0.0",
+    "Your page scrolls as it always did. Press the button and, in under a second, it lies back into a long curved sheet: what you were reading stays in front of you, and the rest climbs away behind it. Cards lift off as slabs, headings gain depth, notes grow leader lines and an index draws itself down the side. It is still your real page, so you can go on scrolling, follow links, select text and fill in the form. Press Back and it lies flat again exactly where you were.",
+  medium: "Projective CSS matrices on real sections · WebGL sheet, slabs and line work on the same curve",
+  version: "3.0.0",
   tags: {
     mood: ["cinematic", "editorial", "immersive", "bold"],
     capability: ["dom", "3d", "scroll", "storytelling"],
-    interaction: ["scroll", "wheel", "keyboard", "ambient"],
-    use: ["launch page", "product release", "story section", "case study", "event site"],
+    interaction: ["click", "scroll", "cursor", "keyboard"],
+    use: ["launch page", "product release", "long page", "case study", "event site"],
   },
   cost: "medium",
   dom: "under",
+  surface: "viewport",
   schema,
   presets: {
-    road: {},
-    "scroll story": { drive: "scroll" },
-    serpent: { path: "serpent", crane: 1.3, colors: "#ff5a2e, #b02cd6, #315bff, #0f9d6b" },
-    runway: { path: "straight", crane: 0.6, scenery: 0.8 },
-    mono: { colors: "#1b1b1f, #26262c, #202026", markings: 0.9, scenery: 0.7 },
-    daylight: { background: "#e9e9e6", lines: "#1a1a1a", scenery: 0.5, colors: "#315bff, #ff5a2e, #0f9d6b" },
+    page: {},
+    "in space": { open: true },
+    steep: { open: true, tilt: 70, distance: 0.6, raise: 40 },
+    blueprint: { open: true, space: "#0c2a5b", lines: "#cfe0ff", grid: 0.9, objects: 0.9 },
+    daylight: { open: true, space: "#dcdcd6", lines: "#1c1f1d", grid: 0.7 },
+    "show reel": { open: true, reel: true },
   },
   reducedMotion: "static",
-  fallback: "linear-gradient(180deg, #050507 0%, #0b1240 100%)",
-  fallbackDemo: () => `<div style="position:absolute;inset:0;display:grid;place-items:center;padding:6%">${demoMarkup().split("</section>")[0]}</section></div>`,
+  fallback: "transparent",
+  fallbackDemo: () => `<div style="position:absolute;inset:0;overflow:auto">${demoMarkup()}</div>`,
   guidance: {
-    summary: "Real page sections standing on a curving 3D road; the camera drives from chapter to chapter, with line-drawn scenery and annotations.",
-    use: ["Product launches and release notes told as chapters", "Feature tours with 3–8 sections", "Case studies and event pages"],
-    avoid: ["Long-form reading inside a panel", "More than about 10 chapters", "Pages that must work without JavaScript (the sections still render, just flat)"],
+    summary: "Wraps a normal scrolling page and adds a button that tips it back into a curved 3D sheet, with every link, field and scroll position kept.",
+    use: ["Launch and release pages with several coloured sections", "Case studies and catalogues", "Any long page that deserves a second way to look at it"],
+    avoid: ["Pages with one short section", "Sections whose look depends on background images (the sheet carries solid colours)"],
     notes: [
-      "Each direct child (or each [data-oc-part]) becomes one chapter panel. Keep panels card-sized (width ≤ 900px). Light panels read best on the coloured road.",
-      "data-oc-title names a chapter in the index; data-oc-color sets its road colour; data-oc-note on any element inside adds a leader-line annotation.",
-      "drive: scroll: wrap the Original in a tall track (e.g. <div style=\"height:500vh\">) and make the Original position: sticky; top: 0; height: 100vh. The track's scroll drives the camera.",
-      "Panels arrive at 1:1 scale facing the camera, so text is crisp; in flight they are live DOM in CSS 3D.",
-      "Reduced motion: no travel. Each section stands still in front of you, and the nav, arrow keys, scroll or a press outside its content cut to the next.",
+      "Wrap your sections and leave the height alone: the page scrolls as usual. Give it a fixed height instead and it scrolls inside.",
+      "Each direct child is a section. Its background colour becomes a band of the sheet; override with data-oc-color.",
+      "data-oc-title names a section in the index, data-oc-note adds a leader-line label, data-oc-slab makes any element one raised slab. Elements with a background, border or shadow become slabs by themselves.",
+      "Open it from your own control with the open prop, and listen for `outcraft:toggle` on the host ({ open }).",
+      "Nothing is copied or moved in the page, so focus, forms, video and text selection carry on. Tall single blocks stay flat rather than bending: split them if they look stiff.",
+      "An ancestor with overflow: hidden stops the stage from sticking. Use overflow: clip there.",
+      "Reduced motion switches at once, without travel. Without WebGL the page simply stays a page.",
     ],
   },
   setup(ctx, initial) {
-    const { gl } = ctx;
-    const raw = gl.gl;
+    const { gl } = ctx, raw = gl.gl, host = ctx.element;
     let params: Params = initial;
-    const host = ctx.element;
-    const content = host.querySelector<HTMLElement>("[data-outcraft-content]") ?? host;
 
-    const road = gl.program(ROAD_VERTEX, ROAD_FRAGMENT);
-    const lineProgram = gl.program(LINE_VERTEX, LINE_FRAGMENT);
-    const sky = gl.program(SKY_VERTEX, SKY_FRAGMENT);
-    const SEGMENTS = 320;
-    const strip = new Float32Array((SEGMENTS + 1) * 4);
-    for (let i = 0; i <= SEGMENTS; i++) { const u = i / SEGMENTS; strip.set([u, -1, u, 1], i * 4); }
-    const roadGeometry = gl.geometry([{ location: 0, data: strip, size: 2 }], (SEGMENTS + 1) * 2, raw.TRIANGLE_STRIP);
-    let scenery: Geometry | null = null;
-    let sceneryKey = "";
-
-    let demo: HTMLElement[] = [];
-    const ownChildren = () => [...content.children].filter(c => c instanceof HTMLElement && c.tagName !== "CANVAS" && !c.hasAttribute("data-oc-overlay") && !c.hasAttribute("data-oc-demo"));
-    if (ownChildren().length === 0) {
-      const t = document.createElement("template");
-      t.innerHTML = demoMarkup();
-      demo = [...t.content.children] as HTMLElement[];
-      content.append(...demo);
+    // ——— The page. Vanilla hosts may put sections straight in the host; they get the wrapper React provides.
+    let content = host.querySelector<HTMLElement>(":scope > [data-outcraft-content]"), wrapped = false;
+    const canvas = host.querySelector<HTMLCanvasElement>(":scope > canvas[data-outcraft]")!;
+    if (!content) {
+      wrapped = true;
+      content = document.createElement("div");
+      content.setAttribute("data-outcraft-content", "");
+      content.append(...[...host.childNodes].filter(n => n !== canvas));
+      host.append(content);
+    }
+    const page = content, ownBackground = page.style.background;
+    let demo: HTMLElement | null = null;
+    if (!page.firstElementChild) {
+      page.insertAdjacentHTML("beforeend", demoMarkup());
+      demo = page.lastElementChild as HTMLElement;
     }
     const dom = bridge(host);
 
-    const nav = document.createElement("nav");
-    nav.setAttribute("data-oc-overlay", "");
-    nav.setAttribute("aria-label", "Chapters");
-    nav.style.cssText = "position:absolute;left:clamp(14px,2.4vw,28px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:4;font:500 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase";
-    host.appendChild(nav);
+    // Canvas, page and chrome share one grid cell as tall as the page; the first and last stick to the window.
+    const chrome = document.createElement("div");
+    chrome.setAttribute(OWN, "");
+    chrome.style.cssText = "grid-area:1/1;position:sticky;top:0;align-self:start;min-width:0;z-index:5;pointer-events:none;overflow:clip;font:500 11px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace";
+    chrome.innerHTML = `<svg width="100%" height="100%" style="position:absolute;inset:0;overflow:visible" fill="none" aria-hidden="true"><path stroke-width="1"/><path stroke-width="1" stroke-opacity=".45"/></svg><div data-marks aria-hidden="true"></div><nav aria-label="Sections" style="position:absolute;left:clamp(12px,1.6vw,24px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;pointer-events:auto"></nav><button type="button" style="position:absolute;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 12px;border:0;border-radius:10px;font:500 13px/1 var(--font-sans,ui-sans-serif,system-ui,sans-serif);cursor:pointer;pointer-events:auto;box-shadow:0 1px 2px #0003,0 6px 20px #0002">${CUBE}<span></span></button>`;
+    // Holds the page's length while the page itself hangs in the window.
+    const length = document.createElement("div");
+    length.setAttribute(OWN, ""); length.setAttribute("aria-hidden", "true");
+    length.style.cssText = "grid-area:1/1;width:1px;height:0;visibility:hidden;pointer-events:none";
+    host.append(length, chrome);
+    const [leaders, threads] = [...chrome.querySelectorAll("path")] as [SVGPathElement, SVGPathElement];
+    const marks = chrome.querySelector<HTMLElement>("[data-marks]")!, nav = chrome.querySelector("nav")!, button = chrome.querySelector("button")!;
+    dom.style(host, { display: "grid", "grid-template-columns": "minmax(0,1fr)" });
+    dom.style(page, { "grid-area": "1/1", "align-self": "start", "min-width": "0", height: "auto", position: "relative", "z-index": "1" });
+    canvas.style.cssText = "grid-area:1/1;position:sticky;top:0;align-self:start;width:100%;display:block;visibility:hidden;pointer-events:none;z-index:0";
 
-    interface Panel { el: HTMLElement; overlay: HTMLElement | null; w: number; h: number; }
-    let panels: Panel[] = [];
-    let built = -1;
-    let c = 0, cTarget = 0, phaseT = 0, panX = 0, panY = 0;
-    const GUTTER = 240;
+    let contained = false, live = false;
+    /** A host with a height of its own scrolls inside itself; otherwise the window does the scrolling. */
+    function settle() {
+      contained = page.offsetHeight > host.clientHeight + 2;
+      const held = params.reel && !hands;
+      dom.style(host, contained ? { overflow: held ? "hidden" : "hidden auto", "scrollbar-width": "thin", "overscroll-behavior": "auto" } : { overflow: "clip" });
+      if (contained && !held) host.setAttribute("data-lenis-prevent", ""); else host.removeAttribute("data-lenis-prevent");
+    }
+    let hands = false;
 
-    // Path parameters (shared with the shaders).
-    let W = 1, H = 1, n = 1, L = 1, w = 1, Ax = 0, Ay = 0, bank = 0, half = 600;
-    const pathP = (s: number): V3 => [Ax * (Math.sin(w * s) + 0.3 * Math.sin(2 * w * s + 1.3)), Ay * Math.sin(w * s + 0.6), -s];
-    const basis = (s: number) => {
-      const T = v3.norm([Ax * w * (Math.cos(w * s) + 0.6 * Math.cos(2 * w * s + 1.3)), Ay * w * Math.cos(w * s + 0.6), -1]);
-      let R = v3.norm(v3.cross(T, [0, 1, 0]));
-      let U = v3.cross(R, T);
-      const r = Math.min(0.3, Math.max(-0.3, -Ax * w * w * (Math.sin(w * s) + 1.2 * Math.sin(2 * w * s + 1.3)) * bank));
-      R = v3.add(v3.scale(R, Math.cos(r)), v3.scale(U, Math.sin(r)));
-      U = v3.cross(R, T);
-      return { T, R, U };
-    };
+    // ——— Measuring. Everything is read from the flat page, so 3D never skews it.
+    let sections: Section[] = [], blocks: Block[] = [], notes: Note[] = [], paper: Color = [1, 1, 1, 1];
+    let total = 1, offset = 0, W = 1, H = 1, dirty = true;
+    const touched = new Set<HTMLElement>();
+    const kids = (el: Element) => [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hasAttribute(OWN));
 
-    function configure() {
-      W = Math.max(1, dom.width); H = Math.max(1, dom.height);
-      n = Math.max(1, panels.length);
-      L = n * params.spacing;
-      const k = params.path === "serpent" ? Math.max(1, n) : Math.max(1, Math.round(n / 2));
-      w = (Math.PI * 2 * k) / L;
-      const scale = params.path === "straight" ? 0 : params.path === "serpent" ? 0.55 : 1;
-      Ax = Math.max(W, 900) * 0.42 * scale;
-      Ay = Math.max(H, 700) * 0.22 * scale;
-      bank = Ax > 0 ? 0.14 / (Ax * w * w * 2.2) : 0;
-      half = Math.max(...panels.map(pn => pn.w), 600) * 0.6 + 60;
-      const key = `${L}|${half}`;
-      if (key !== sceneryKey) {
-        sceneryKey = key;
-        scenery?.dispose();
-        let seed = 1337;
-        const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-        const data = buildScenery(L, half, rand);
-        scenery = gl.geometry([{ location: 0, data, size: 4 }], data.length / 4, raw.LINES);
+    function flatten() {
+      for (const el of touched) dom.restore(el);
+      touched.clear();
+      for (const n of notes) n.label.remove();
+      notes = []; blocks = []; sections = [];
+      page.style.background = ownBackground;
+      dom.style(page, { position: "relative", height: "auto", overflow: "visible" });
+      length.style.height = "0";
+    }
+    const dress = (el: HTMLElement, styles: Record<string, string>) => { touched.add(el); dom.style(el, styles); };
+
+    function measure() {
+      const at = host.scrollTop;
+      flatten();
+      settle();
+      host.scrollTop = at;
+      dirty = false;
+      const base = page.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
+      total = base.height; offset = base.top - hostBox.top + host.scrollTop;
+      W = Math.max(1, page.offsetWidth); H = Math.max(1, Math.min(total, contained ? host.clientHeight : window.innerHeight));
+      const box = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+
+      // Where the sections are: the first level that has more than one of them.
+      let root = page;
+      const chain = [root];
+      while (kids(root).length === 1 && kids(kids(root)[0]!).length > 1) chain.push(root = kids(root)[0]!);
+      paper = [1, 1, 1, 1];
+      const behind: Color[] = [];
+      for (let n: HTMLElement | null = root; n; n = n.parentElement) { const c = css(getComputedStyle(n).backgroundColor); behind.push(c); if (c[3] > 0.99) break; }
+      for (const c of behind.reverse()) if (c[3] > 0) paper = over(c, paper);
+      page.style.background = "transparent";
+      for (const el of chain.slice(1)) dress(el, { background: "transparent" });
+
+      const clear = { "background-color": "transparent", "background-image": "none", "border-color": "transparent", "box-shadow": "none", overflow: "visible" };
+      const walk = (el: HTMLElement, under: Color, top: boolean) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.position === "fixed") return;
+        const b = box(el), fill = css(cs.backgroundColor);
+        if (b.w < 1 || b.h < 1) return;
+        const paints = fill[3] > 0.02 || cs.backgroundImage !== "none" || cs.boxShadow !== "none" || (parseFloat(cs.borderTopWidth) > 0 && parseFloat(cs.borderLeftWidth) > 0);
+        const inner = kids(el), named = el.hasAttribute("data-oc-slab");
+        const words = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim());
+        const whole = named || !inner.length || words || el.children.length !== inner.length || (paints && !top)
+          || inner.some(c => getComputedStyle(c).display.startsWith("inline")) || /^(UL|OL|TABLE|FORM|FIGURE|VIDEO|IFRAME|PICTURE)$/.test(el.tagName) && b.h < H * 0.7;
+        if (!whole) { if (top || cs.overflow !== "visible") dress(el, clear); for (const c of inner) walk(c, under, false); return; }
+        const slab = named || (paints && b.h > 70 && b.w > 110);
+        blocks.push({ el, ...b, slab, color: over(fill, under), ink: css(cs.color), on: true });
+        const size = parseFloat(cs.fontSize), deep = Math.round(clamp(size * 0.13, 0, 15) * params.extrude);
+        const styles: Record<string, string> = { "transform-origin": "0 0", "will-change": "transform", transition: "none", transform: "none", visibility: "inherit" };
+        if (size >= 30 && words && deep > 1 && !slab) {
+          const side = over([...css(cs.color).slice(0, 3), 0.42] as Color, over([0.5, 0.5, 0.5, 1], under)).slice(0, 3).map(v => Math.round(v * 255)).join(" ");
+          styles["text-shadow"] = [...Array.from({ length: deep }, (_, i) => `${((i + 1) * 0.35).toFixed(1)}px ${i + 1}px 0 rgb(${side})`), `${deep}px ${deep * 1.9}px ${deep}px rgb(0 0 0/.3)`].join(",");
+        }
+        dress(el, styles);
+      };
+      const parts = [...page.querySelectorAll<HTMLElement>("[data-oc-part]")];
+      for (const el of parts.length ? parts : kids(root)) {
+        const cs = getComputedStyle(el), b = box(el);
+        if (b.h < 1 || cs.position === "fixed") continue;
+        const own = el.getAttribute("data-oc-color"), hex = own && /^#([\da-f]{3}|[\da-f]{6})$/i.test(own) ? rgb(own) : null;
+        const color: Color = hex ? [hex[0]!, hex[1]!, hex[2]!, 1] : over(css(cs.backgroundColor), paper);
+        sections.push({ el, ...b, color, title: el.getAttribute("data-oc-title") ?? el.querySelector("h1,h2,h3")?.textContent?.trim().slice(0, 24) ?? "" });
+        walk(el, color, true);
       }
-    }
-
-    function layout() {
-      const items = dom.items;
-      if (items.length === built && items.every((it, i) => it.el === panels[i]?.el)) return;
-      built = items.length;
-      for (const pn of panels) pn.overlay?.remove();
-      for (const pn of panels) if (!items.some(it => it.el === pn.el)) { dom.restore(pn.el); pn.el.removeAttribute("inert"); }
-      // The host keeps its own position (it may be sticky); an inner wrapper is ours to stretch over the stage.
-      dom.style(content, {
-        ...(content === host ? {} : { position: "absolute", inset: "0", transform: "none" }), overflow: "hidden",
-        perspective: `${params.lens}px`, "perspective-origin": "50% 50%", "transform-style": "preserve-3d",
-      });
-      panels = items.map(item => {
-        dom.style(item.el, {
-          position: "absolute", left: "50%", top: "50%", margin: "0", width: item.el.style.width || "min(880px, 82%)",
-          "box-sizing": "border-box", "transform-origin": "0 0", "will-change": "transform, opacity", "backface-visibility": "hidden",
-          transform: "none", opacity: "0", visibility: "hidden", "pointer-events": "none", "z-index": "0",
-        });
-        return { el: item.el, overlay: null, w: item.el.offsetWidth, h: item.el.offsetHeight };
-      });
-      buildNotes();
-      buildNav();
-      configure();
-    }
-
-    function buildNotes() {
-      for (const pn of panels) {
-        pn.overlay?.remove();
-        pn.overlay = null;
-        if (!params.notes) continue;
-        const notes = [...pn.el.querySelectorAll<HTMLElement>("[data-oc-note]")];
-        if (!notes.length) continue;
-        const ov = document.createElement("div");
-        ov.setAttribute("data-oc-overlay", "");
-        ov.setAttribute("aria-hidden", "true");
-        const ow = pn.w + GUTTER * 2;
-        ov.style.cssText = `position:absolute;left:50%;top:50%;width:${ow}px;height:${pn.h}px;transform-origin:0 0;pointer-events:none;opacity:0;font:500 12px/1.3 var(--font-sans, ui-sans-serif, system-ui, sans-serif);color:#fff;backface-visibility:hidden`;
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("width", String(ow)); svg.setAttribute("height", String(pn.h));
-        svg.style.cssText = "position:absolute;inset:0;overflow:visible";
-        ov.appendChild(svg);
-        notes.forEach((el, i) => {
-          const b = layoutBox(el, pn.el);
-          const side = params.nav || b.x + b.w / 2 > pn.w * 0.4 ? 1 : -1;
-          const ax = GUTTER + (side > 0 ? b.x + b.w : b.x), ay = b.y + Math.min(b.h / 2, 18);
-          const lx = side > 0 ? GUTTER + pn.w + 36 : GUTTER - 36, ly = Math.max(10, Math.min(pn.h - 10, ay - 26 + (i % 3) * 14));
-          const path = document.createElementNS(svgNS, "path");
-          path.setAttribute("d", `M${ax} ${ay} L${ax + side * 18} ${ly} L${lx} ${ly}`);
-          path.setAttribute("fill", "none"); path.setAttribute("stroke", "rgba(255,255,255,.75)"); path.setAttribute("stroke-width", "1");
-          const dot = document.createElementNS(svgNS, "circle");
-          dot.setAttribute("cx", String(ax)); dot.setAttribute("cy", String(ay)); dot.setAttribute("r", "2.5"); dot.setAttribute("fill", "#fff");
-          svg.append(path, dot);
-          const label = document.createElement("div");
-          label.textContent = el.getAttribute("data-oc-note");
-          label.style.cssText = `position:absolute;top:${ly - 9}px;${side > 0 ? `left:${lx + 6}px` : `right:${ow - lx + 6}px;text-align:right`};width:${GUTTER - 52}px;text-shadow:0 1px 8px rgba(0,0,0,.35)`;
-          ov.appendChild(label);
-        });
-        content.appendChild(ov);
-        pn.overlay = ov;
+      if (params.notes) for (const block of blocks) for (const el of [block.el, ...block.el.querySelectorAll<HTMLElement>("[data-oc-note]")]) {
+        const text = el.getAttribute("data-oc-note");
+        if (!text) continue;
+        const label = document.createElement("div");
+        label.textContent = text;
+        label.style.cssText = "position:absolute;left:0;top:0;width:max-content;max-width:180px;font:600 13px/1.2 var(--font-sans,ui-sans-serif,system-ui,sans-serif);letter-spacing:-.01em;visibility:hidden";
+        marks.append(label);
+        notes.push({ text, ...box(el), block, label });
       }
-    }
-
-    const titleOf = (el: HTMLElement, i: number) => el.getAttribute("data-oc-title") ?? el.querySelector("h1,h2,h3")?.textContent?.trim().slice(0, 28) ?? `Chapter ${i + 1}`;
-    function buildNav() {
-      nav.textContent = "";
-      if (!params.nav) return;
-      panels.forEach((pn, i) => {
+      nav.replaceChildren(...sections.filter(s => s.title).map(s => {
         const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = titleOf(pn.el, i);
-        b.style.cssText = "all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.42);transition:color .25s ease";
-        const tick = document.createElement("span");
-        tick.style.cssText = "display:inline-block;width:6px;height:1px;background:currentColor;transition:width .3s cubic-bezier(.2,.8,.2,1)";
-        b.prepend(tick);
-        b.addEventListener("click", () => go(i - mod(Math.round(c), n)));
-        nav.appendChild(b);
-      });
+        b.type = "button"; b.textContent = s.title;
+        b.style.cssText = "all:unset;cursor:pointer;padding:4px 6px;color:inherit;transition:opacity .2s";
+        b.addEventListener("click", () => goTo(s.y));
+        b.addEventListener("focus", () => { if (b.matches(":focus-visible")) b.style.outline = "2px solid currentColor"; });
+        b.addEventListener("blur", () => { b.style.outline = ""; });
+        return b;
+      }));
+
+      // Hold the page's length, and hang the page itself in the window: scrolling moves only our own numbers.
+      length.style.height = `${total}px`;
+      dom.style(page, { position: "sticky", top: "0px", height: `${H}px`, overflow: "clip" });
+      host.scrollTop = at;
     }
 
-    const mod = (a: number, m: number) => ((a % m) + m) % m;
-
-    function go(by: number) {
-      if (ctx.reducedMotion) ctx.invalidate();
-      if (params.drive === "tour") { cTarget = Math.round(c) + by; phaseT = 0; return; }
-      const to = Math.min(n - 1, Math.max(0, Math.round(cTarget) + by));
-      if (params.drive !== "scroll") { cTarget = to; return; }
-      // The page's own scroll position is the truth here, so move that.
-      const { top, span } = trackOf();
-      window.scrollTo({ top: window.scrollY + top + (to / Math.max(1, n - 1)) * span, behavior: ctx.reducedMotion ? "auto" : "smooth" });
+    // ——— Switching.
+    let want = params.open, t = want && ctx.reducedMotion ? 1 : 0;
+    const relabel = () => {
+      button.lastElementChild!.textContent = want ? params.back : params.label;
+      button.setAttribute("aria-pressed", String(want));
+      button.style.background = "#141517"; button.style.color = "#fff";
+      const [v, h] = params.button === "none" ? ["bottom", "left"] : params.button.split("-") as [string, string];
+      for (const side of ["left", "right", "top", "bottom"]) button.style.setProperty(side, side === v || side === h ? `calc(16px + var(--oc-inset-${side}, 0px))` : "auto");
+      button.style.display = params.button === "none" ? "none" : "inline-flex";
+      const lum = rgb(params.space).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+      chrome.style.color = lum > 0.4 ? "#141517" : "#fff";
+    };
+    function toggle(next: boolean, tell = true) {
+      if (want === next) return;
+      want = next;
+      relabel();
+      if (tell) host.dispatchEvent(new CustomEvent("outcraft:toggle", { bubbles: true, detail: { open: want } }));
+      ctx.invalidate();
     }
-    const trackOf = () => {
-      const track = host.closest<HTMLElement>("[data-oc-track]") ?? host.parentElement ?? host;
-      const r = track.getBoundingClientRect();
-      return { top: r.top, span: Math.max(1, r.height - (window.innerHeight || 1)) };
+    /** Brings a point of the page to where a reader looks first. */
+    function goTo(y: number, smooth = !ctx.reducedMotion) {
+      const flat = flatTop() + y - H * 0.24, behavior: ScrollBehavior = smooth ? "smooth" : "auto";
+      if (contained) host.scrollBy({ top: flat, behavior }); else window.scrollBy({ top: flat + chrome.getBoundingClientRect().top, behavior });
+    }
+    /** Where the top of the flat page lies, in stage pixels. */
+    const flatTop = () => host.getBoundingClientRect().top + offset - host.scrollTop - chrome.getBoundingClientRect().top;
+
+    const inside = (el: Element | null) => blocks.find(b => el && b.el.contains(el));
+    const onButton = () => toggle(!want);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && want && !e.defaultPrevented) { toggle(false); e.preventDefault(); } };
+    const onFocus = (e: FocusEvent) => {
+      const b = live ? inside(e.target as Element) : undefined;
+      // The browser would scroll to where the element seems to be; put it where it can be read instead.
+      if (b && (e.target as Element).matches(":focus-visible")) { const y = flatTop() + b.y; if (y < H * 0.05 || y + Math.min(b.h, H * 0.4) > H * 0.95) goTo(b.y, false); }
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.target !== host && (e.target as Element).closest?.("input,textarea,select,[contenteditable]")) return;
-      if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "PageDown") go(1);
-      else if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") go(-1);
-      else return;
-      e.preventDefault();
-    };
-    let wheelAcc = 0, wheelFrom = 0, lastWheel = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (params.drive !== "wheel") return;
-      if (ctx.reducedMotion) {
-        // Whole chapters only: one per push of the wheel, and the page scrolls on at either end.
-        const to = Math.min(n - 1, Math.max(0, cTarget + Math.sign(e.deltaY)));
-        if (to === cTarget) return;
-        e.preventDefault(); e.stopPropagation();
-        if (e.timeStamp - lastWheel > 350) { cTarget = to; ctx.invalidate(); lastWheel = e.timeStamp; }
-        return;
-      }
-      if (wheelAcc === 0) wheelFrom = Math.round(cTarget);
-      const next = Math.min(n - 1, Math.max(0, cTarget + e.deltaY / 900));
-      if (next === cTarget) return;
-      // Ours now: neither the page nor a smooth-scroll library on it should move too.
+    const onLink = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a[href^='#']"), id = a?.getAttribute("href")!.slice(1);
+      const to = id && !e.defaultPrevented && (live || contained) ? document.getElementById(id) : null;
+      if (!to || !page.contains(to)) return;
       e.preventDefault(); e.stopPropagation();
-      wheelAcc = 0.25;
-      cTarget = next;
+      const s = sections.find(q => q.el === to || q.el.contains(to)), b = inside(to);
+      goTo(b ? b.y : s ? s.y : to.getBoundingClientRect().top - page.getBoundingClientRect().top);
     };
-    // Without motion nothing travels: chapters change in place, by nav, keys, wheel, scroll or a press beside the content.
-    const onPress = (e: MouseEvent) => { if (ctx.reducedMotion && !(e.target as Element).closest?.("a,button,input,select,textarea,label")) go(1); };
+    let away = 0;
+    const onHands = () => { away = 0; if (!params.reel || hands) return; hands = true; dirty = true; if (!live) settle(); };
+    const onLeave = () => { if (hands) away = 0.001; };
+    button.addEventListener("click", onButton);
     host.addEventListener("keydown", onKey);
-    host.addEventListener("click", onPress);
-    host.addEventListener("wheel", onWheel, { passive: false });
+    host.addEventListener("focusin", onFocus);
+    host.addEventListener("click", onLink);
+    host.addEventListener("pointerdown", onHands);
+    host.addEventListener("pointerleave", onLeave);
+    const stale = () => { dirty = true; if (!live) settle(); ctx.invalidate(); };
+    const sizes = new ResizeObserver(() => { const w = page.offsetWidth; if (!live || w !== W || (contained ? host.clientHeight : Math.min(total, window.innerHeight)) !== H) stale(); });
+    sizes.observe(host); sizes.observe(page);
+    const inner = new ResizeObserver(entries => {
+      if (live && entries.some(e => { const s = sections.find(q => q.el === e.target); return s && Math.abs((e.target as HTMLElement).offsetHeight - s.h) > 1.5; })) stale();
+    });
+    const edits = new MutationObserver(() => { if (live) stale(); });
+    edits.observe(page, { childList: true, subtree: true, characterData: true });
+    relabel();
+    settle();
 
-    const proj = m4(), viewM = m4(), model = m4(), rot = m4();
-    const cols = new Float32Array(36);
-
-    // Rest pose for chapter `i` (unbounded index; the road repeats every n chapters).
-    const panelS = (i: number) => i * params.spacing;
-    const heightOf = (i: number) => panels[mod(i, n)]?.h ?? 400;
-    const LIFT = 26;
-    const rest = (i: number) => {
-      const s = panelS(i);
-      const { T, U } = basis(s);
-      const phi = (params.pitch * Math.PI) / 180, h = heightOf(i);
-      const centre = v3.add(v3.addScaled(pathP(s), U, LIFT), v3.add(v3.scale(U, Math.cos(phi) * h / 2), v3.scale(T, Math.sin(phi) * h / 2)));
-      const dir = v3.sub(v3.scale(T, Math.cos(phi)), v3.scale(U, Math.sin(phi)));
-      const up = v3.add(v3.scale(U, Math.cos(phi)), v3.scale(T, Math.sin(phi)));
-      const eye = v3.addScaled(centre, dir, -params.lens);
-      const sb = s - params.lens * Math.cos(phi);
-      const b = basis(sb);
-      const hc = v3.dot(v3.sub(eye, pathP(sb)), b.U);
-      const onPath = v3.addScaled(pathP(sb), b.U, hc);
-      return { eye, dir, up, err: v3.sub(eye, onPath), hc };
+    // ——— Drawing.
+    const band = gl.program(BAND_VERTEX, BAND_FRAGMENT), gridP = gl.program(BAND_VERTEX, GRID_FRAGMENT);
+    const shape = gl.program(SHAPE_VERTEX, SHAPE_FRAGMENT), line = gl.program(SOLID_VERTEX, LINE_FRAGMENT);
+    const ROWS = 72, strip = new Float32Array((ROWS + 1) * 4);
+    for (let i = 0; i <= ROWS; i++) strip.set([0, i / ROWS, 1, i / ROWS], i * 4);
+    const ribbon = gl.geometry([{ location: 0, data: strip, size: 2 }], (ROWS + 1) * 2, raw.TRIANGLE_STRIP);
+    const buffers = (n: number, mode: number) => {
+      const pos = new Float32Array(n * 4), color = new Float32Array(n * 4), soft = new Float32Array(n * 2);
+      const at = (name: string) => raw.getAttribLocation(shape.handle, name);
+      const g = gl.geometry([{ location: at("position"), data: pos, size: 4, dynamic: true }, { location: at("color"), data: color, size: 4, dynamic: true }, { location: at("soft"), data: soft, size: 2, dynamic: true }], 0, mode);
+      return { pos, color, soft, g, n: 0 };
     };
+    type Buffer = ReturnType<typeof buffers>;
+    const faces = buffers(SLABS * 24, raw.TRIANGLES), rims = buffers(SLABS * 16, raw.LINES);
+    const put = (b: Buffer, c: readonly number[], color: readonly number[], u = -1, v = -1) => { b.pos.set(c, b.n * 4); b.color.set(color, b.n * 4); b.soft.set([u, v], b.n * 2); b.n++; };
+    const flush = (b: Buffer) => { b.g.write(0, b.pos); b.g.write(1, b.color); b.g.write(2, b.soft); b.g.count = b.n; if (b.n) b.g.draw(); b.n = 0; };
+    const things: Geometry[] = solids().map(data => gl.geometry([{ location: raw.getAttribLocation(line.handle, "position"), data, size: 3 }], data.length / 3, raw.LINES));
+    const ticks = Array.from({ length: 12 }, () => { const s = document.createElement("span"); s.style.cssText = "position:absolute;left:0;top:0;opacity:.55;visibility:hidden"; marks.append(s); return s; });
+    const place = (el: HTMLElement, x: number, y: number, extra = "") => { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${extra}`; el.style.visibility = "visible"; };
+
+    function leave() {
+      flatten();
+      live = false;
+      canvas.style.visibility = marks.style.visibility = nav.style.visibility = "hidden";
+      leaders.setAttribute("d", ""); threads.setAttribute("d", "");
+      for (const s of ticks) s.style.visibility = "hidden";
+      inner.disconnect();
+      settle();
+    }
+
+    let pan = 0, reelAt = 0, height = "";
+    const fit = () => { const h = `${Math.min(contained ? host.clientHeight : window.innerHeight, contained ? Infinity : host.clientHeight)}px`; if (h !== height) { height = h; chrome.style.height = canvas.style.height = h; } };
+    fit();
 
     return {
+      resize() { fit(); if (live) dirty = true; },
       update(next, changed) {
-        const prev = params;
         params = next;
-        if (changed.some(k => k === "lens" || k === "nav" || k === "notes")) built = -1;
-        if (changed.some(k => k === "path" || k === "spacing")) configure();
-        if (changed.includes("drive") && prev.drive !== next.drive) { c = cTarget = 0; phaseT = 0; }
+        if (changed.includes("open")) toggle(params.open, false);
+        if (changed.some(k => k === "notes" || k === "extrude" || k === "reel")) stale();
+        relabel();
       },
       frame(frame) {
-        const dt = Math.min(frame.delta, 1 / 20);
-        layout();
-
-        if (panels.length) {
-          if (dom.width !== W || dom.height !== H) { for (const pn of panels) { pn.w = pn.el.offsetWidth; pn.h = pn.el.offsetHeight; } configure(); buildNotes(); }
-          // Advance the camera.
-          if (params.drive === "tour") {
-            phaseT += dt;
-            const base = Math.round(cTarget);
-            if (phaseT > params.dwell) {
-              const f = Math.min(1, (phaseT - params.dwell) / params.travel);
-              c = base + smoother(f);
-              if (f >= 1) { cTarget = base + 1; c = cTarget; phaseT = 0; }
-            } else c += (base - c) * (1 - Math.exp(-dt * 5));
-          } else if (params.drive === "scroll") {
-            const { top, span } = trackOf();
-            const t = Math.min(1, Math.max(0, -top / span));
-            cTarget = t * (n - 1);
-            c += (cTarget - c) * (1 - Math.exp(-dt * 6));
-          } else {
-            wheelAcc = Math.max(0, wheelAcc - dt);
-            // After the wheel settles, glide on to the chapter it was heading for: even one notch is a decision.
-            if (wheelAcc === 0 && cTarget !== Math.round(cTarget)) {
-              const moved = cTarget - wheelFrom;
-              cTarget = Math.min(n - 1, Math.max(0, Math.abs(moved) < 0.08 ? wheelFrom : moved > 0 ? Math.max(wheelFrom + 1, Math.round(cTarget)) : Math.min(wheelFrom - 1, Math.round(cTarget))));
-            }
-            const goal = cTarget;
-            c += (goal - c) * (1 - Math.exp(-dt * 4));
-          }
-          if (ctx.reducedMotion) c = cTarget = Math.round(cTarget);
-
-          // Camera pose: exact rest poses at chapters, the road (and a crane) in between.
-          const i0 = Math.floor(c), f = c - i0, e = smoother(f), bump = Math.sin(Math.PI * f);
-          const r0 = rest(i0), r1 = rest(i0 + 1);
-          const sc = panelS(i0) + (panelS(i0 + 1) - panelS(i0)) * f - params.lens * Math.cos((params.pitch * Math.PI) / 180);
-          const b = basis(sc);
-          const hc = r0.hc + (r1.hc - r0.hc) * e;
-          let eye = v3.addScaled(pathP(sc), b.U, hc + bump * H * 0.55 * params.crane);
-          eye = v3.add(eye, v3.lerp(r0.err, r1.err, e));
-          let dir = v3.norm(v3.lerp(r0.dir, r1.dir, e));
-          dir = v3.norm(v3.addScaled(dir, b.U, -0.42 * bump * params.crane));
-          const pt = frame.pointer;
-          const tx = pt.inside ? (pt.x - 0.5) * params.tilt : 0, ty = pt.inside ? (pt.y - 0.5) * params.tilt : 0;
-          panX += (tx - panX) * (1 - Math.exp(-dt * 3)); panY += (ty - panY) * (1 - Math.exp(-dt * 3));
-          dir = v3.norm(v3.add(dir, v3.add(v3.scale(b.R, panX * 0.09), v3.scale(b.U, panY * 0.06))));
-          const up = v3.norm(v3.lerp(r0.up, r1.up, e));
-          view(viewM, eye, dir, up);
-          const far = params.spacing * 3.6;
-          perspective(proj, (2 * params.lens) / H, W / H, 10, far * 1.4);
-
-          // Panels.
-          const loop = params.drive === "tour";
-          const active = mod(Math.round(c), n);
-          panels.forEach((pn, j) => {
-            const idx = loop ? j + n * Math.ceil((c - 0.6 - j) / n) : j;
-            const a = idx - c;
-            const s = panelS(idx);
-            const { T, R, U } = basis(s);
-            const stand = 1 - smoothstep(0.12, 1.5, a);
-            frameMatrix(model, R, U, v3.scale(T, -1), v3.addScaled(pathP(s), U, LIFT * stand));
-            const lean = (params.pitch * Math.PI) / 180;
-            multiply(model, model, rotationX(rot, -((1 - stand) * (Math.PI / 2) * 0.96 + stand * lean)));
-            const vis = a < -0.45 || a > 3.4 ? 0 : Math.min(smoothstep(-0.45, -0.12, a), smoothstep(3.4, 2.2, a));
-            const m = cssMatrix(viewM, model, params.lens);
-            const st = pn.el.style;
-            st.setProperty("transform", `${m} translate(-50%, -100%)`);
-            st.setProperty("opacity", vis.toFixed(3));
-            st.setProperty("visibility", vis < 0.01 ? "hidden" : "visible");
-            // Depth order by distance to the camera.
-            const d = v3.len(v3.sub(pathP(s), eye));
-            st.setProperty("z-index", String(Math.max(1, 100000 - Math.round(d / 4))));
-            const live = vis > 0.6 && stand > 0.85;
-            st.setProperty("pointer-events", live ? "auto" : "none");
-            if (Math.abs(a) < 0.5) pn.el.removeAttribute("inert"); else pn.el.setAttribute("inert", "");
-            if (pn.overlay) {
-              const ov = pn.overlay.style;
-              const show = vis * smoothstep(0.55, 0.12, Math.abs(a)) * stand;
-              ov.setProperty("transform", `${m} translate3d(-50%, -100%, 1px)`);
-              ov.setProperty("opacity", show.toFixed(3));
-              ov.setProperty("z-index", String(Math.max(1, 100001 - Math.round(d / 4))));
-              ov.setProperty("visibility", show < 0.01 ? "hidden" : "visible");
-            }
-          });
-          nav.style.display = W < 860 ? "none" : "flex";
-          [...nav.children].forEach((el, i) => {
-            const on = i === active;
-            (el as HTMLElement).style.color = on ? "#fff" : "rgba(255,255,255,.42)";
-            ((el as HTMLElement).firstElementChild as HTMLElement).style.width = on ? "18px" : "6px";
-            if (on) el.setAttribute("aria-current", "step"); else el.removeAttribute("aria-current");
-          });
-
-          // Chapter colours.
-          const list = panels.map((pn, j) => pn.el.getAttribute("data-oc-color") ?? parseColors(params.colors)[j % parseColors(params.colors).length]!);
-          for (let k = 0; k < 12; k++) cols.set(rgb(list[k % list.length]!), k * 3);
-        }
-
+        fit();
+        const dt = frame.delta;
+        if (away && (away += dt) > 6) { away = 0; hands = false; dirty = true; }
+        const goal = want ? 1 : 0;
+        t = ctx.reducedMotion || dt === 0 ? goal : goal > t ? Math.min(1, t + dt / params.time) : Math.max(0, t - dt / params.time);
         ctx.output();
-        const bg = rgb(params.background);
-        const tint = !panels.length ? bg : cols.subarray((mod(Math.round(c), n) % 12) * 3, (mod(Math.round(c), n) % 12) * 3 + 3);
-        sky.use().uniforms({ uBg: bg, uTint: tint });
-        gl.fullscreen();
-        if (!panels.length) return;
+        if (t === 0) { if (live) { leave(); gl.clear(); } return; }
+        if (!live || dirty) {
+          const fresh = !live;
+          measure();
+          live = true;
+          if (fresh) { canvas.style.visibility = "visible"; marks.style.visibility = ""; for (const s of sections) inner.observe(s.el); }
+        }
+        if (params.reel && !hands && contained && t === 1 && !ctx.reducedMotion) {
+          reelAt = Math.abs(host.scrollTop - reelAt) > 2 ? host.scrollTop : reelAt;
+          reelAt += dt * H * 0.16;
+          if (reelAt >= total - H) reelAt = 0;
+          host.scrollTop = reelAt;
+        }
 
-        const pathUniforms = { uW: w, uAx: Ax, uAy: Ay, uBank: bank, uProj: proj, uView: viewM };
-        const far = params.spacing * 3.6;
-        raw.enable(raw.BLEND);
-        raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
-        const camS = c * params.spacing - params.lens;
-        road.use().uniforms({ ...pathUniforms, uS0: camS - 200, uSpan: far + 400, uHalf: half, uCols: cols, uN: Math.min(12, n), uSpacing: params.spacing, uFar: far, uMarks: params.markings });
-        roadGeometry.draw();
-        if (scenery && params.scenery > 0) {
-          lineProgram.use().uniforms({ ...pathUniforms, uLine: rgb(params.lines), uAlpha: params.scenery * 0.6, uFar: far * 1.2 });
-          const k0 = Math.floor((camS - 600) / L);
-          for (let k = k0; k <= k0 + Math.ceil((far * 1.3) / L) + 1; k++) {
-            lineProgram.uniforms({ uShift: k * L });
-            scenery.draw();
+        // All reads first, then all writes.
+        const stage = chrome.getBoundingClientRect(), hold = page.getBoundingClientRect(), top = flatTop();
+        const ox = hold.left - stage.left, oy = hold.top - stage.top;
+        const e = ease(t), rad = Math.PI / 180, small = W < 700;
+        pan += ((frame.pointer.inside && !small ? (frame.pointer.x - 0.5) * W * 0.12 * params.look : 0) - pan) * (1 - Math.exp(-dt * 4));
+        const y0 = 0.6 * H, raise = params.raise * e * Math.min(1, W / 820);
+        const pose: Pose = { W, H, lens: H * 1.25, pan: pan * e, floor: params.tilt * rad * e, wall: -4 * rad * e, near: 6 * rad * e, anchor: y0 + 0.12 * H * e, back: H * params.distance * e };
+        const s0 = y0 - top; // the page's own y at the anchor line
+        const along = (y: number) => s0 - y;
+        const spot = (x: number, y: number, up = 0): Point => {
+          const s = along(y), [Y, Z] = sheetAt(pose, s);
+          if (!up) return [x - W / 2, Y, Z];
+          const [Y2, Z2] = sheetAt(pose, s + 1), l = Math.hypot(Y2 - Y, Z2 - Z) || 1;
+          return [x - W / 2, Y - ((Z2 - Z) / l) * up, Z + ((Y2 - Y) / l) * up];
+        };
+        const px = (q: Point) => projectPx(pose, q);
+        const seen = (y: number) => clamp(1 - Math.abs(px(spot(W / 2, y)).y - H / 2) / (H * 0.62), 0, 0.08) / 0.08;
+
+        // Blocks. A chord between two points of the curve, lifted along its own normal.
+        const slabs: { b: Block; a: Point; z: Point; na: Point; nz: Point }[] = [];
+        for (const b of blocks) {
+          const A = spot(b.x, b.y), Z = spot(b.x, b.y + b.h);
+          const dY = A[1] - Z[1], dZ = A[2] - Z[2], l = Math.hypot(dY, dZ) || 1, up = b.slab ? raise : 0.5 * e;
+          const lift = (q: Point): Point => [q[0], q[1] - (dZ / l) * up, q[2] + (dY / l) * up];
+          const na = lift(A), nz = lift(Z), pa = px(na), pz = px(nz);
+          const on = pz.y > -40 && pa.y < H + 40 && pa.k > 0 && pz.k > 0;
+          if (on) b.el.style.setProperty("transform", blockMatrix(pose, b.h, na, nz, b.x + ox, b.y + oy));
+          if (on !== b.on) { b.on = on; b.el.style.setProperty("visibility", on ? "" : "hidden"); }
+          if (on && b.slab && slabs.length < SLABS) slabs.push({ b, a: A, z: Z, na, nz });
+        }
+
+        // Space, then the page as bands of colour, then the slabs' shadows and sides.
+        const space = rgb(params.space), ink = rgb(params.lines);
+        gl.clear(space[0], space[1], space[2], 1);
+        raw.enable(raw.BLEND); raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
+        const common = { uStage: [W, H, pose.lens, pose.pan], uTilt: [pose.floor, pose.wall, pose.near], uCam: [pose.anchor, pose.back], uT: e, uLine: ink };
+        if (params.grid > 0) { gridP.use().uniforms({ ...common, uBand: [-W * 2.2, W * 2.2, -H * 1.1, H * 3.8], uGrid: params.grid, uShift: mod(-s0, 420) }); ribbon.draw(); }
+        if (params.objects > 0 && !small) {
+          line.use();
+          for (let k = Math.ceil((s0 - H * 3) / 430); k * 430 < s0 + H * 0.5; k++) {
+            const h = mod(Math.sin(k * 127.1) * 43758.5, 1), h2 = mod(h * 91.7, 1), side = k % 2 ? 1 : -1;
+            const y = k * 430, at = spot(W / 2 + side * (W * (0.62 + h * 0.34)), y, 60 + h2 * 200), far = along(y) / H;
+            line.uniforms({ ...common, uAt: at, uSize: H * (0.09 + 0.09 * h2), uTurn: [0.4 + h, frame.time * 0.16 * side + h * 6, 0], uAlpha: params.objects * 0.62 * e * clamp((3 - far) / 1.2) });
+            things[mod(k, things.length)]!.draw();
           }
         }
+        band.use();
+        for (const s of [{ x: 0, y: 0, w: W, h: total, color: paper }, ...sections]) {
+          const a = along(s.y), z = Math.max(along(s.y + s.h), -H * 1.4);
+          if (z > H * 4 || a < -H * 1.4) continue;
+          // Neighbours overlap by a hair so no seam shows between them.
+          band.uniforms({ ...common, uBand: [s.x - W / 2, s.x + s.w - W / 2, z - 0.6, Math.min(a, H * 4)], uColor: s.color.slice(0, 3) });
+          ribbon.draw();
+        }
+        for (const { b, a, z, na, nz } of slabs) {
+          const right = (q: Point): Point => [q[0] + b.w, q[1], q[2]], c = (q: Point) => projectClip(pose, q);
+          const pad = raise * 1.5, dx = raise * 0.9, ky = (z[1] - a[1]) / b.h, kz = (z[2] - a[2]) / b.h;
+          const sh = (u: number, v: number) => c([a[0] - pad + dx + u * (b.w + pad * 2), a[1] + ky * (v * (b.h + pad * 2) - pad * 0.4), a[2] + kz * (v * (b.h + pad * 2) - pad * 0.4)]);
+          for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]] as const) put(faces, sh(u, v), [0, 0, 0, 0.42 * e], u, v);
+          const wall = (p0: Point, p1: Point, q0: Point, q1: Point, k: number) => { const col = [b.color[0] * k, b.color[1] * k, b.color[2] * k, 1]; for (const q of [p0, p1, q0, p1, q1, q0]) put(faces, c(q), col); };
+          wall(nz, right(nz), z, right(z), 0.72); wall(na, nz, a, z, 0.84); wall(right(na), right(nz), right(a), right(z), 0.6);
+          const rim = [b.ink[0], b.ink[1], b.ink[2], 0.5 * e];
+          for (const [q, r] of [[z, right(z)], [a, z], [right(a), right(z)], [z, nz], [right(z), right(nz)], [a, na], [right(a), right(na)], [nz, right(nz)]] as const) { put(rims, c(q), rim); put(rims, c(r), rim); }
+        }
+        shape.use(); flush(faces); flush(rims);
         raw.disable(raw.BLEND);
+
+        // Labels, index and measurements, in the page's own space but always upright.
+        const show = clamp((t - 0.6) / 0.4);
+        marks.style.opacity = nav.style.opacity = String(show);
+        const shown = params.index && !small && nav.childElementCount > 1;
+        let d = "", n = 0;
+        for (const note of notes) {
+          const up = note.block.slab ? raise : 0, right = note.x + note.w / 2 >= W * 0.45;
+          const q = px(spot(right ? note.x + note.w : note.x, note.y, up)), dir = right ? 1 : -1, vis = small ? 0 : seen(note.y) * show;
+          if (vis < 0.02 || q.y < 70 || q.y > H - 30) { note.label.style.visibility = "hidden"; continue; }
+          const lw = note.label.offsetWidth, lh = note.label.offsetHeight, ex = q.x + dir * 26, ly = q.y - 26;
+          // The words stand out in space, past the edge of the sheet; with no room there, they wait.
+          const from = right ? Math.max(ex, px(spot(W, note.y)).x + 14) : Math.min(ex, px(spot(0, note.y)).x - 14), end = from + dir * lw;
+          const crowded = shown && Math.min(from, end) < nav.offsetLeft + nav.offsetWidth + 8 && Math.abs(ly - H / 2) < nav.offsetHeight / 2 + lh + 12;
+          if (end < 8 || end > W - 8 || crowded) { note.label.style.visibility = "hidden"; continue; }
+          d += `M${q.x - 2.5} ${q.y}a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M${q.x} ${q.y}L${ex} ${ly}L${end} ${ly}`;
+          place(note.label, Math.min(from, end), ly - lh - 5);
+          note.label.style.opacity = vis.toFixed(2);
+        }
+        leaders.setAttribute("d", d);
+        leaders.style.stroke = threads.style.stroke = "currentColor";
+        leaders.style.opacity = threads.style.opacity = String(show);
+        for (const s of ticks) s.style.visibility = "hidden";
+        if (!small) for (let y = Math.max(0, Math.ceil((s0 - H * 2.6) / 500) * 500); y < Math.min(total, s0 + H) && n < ticks.length; y += 500) for (const side of [-1, 1]) {
+          const q = px(spot(side < 0 ? 0 : W, y)), s = ticks[n];
+          if (!s || q.y < 60 || q.y > H - 20) continue;
+          n++;
+          const text = String(y);
+          if (s.textContent !== text) s.textContent = text;
+          place(s, q.x + side * 10, q.y - 7, side < 0 ? " translateX(-100%)" : "");
+        }
+        nav.style.visibility = shown ? "visible" : "hidden";
+        d = "";
+        if (shown) {
+          const reading = s0 - H * 0.12, active = Math.max(0, sections.findIndex(s => reading < s.y + s.h));
+          let i = 0;
+          for (const s of sections) {
+            if (!s.title) continue;
+            const item = nav.children[i++] as HTMLElement, on = s === sections[active];
+            item.style.opacity = on ? "1" : ".5";
+            if (on) item.setAttribute("aria-current", "true"); else item.removeAttribute("aria-current");
+            if (!on) continue;
+            const x = nav.offsetLeft + item.offsetLeft + item.offsetWidth + 4, y = nav.offsetTop - nav.offsetHeight / 2 + item.offsetTop + item.offsetHeight / 2;
+            for (const { b, na } of slabs.filter(q => q.b.y >= s.y && q.b.y < s.y + s.h).slice(0, 4)) {
+              const q = px(na);
+              if (q.x > x + 20 && q.y > 40 && q.y < H && b.on) d += `M${x} ${y}C${x + (q.x - x) * 0.45} ${y} ${q.x - (q.x - x) * 0.35} ${q.y} ${q.x} ${q.y}`;
+            }
+          }
+        }
+        threads.setAttribute("d", d);
       },
       dispose() {
+        button.removeEventListener("click", onButton);
         host.removeEventListener("keydown", onKey);
-        host.removeEventListener("wheel", onWheel);
-        host.removeEventListener("click", onPress);
-        for (const pn of panels) { pn.overlay?.remove(); pn.el.removeAttribute("inert"); }
+        host.removeEventListener("focusin", onFocus);
+        host.removeEventListener("click", onLink);
+        host.removeEventListener("pointerdown", onHands);
+        host.removeEventListener("pointerleave", onLeave);
+        sizes.disconnect(); inner.disconnect(); edits.disconnect();
+        flatten();
+        host.removeAttribute("data-lenis-prevent");
+        chrome.remove(); length.remove();
+        demo?.remove();
         dom.dispose();
-        nav.remove();
-        for (const el of demo) el.remove();
+        if (wrapped) page.replaceWith(...page.childNodes);
       },
     };
   },

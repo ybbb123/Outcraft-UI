@@ -49,7 +49,7 @@ export function Explore() {
         <div className="gallery">
           {shown.map(o => {
             const first = Object.keys(o.presets)[0];
-            const params = { ...defaults(o.schema as Schema), ...(first ? o.presets[first] : {}) };
+            const params = { ...defaults(o.schema as Schema), ...(first ? o.presets[first] : {}), ...o.presets["show reel"] };
             return (
               <Link key={o.slug} href={studioHref(o.slug)} className="card">
                 <div className="card__work" style={LIGHT.has(o.slug) ? { background: "var(--mist)" } : undefined}>

@@ -10,10 +10,10 @@ import { Icon } from "./Icon";
 const titleCase = (s: string) => s.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase()).trim();
 
 /** One exhibited work: a live Original on a dark plate with its gallery wall label. */
-export function Plate({ slug, light = false, hint }: { slug: string; light?: boolean; hint?: string }) {
+export function Plate({ slug, light = false, hint, preset: start }: { slug: string; light?: boolean; hint?: string; preset?: string }) {
   const original = getOriginal(slug)!;
   const presets = Object.keys(original.presets);
-  const [preset, setPreset] = useState(presets[0]!);
+  const [preset, setPreset] = useState(start ?? presets[0]!);
   const params = original.presets[preset];
 
   return (

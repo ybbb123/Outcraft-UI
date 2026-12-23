@@ -35,7 +35,7 @@ const chapters = [
   {
     id: "built-live", title: "The page builds itself.",
     body: "Effects that work on your real markup, not a picture of it. They borrow the elements, perform, and hand them back with text still selectable.",
-    plates: [{ slug: "agentic-build", hint: "Click to rebuild" }, { slug: "page-flythrough", hint: "Arrow keys or the chapter dots" }],
+    plates: [{ slug: "agentic-build", hint: "Click to rebuild" }, { slug: "page-flythrough", preset: "show reel", hint: "Press it, then scroll" }],
   },
   {
     id: "reveal", title: "Something underneath.",

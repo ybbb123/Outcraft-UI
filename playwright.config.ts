@@ -7,7 +7,14 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [["list"]],
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Effects that lean on newer CSS also run in the other two engines: npx playwright install webkit firefox
+    ...(process.env.ALL_ENGINES ? [
+      { name: "webkit", testMatch: /flythrough|transitions/, use: { ...devices["Desktop Safari"] } },
+      { name: "firefox", testMatch: /flythrough|transitions/, use: { ...devices["Desktop Firefox"] } },
+    ] : []),
+  ],
   webServer: {
     command: process.env.CI ? `npx serve dist -l ${port}` : `npm run dev -w @outcraft/web -- -p ${port}`,
     port,

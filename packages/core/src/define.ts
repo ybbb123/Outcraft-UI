@@ -108,6 +108,11 @@ export interface OriginalDefinition<S extends Schema> {
    * Omit for self-contained canvases.
    */
   dom?: "over" | "under";
+  /**
+   * `viewport`: the host may be as tall as a whole page, so the canvas is never taller than the window
+   * (the Original keeps it in view), and arrow keys are left to scroll the page.
+   */
+  surface?: "viewport";
   guidance: Guidance;
   setup(ctx: Context, params: ParamsOf<S>): Instance<S>;
 }
