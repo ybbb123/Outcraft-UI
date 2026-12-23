@@ -1,130 +1,138 @@
 import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
 import { COLOR, FULLSCREEN_VERTEX, HASH, HEADER, NOISE, type Texture } from "@outcraft/gl";
 import { ease } from "@outcraft/motion";
-import { FONT_STACKS, fitFont, makeCanvas } from "../_shared/canvas";
+import { imageList, trackProgress } from "../_shared/series";
+import { FIT } from "../_shared/subject";
 
 const schema = {
-  effect: p.select("ink", ["ink", "dissolve", "shatter", "warp"] as const, { label: "Effect", group: "Transition" }),
-  progress: p.number(0, { min: 0, max: 1, step: 0.001, label: "Progress", group: "Transition", description: "Drive this yourself (scroll, route change, slider) with auto off." }),
-  auto: p.boolean(true, { label: "Auto play", group: "Transition", description: "Loop A → B → A. Clicks also trigger a transition from the click point." }),
-  duration: p.number(1.4, { min: 0.3, max: 4, step: 0.05, unit: "s", label: "Duration", group: "Transition" }),
-  hold: p.number(1.6, { min: 0, max: 6, step: 0.1, unit: "s", label: "Hold", group: "Transition" }),
-  edgeColor: p.color("#ffb36b", { label: "Edge glow", group: "Look" }),
-  edgeWidth: p.number(0.5, { min: 0, max: 1, step: 0.01, label: "Edge width", group: "Look" }),
+  images: p.text("", { label: "Images", group: "Scenes", maxLength: 4000, description: "Comma-separated image URLs, up to 8. Empty uses the built-in series." }),
+  effect: p.select("portal", ["portal", "ink", "burn", "ripple", "tunnel"] as const, { label: "Effect", group: "Transition" }),
+  drive: p.select("auto", ["auto", "click", "scroll", "manual"] as const, { label: "Drive", group: "Transition", description: "auto: plays on its own, and on click. scroll: scrubbed by a tall parent. manual: you animate Progress." }),
+  progress: p.number(0, { min: 0, max: 1, step: 0.001, label: "Progress", group: "Transition", description: "With Drive set to manual: 0 is the first picture, 1 is the last." }),
+  duration: p.number(2.2, { min: 0.3, max: 6, step: 0.05, unit: "s", label: "Duration", group: "Transition" }),
+  hold: p.number(1.6, { min: 0, max: 8, step: 0.1, unit: "s", label: "Hold", group: "Transition" }),
+  depth: p.number(1, { min: 0, max: 2, step: 0.01, label: "Depth", group: "Look", description: "How far behind the opening the next picture sits." }),
+  edgeWidth: p.number(0.5, { min: 0.05, max: 1, step: 0.01, label: "Edge width", group: "Look" }),
+  edgeColor: p.color("#ffe2c4", { label: "Edge light", group: "Look" }),
+  glow: p.number(0.7, { min: 0, max: 2, step: 0.01, label: "Spill", group: "Look", description: "Light the opening throws onto the picture around it." }),
   scale: p.number(1, { min: 0.3, max: 3, step: 0.01, label: "Pattern scale", group: "Look" }),
-  imageA: p.image("", { label: "Image A", group: "Scenes" }),
-  imageB: p.image("", { label: "Image B", group: "Scenes" }),
-  labelA: p.text("Before", { label: "Label A", group: "Scenes", maxLength: 24, description: "Used when no image is set." }),
-  labelB: p.text("After", { label: "Label B", group: "Scenes", maxLength: 24 }),
-  colorA: p.color("#101010", { label: "Scene A", group: "Scenes" }),
-  colorB: p.color("#315bff", { label: "Scene B", group: "Scenes" }),
 };
 type Params = ParamsOf<typeof schema>;
-const EFFECTS = { ink: 0, dissolve: 1, shatter: 2, warp: 3 } as const;
+const EFFECTS = { portal: 0, ink: 1, burn: 2, ripple: 3, tunnel: 4 } as const;
 
-const FRAGMENT = `${HEADER}${HASH}${NOISE}${COLOR}
+const FRAGMENT = `${HEADER}${HASH}${NOISE}${COLOR}${FIT}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uA, uB;
-uniform vec2 uRes, uScaleA, uScaleB, uOrigin;
-uniform float uProgress, uEffect, uTime, uEdge, uPattern;
+uniform vec2 uOrigin;
+uniform float uAspect, uAspectA, uAspectB, uProgress, uEffect, uTime, uEdge, uPattern, uDepth, uGlow;
 uniform vec3 uEdgeColor;
-
-vec3 sampleA(vec2 uv) { return texture(uA, (uv - 0.5) * uScaleA + 0.5).rgb; }
-vec3 sampleB(vec2 uv) { return texture(uB, (uv - 0.5) * uScaleB + 0.5).rgb; }
-
+vec3 A(vec2 uv) { return texture(uA, fitUv(uv, uAspect, uAspectA, 0.0)).rgb; }
+vec3 B(vec2 uv) { return texture(uB, fitUv(uv, uAspect, uAspectB, 0.0)).rgb; }
+vec3 split(vec2 uv, vec2 e, float side) {
+  return side < 0.5 ? vec3(A(uv - e).r, A(uv).g, A(uv + e).b) : vec3(B(uv - e).r, B(uv).g, B(uv + e).b);
+}
 void main() {
-  float aspect = uRes.x / uRes.y;
-  vec2 uv = vUv;
-  vec2 p = vec2(uv.x * aspect, uv.y);
-  float t = uProgress;
+  vec2 S = vec2(uAspect, 1.0), p = vUv * S, o2 = uOrigin * S, q = p - o2;
+  float t = uProgress, live = smoothstep(0.0, 0.04, t) * smoothstep(1.0, 0.96, t), arc = sin(t * 3.14159265);
+  float far = length(max(abs(o2), abs(S - o2)));
   vec3 col;
-  float edgeW = 0.008 + uEdge * 0.06;
-
   if (uEffect < 0.5) {
-    // Ink: a domain-warped bloom spreading from the origin.
-    vec2 o2 = vec2(uOrigin.x * aspect, uOrigin.y);
-    float maxD = length(max(abs(o2), abs(vec2(aspect, 1.0) - o2))) + 0.35;
-    float warp = fbm(vec3(p * 2.6 * uPattern, uTime * 0.15), 4) * 0.28 + fbm(vec3(p * 9.0 * uPattern, 3.1), 2) * 0.05;
-    float d = length(p - o2) + warp;
-    float r = t * maxD * 1.05;
-    float m = smoothstep(r, r - 0.012, d);
-    float band = smoothstep(edgeW, 0.0, abs(d - r)) * step(0.001, t) * step(t, 0.999);
-    col = mix(sampleA(uv), sampleB(uv + (p - o2) * band * 0.04), m);
-    col += uEdgeColor * (band * 0.35 + pow(band, 6.0) * 0.9);
+    // An opening with a thick rim of liquid glass; behind it, the next room at its own distance.
+    float r = length(q), a = atan(q.y, q.x);
+    float w = 0.02 + uEdge * 0.10 * (0.35 + 0.65 * arc);
+    float wob = snoise(vec3(cos(a) * 1.3 * uPattern, sin(a) * 1.3 * uPattern, uTime * 0.35)) * 0.045 + snoise(vec3(cos(a) * 3.2 * uPattern, sin(a) * 3.2 * uPattern, uTime * 0.6 + 4.0)) * 0.012;
+    float R = t * (far + w * 2.0 + 0.1) - w * 0.4, d = r - R - wob * live * min(1.0, R * 4.0);
+    vec2 dir = q / max(r, 1e-4);
+    // The rim is a half torus: its normal swings from inward to outward across the band.
+    float k = clamp(d / w, -1.0, 1.0), h = sqrt(1.0 - k * k), band = step(abs(d), w) * live;
+    float zoom = 1.0 + (1.0 - t) * 0.42 * uDepth;
+    vec2 inner = uOrigin + (q / zoom) / S + (0.5 - uOrigin) * (1.0 - 1.0 / zoom);
+    vec3 b = B(inner), near = A(vUv + dir / S * exp(-max(d, 0.0) * 9.0) * 0.035 * live);
+    // The wall of the opening: the next picture starts in shadow and comes into its own light.
+    b *= 1.0 - 0.75 * uDepth * exp(-max(-d - w * 0.5, 0.0) * 9.0) * live;
+    vec3 spill = mix(uEdgeColor, textureLod(uB, vec2(0.5), 7.0).rgb * 1.4, 0.45);
+    near *= 1.0 - 0.35 * exp(-max(d - w, 0.0) * 16.0) * live;
+    near += near * spill * uGlow * exp(-max(d - w, 0.0) * 5.0) * live * 1.3;
+    col = mix(b, near, smoothstep(-0.002, 0.002, d));
+    if (band > 0.0) {
+      vec3 n = vec3(dir * k, h);
+      vec2 bend = dir / S * (-k) * (1.0 - h) * 0.22;
+      float side = smoothstep(-0.35, 0.35, k);
+      vec2 e = dir / S * 0.010 * (1.0 - h);
+      vec3 g = mix(split(inner + bend, e, 1.0), split(vUv + bend, e, 0.0), side);
+      vec3 l = normalize(vec3(-0.5, 0.7, 0.55)), l2 = normalize(vec3(0.7, -0.5, 0.35));
+      float spec = pow(max(dot(n, normalize(l + vec3(0, 0, 1))), 0.0), 70.0) + 0.45 * pow(max(dot(n, normalize(l2 + vec3(0, 0, 1))), 0.0), 40.0);
+      float fres = pow(1.0 - h, 2.5);
+      g = g * (1.05 - 0.25 * fres) + uEdgeColor * (fres * 0.35 + spec * 1.2) + iridescence(k * 0.6 + a * 0.32 + uTime * 0.05) * fres * 0.22;
+      col = mix(col, g, smoothstep(1.0, 0.97, abs(k)) * live);
+    }
   } else if (uEffect < 1.5) {
-    // Dissolve: noise threshold with a burning rim.
-    float n = fbm(vec3(p * 3.0 * uPattern, 1.7), 5) * 0.5 + 0.5;
-    n = mix(n, hash12(floor(gl_FragCoord.xy / 2.0)), 0.06);
-    float th = t * (1.0 + edgeW * 2.0) - edgeW;
-    float m = smoothstep(th + 0.005, th - 0.005, n);
-    float band = smoothstep(edgeW, 0.0, n - th) * (1.0 - m) * step(0.001, t);
-    col = mix(sampleA(uv), sampleB(uv), m);
-    col = mix(col, uEdgeColor * 1.6, band * 0.85);
-    col += uEdgeColor * pow(band, 3.0) * 1.2;
+    // Ink: tongues race ahead, the body follows, and the wet edge is darkest.
+    vec2 s = q * uPattern;
+    vec2 warp = vec2(fbm(vec3(s * 1.7, uTime * 0.05), 4), fbm(vec3(s * 1.7 + 9.2, uTime * 0.05), 4));
+    float f = fbm(vec3(s * 2.4 + warp * 1.6, uTime * 0.04), 5), fine = fbm(vec3(s * 9.0 + warp * 4.0, 2.0), 3);
+    float r = length(q), reach = t * (far + 0.75) - 0.35, d = r - reach + f * 0.42 + fine * 0.07;
+    float m = smoothstep(0.006, -0.006, d), veil = smoothstep(0.16 + uEdge * 0.1, 0.0, d) * live;
+    vec2 g = vec2(dFdx(d), dFdy(d)); g /= max(length(g), 1e-5);
+    vec3 a = A(vUv + g / S * veil * 0.018), b = B(vUv - g / S * exp(d * 14.0) * 0.03 * live * uDepth);
+    vec3 deep = textureLod(uB, vec2(0.5), 6.0).rgb * 0.35;
+    a = mix(a, a * mix(vec3(1.0), deep * 1.6 + 0.1, 0.9), veil * veil);
+    b = mix(b, b * (deep + 0.25), exp(min(d, 0.0) * 26.0) * live * 0.85);
+    b += uEdgeColor * exp(-pow((d + 0.012) / 0.006, 2.0)) * 0.25 * live * uGlow;
+    col = mix(a, b, m);
   } else if (uEffect < 2.5) {
-    // Shatter: Voronoi shards tip away in a wave from the origin, revealing B.
-    vec2 g = p * 7.0 * uPattern;
-    vec2 cell = floor(g);
-    float best = 9.0; vec2 site = vec2(0.0); vec2 id = vec2(0.0);
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-      vec2 c = cell + vec2(x, y);
-      vec2 s = c + hash22(c);
-      float dd = length(g - s);
-      if (dd < best) { best = dd; site = s; id = c; }
-    }
-    vec2 siteUv = vec2(site.x / (7.0 * uPattern) / aspect, site.y / (7.0 * uPattern));
-    float delay = length((siteUv - uOrigin) * vec2(aspect, 1.0)) * 0.55 + hash12(id) * 0.25;
-    float lt = clamp((t * 1.8 - delay) / 0.6, 0.0, 1.0);
-    lt = lt * lt * (3.0 - 2.0 * lt);
-    float shrink = 1.0 - lt;
-    vec2 local = uv - siteUv;
-    float ang = (hash12(id + 7.0) - 0.5) * 2.5 * lt;
-    mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
-    vec2 src = siteUv + rot * local / max(shrink, 1e-3) + vec2(0.0, -lt * lt * 0.25);
-    // Is this pixel still covered by the shrinking shard?
-    vec2 gs = vec2(src.x * aspect, src.y) * 7.0 * uPattern;
-    float covered = step(length(gs - site), best + 0.0001) * step(0.001, shrink);
-    float inShard = covered * step(length(local), 2.0 / (7.0 * uPattern));
-    vec3 a = sampleA(src) * (1.0 - lt * 0.5);
-    vec3 b = sampleB(uv);
-    col = mix(b, a, inShard * step(lt, 0.999));
-    float rim = lt * (1.0 - lt) * 4.0 * smoothstep(0.08, 0.0, abs(length(gs - site) - best));
-    col += uEdgeColor * rim * 0.6 * inShard;
-    col = mix(col, sampleA(uv), step(t, 0.0005));
-    col = mix(col, b, step(0.9995, t));
+    // Burn: paper browns, chars and glows along a creeping line, then is gone.
+    vec2 s = p * uPattern;
+    float n = fbm(vec3(s * 2.2, 1.7), 5) * 0.5 + 0.5, fine = fbm(vec3(s * 16.0, 3.0), 3) * 0.5;
+    float d = length(q) / far * 0.62 + n * 0.5 + fine * 0.035 - (t * 1.42 - 0.12), w = 0.03 + uEdge * 0.07;
+    float heat = smoothstep(w * 2.6, 0.0, d) * live, burnt = smoothstep(w, 0.0, d) * live;
+    vec3 a = A(vUv + vec2(snoise(vec3(s * 5.0, uTime * 1.4)), snoise(vec3(s * 5.0 + 7.0, uTime * 1.4))) * 0.004 * heat);
+    a = mix(a, a * vec3(0.62, 0.38, 0.2), heat * 0.85);
+    a = mix(a, vec3(0.018, 0.013, 0.012) * (1.0 + fine), smoothstep(0.35, 0.85, burnt));
+    float flick = 0.65 + 0.35 * snoise(vec3(s * 13.0, uTime * 2.2)), line = exp(-pow((d - w * 0.12) / (w * 0.13), 2.0)) * live;
+    float veins = step(0.0, d) * smoothstep(0.55, 0.95, burnt) * smoothstep(0.1, 0.0, abs(snoise(vec3(s * 26.0, uTime * 0.2)))) * 0.7 * live;
+    vec3 ember = mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.78, 0.4), line);
+    vec3 b = B(vUv); b *= 1.0 - 0.6 * exp(-max(-d, 0.0) * 14.0) * live * uDepth; b += b * ember * exp(-max(-d, 0.0) * 7.0) * live * uGlow * 0.8;
+    col = mix(b, a, smoothstep(-0.003, 0.003, d)) + ember * (line * 1.7 + veins) * flick;
+    vec2 c = floor(s * 60.0 + vec2(0.0, -uTime * 9.0)); float sp = step(0.9965, hash12(c)) * smoothstep(0.24, 0.0, abs(d)) * live;
+    vec2 fc = fract(s * 60.0 + vec2(0.0, -uTime * 9.0)) - 0.5; col += ember * sp * smoothstep(0.3, 0.0, length(fc)) * 2.0;
+  } else if (uEffect < 3.5) {
+    // Ripple: a drop falls on the picture; the wave front carries the next one with it.
+    float r = length(q), front = t * (far + 0.45), d = r - front, amp = live * exp(-t * 0.7);
+    float env = exp(-pow(d / (0.10 + uEdge * 0.12), 2.0)), wave = sin(d * 46.0 * uPattern) * env + 0.35 * sin(d * 21.0 * uPattern) * exp(-pow((d + 0.22) / 0.2, 2.0));
+    vec2 dir = q / max(r, 1e-4), bend = dir / S * wave * 0.035 * amp * (0.6 + 0.4 * uDepth), e = bend * 0.22;
+    float m = smoothstep(0.03, -0.05, d);
+    col = mix(split(vUv - bend, e, 0.0), split(vUv - bend, e, 1.0), m);
+    vec3 n = normalize(vec3(-dir * cos(d * 46.0 * uPattern) * env * 0.9 * amp, 1.0));
+    float spec = pow(max(dot(n, normalize(vec3(-0.35, 0.55, 1.0))), 0.0), 60.0) - pow(normalize(vec3(-0.35, 0.55, 1.0)).z, 60.0);
+    col *= 1.0 + dot(n.xy, vec2(-0.5, 0.75)) * 0.55;
+    col += uEdgeColor * max(spec, 0.0) * 0.8 * uGlow + uEdgeColor * env * amp * 0.05;
   } else {
-    // Warp: tunnel zoom into the origin while B unfolds out of it.
-    vec2 o2 = uOrigin;
-    vec2 d = uv - o2;
-    float e = ease_inOut(t);
-    float swirl = sin(t * 3.14159) * 1.6;
-    float r = length(d * vec2(aspect, 1.0));
-    float a = swirl * exp(-r * 2.0);
-    mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));
-    vec2 ua = o2 + rot * d / (1.0 + e * 6.0);
-    vec2 ub = o2 + rot * d * (1.0 + (1.0 - e) * 5.0);
-    vec3 ca = vec3(0.0), cb = vec3(0.0);
-    for (int i = 0; i < 6; i++) {
-      float k = float(i) / 5.0 * sin(t * 3.14159) * 0.06;
-      ca += sampleA(ua - d * k);
-      cb += sampleB(ub - d * k * 0.5);
+    // Tunnel: fall through one picture into the next, with the speed smeared along the way.
+    float e = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5, r = length(q);
+    float an = arc * 1.1 * exp(-r * 1.6) * uDepth; mat2 rot = mat2(cos(an), -sin(an), sin(an), cos(an));
+    vec2 v = rot * q; vec3 ca = vec3(0.0), cb = vec3(0.0); float ws = 0.0; float j = hash12(gl_FragCoord.xy);
+    for (int i = 0; i < 14; i++) {
+      float k = (float(i) + j) / 14.0, sm = 1.0 - k * arc * 0.34, w = 1.0 - k * 0.6;
+      vec3 tint = vec3(1.0 + (0.5 - k) * 0.5 * arc, 1.0, 1.0 - (0.5 - k) * 0.5 * arc);
+      ca += A(uOrigin + v * sm / (1.0 + e * 5.0) / S) * w * tint; 
+      vec2 ub = uOrigin + v * sm * (1.0 + (1.0 - e) * 2.4) / S; cb += B(abs(mod(ub + 1.0, 2.0) - 1.0)) * w * tint; ws += w;
     }
-    ca /= 6.0; cb /= 6.0;
-    float m = smoothstep(0.35, 0.65, e + (r - 0.4) * 0.15 * sin(t * 3.14159));
-    col = mix(ca, cb, m);
-    col += uEdgeColor * sin(t * 3.14159) * exp(-r * 6.0) * uEdge * 0.8;
+    float m = smoothstep(0.32, 0.68, e + (0.35 - r) * 0.35 * arc);
+    col = mix(ca / ws, cb / ws, m) * (1.0 - 0.35 * arc * smoothstep(0.2, 1.0, r));
+    col += uEdgeColor * arc * arc * exp(-r * 5.0) * uGlow * 0.45;
   }
   o = vec4(col + dither(gl_FragCoord.xy), 1.0);
-}`.replace("float e = ease_inOut(t);", "float e = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;");
+}`;
 
 export const portalTransition = defineOriginal({
   slug: "portal-transition",
   name: "Portal Transition",
-  tagline: "Scene changes that feel like a door opening.",
+  tagline: "An opening tears through the picture, and the next room is behind it.",
   description:
-    "Shader-masked transitions between two scenes: ink blooms that spread from a point along domain-warped noise, dissolves with a burning rim, Voronoi shards that tip away in a wave, and a tunnel warp that falls through one image into the next. Drive progress yourself or let it loop.",
-  medium: "WebGL2 · domain-warped noise · Voronoi shards",
-  version: "1.0.0",
+    "Five ways to step from one picture to the next. A portal with a thick rim of liquid glass opens onto a scene that sits at its own depth and throws light back at you; ink races ahead in tongues; paper browns, chars and glows; a drop sends the next picture out on its wave; or you fall straight through. Click anywhere to open it there, scrub it with scroll, or drive it yourself.",
+  medium: "WebGL2 · refracting rim · domain-warped fronts · parallax depth",
+  version: "2.0.0",
   tags: {
     mood: ["cinematic", "dramatic", "magical", "editorial"],
     capability: ["shader", "transition", "image-effect", "noise"],
@@ -134,140 +142,88 @@ export const portalTransition = defineOriginal({
   cost: "low",
   schema,
   presets: {
-    ink: {},
-    ember: { effect: "dissolve", edgeColor: "#ff6a2b", edgeWidth: 0.4, colorA: "#0c0c0c", colorB: "#f2efe9" },
-    shatter: { effect: "shatter", edgeColor: "#ffffff", colorA: "#f2efe9", colorB: "#101010", labelA: "Day", labelB: "Night" },
-    tunnel: { effect: "warp", edgeColor: "#9fd0ff", colorA: "#315bff", colorB: "#101010", labelA: "Here", labelB: "There" },
-    scroll: { auto: false, progress: 0.5, effect: "ink" },
+    portal: {},
+    ink: { effect: "ink", duration: 2.8, edgeColor: "#ffffff" },
+    burn: { effect: "burn", duration: 3.2 },
+    ripple: { effect: "ripple", duration: 2.4, edgeColor: "#ffffff" },
+    tunnel: { effect: "tunnel", duration: 1.8, edgeColor: "#cfe4ff" },
+    scroll: { drive: "scroll" },
   },
   reducedMotion: "static",
-  fallback: "radial-gradient(120% 90% at 70% 40%, #1d2f8f, #0b0d1a 60%, #050507)",
+  fallback: "radial-gradient(120% 90% at 60% 40%, #f6a58a, #c8361b 60%, #3a0d08)",
   guidance: {
-    summary: "Shader transitions (ink, dissolve, shatter, warp) between two images or scenes.",
-    use: ["Hero carousels and before/after comparisons", "Case-study galleries", "Scroll-scrubbed reveals (set auto=false and map scroll to progress)", "Route transitions over a captured screenshot"],
-    avoid: ["Transitions users trigger many times a minute — keep durations short there", "Content that must remain readable mid-transition"],
+    summary: "Shader transitions (portal, ink, burn, ripple, tunnel) between pictures, on click, on a timer or on scroll.",
+    use: ["Hero carousels and case-study galleries", "Before and after comparisons", "Scroll-scrubbed reveals", "Route transitions over a captured screenshot"],
+    avoid: ["Transitions people trigger many times a minute", "Content that must stay readable mid-transition"],
     notes: [
-      "With auto=false, animate the progress param (0 → 1) from your own code or scroll position; it is cheap to update every frame.",
-      "Images are cover-fitted. Use images with the same aspect ratio for the cleanest result; cross-origin images need CORS.",
-      "Under reduced motion the component shows the end state of each transition without animating.",
+      "A click opens the next picture from the point clicked.",
+      "Scroll: put it in a sticky stage inside a tall parent, or mark the tall element with data-oc-track.",
+      "Manual: animate the progress param from 0 (first picture) to 1 (last); it is cheap to update every frame.",
+      "outcraft:change fires on the host with { index } each time a picture arrives.",
+      "Images are cover-fitted and must be CORS-enabled when hosted elsewhere. Reduced motion: pictures change without the animation.",
     ],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
+    const host = ctx.element;
     let params: Params = initial;
     const program = gl.program(FULLSCREEN_VERTEX, FRAGMENT);
-    const texA: Texture = gl.texture({ flipY: true });
-    const texB: Texture = gl.texture({ flipY: true });
-    const scaleA = new Float32Array([1, 1]), scaleB = new Float32Array([1, 1]), res = new Float32Array(2), origin = new Float32Array([0.5, 0.5]);
-    let width = 1, height = 1, dirty = true;
-    let imgA: HTMLImageElement | null = null, imgB: HTMLImageElement | null = null, srcA = "", srcB = "";
-    // Auto-play state machine.
-    let phase: "hold" | "run" = "hold", clock = 0, from = 0, to = 1, progress = params.progress, lastPresses = 0;
+    interface Pic { tex: Texture; aspect: number }
+    let pics: Pic[] = [], key: string | null = null, disposed = false, aspect = 1.6, index = 0, clock = 0, running = false, presses = -1, told = 0;
+    const origin = new Float32Array([0.56, 0.52]);
 
-    function scene(tag: string, label: string, color: string, accent: string, img: HTMLImageElement | null, out: Float32Array) {
-      if (img) {
-        const iw = img.naturalWidth, ih = img.naturalHeight;
-        const ca = width / height, ia = iw / ih;
-        if (ca > ia) { out[0] = 1; out[1] = ia / ca; } else { out[0] = ca / ia; out[1] = 1; }
-        return img;
-      }
-      out[0] = 1; out[1] = 1;
-      const s = Math.min(1, 1600 / Math.max(width, height));
-      const w = Math.round(width * s), h = Math.round(height * s);
-      const { canvas, ctx: c } = makeCanvas(w, h);
-      c.fillStyle = color;
-      c.fillRect(0, 0, w, h);
-      const g = c.createRadialGradient(w * 0.8, h * 0.15, 0, w * 0.8, h * 0.15, Math.max(w, h));
-      g.addColorStop(0, accent + "55");
-      g.addColorStop(0.6, accent + "00");
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-      const light = parseInt(color.slice(1), 16);
-      const lum = ((light >> 16) & 255) * 0.299 + ((light >> 8) & 255) * 0.587 + (light & 255) * 0.114;
-      const ink = lum > 140 ? "#101010" : "#f5f5f5";
-      const family = FONT_STACKS.sans;
-      const size = fitFont(c, [label], family, 800, w * 0.8, h * 0.45);
-      c.font = `800 ${size}px ${family}`;
-      c.fillStyle = ink;
-      c.textAlign = "left";
-      c.textBaseline = "alphabetic";
-      c.fillText(label, w * 0.07, h * 0.88);
-      c.font = `500 ${Math.max(11, h / 45)}px ${FONT_STACKS.mono}`;
-      c.globalAlpha = 0.6;
-      c.fillText("OUTCRAFT — PORTAL TRANSITION", w * 0.07, h * 0.1);
-      c.textAlign = "right";
-      c.fillText(`SCENE ${tag}`, w * 0.93, h * 0.1);
-      c.globalAlpha = 1;
-      return canvas;
+    function load() {
+      if (params.images === key) return;
+      key = params.images; index = 0; running = false; clock = 0;
+      for (const q of pics) q.tex.dispose();
+      // Start among the arches: a doorway behind a doorway.
+      const list = imageList(params.images), order = params.images.trim() ? list : [...list.slice(1), list[0]!];
+      pics = order.map(src => {
+        const pic: Pic = { tex: gl.texture({ flipY: true, mipmaps: true }), aspect: 1.6 };
+        pic.tex.upload(new Uint8Array([24, 24, 28, 255]), 1, 1);
+        ctx.loadImage(src).then(img => { if (disposed || !pics.includes(pic)) return; pic.tex.upload(img); pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); ctx.invalidate(); }).catch(() => {});
+        return pic;
+      });
     }
-
-    function repaint() {
-      dirty = false;
-      texA.upload(scene("A", params.labelA, params.colorA, params.colorB, imgA, scaleA));
-      texB.upload(scene("B", params.labelB, params.colorB, params.colorA, imgB, scaleB));
-    }
-
-    function load(which: "A" | "B") {
-      const src = which === "A" ? params.imageA : params.imageB;
-      if (which === "A") { if (src === srcA) return; srcA = src; imgA = null; } else { if (src === srcB) return; srcB = src; imgB = null; }
-      dirty = true;
-      if (!src) return;
-      ctx.loadImage(src).then(img => {
-        if (which === "A" && src === params.imageA) imgA = img;
-        else if (which === "B" && src === params.imageB) imgB = img;
-        else return;
-        dirty = true; ctx.invalidate();
-      }).catch(() => {});
-    }
-    load("A"); load("B");
-    document.fonts?.ready.then(() => { dirty = true; ctx.invalidate(); });
-
-    function start(x: number, y: number) {
-      origin[0] = x; origin[1] = y;
-      from = progress >= 0.5 ? 1 : 0;
-      to = 1 - from;
-      phase = "run"; clock = 0;
-    }
+    load();
+    const tell = (i: number) => { if (i !== told) { told = i; host.dispatchEvent(new CustomEvent("outcraft:change", { bubbles: true, detail: { index: i } })); } };
 
     return {
-      resize(w, h) { width = w; height = h; dirty = true; },
-      update(next, changed) {
-        params = next;
-        if (changed.includes("imageA")) load("A");
-        if (changed.includes("imageB")) load("B");
-        if (changed.some(k => k === "labelA" || k === "labelB" || k === "colorA" || k === "colorB")) dirty = true;
-        if (changed.includes("progress") && !params.auto) progress = params.progress;
-        if (changed.includes("auto") && params.auto) { phase = "hold"; clock = 0; }
-      },
+      resize(w, h) { aspect = w / h; },
+      update(next, changed) { params = next; load(); if (changed.includes("drive")) { running = false; clock = 0; } },
       frame(frame) {
-        if (dirty) repaint();
-        const ptr = frame.pointer;
-        if (ptr.presses !== lastPresses) { lastPresses = ptr.presses; start(ptr.x, ptr.y); }
-        const reduced = ctx.reducedMotion;
-        if (phase === "run") {
-          clock += reduced ? params.duration : frame.delta;
-          const k = Math.min(1, clock / params.duration);
-          progress = from + (to - from) * ease.inOutCubic(k);
-          if (k >= 1) { phase = "hold"; clock = 0; progress = to; }
-        } else if (params.auto) {
-          clock += reduced ? 0 : frame.delta;
-          if (clock > params.hold) {
-            const r = ctx.random;
-            start(0.3 + r() * 0.4, 0.3 + r() * 0.4);
+        const n = pics.length, pt = frame.pointer, dt = Math.min(frame.delta, 1 / 20), pressed = presses >= 0 && pt.presses !== presses && pt.inside;
+        presses = pt.presses;
+        const scrub = params.drive === "scroll" ? trackProgress(host) : params.drive === "manual" ? params.progress : null;
+        let from = index, t = 0;
+        if (scrub !== null && n > 1) {
+          // A rest at each picture, so scrubbing has places to stop.
+          const at = scrub * (n - 1); from = Math.min(n - 2, Math.floor(at));
+          t = Math.max(0, Math.min(1, (at - from - 0.08) / 0.84));
+          index = t > 0.5 ? from + 1 : from; tell(index);
+        } else if (n > 1) {
+          clock += dt;
+          if (running) {
+            const k = Math.min(1, clock / params.duration);
+            t = params.effect === "tunnel" ? k : ease.inOutCubic(k) * 0.55 + k * 0.45;
+            if (k >= 1) { running = false; clock = 0; index = (index + 1) % n; from = index; t = 0; tell(index); }
+          } else if (pressed || (params.drive === "auto" && !ctx.reducedMotion && clock > params.hold)) {
+            if (ctx.reducedMotion) { index = (index + 1) % n; from = index; tell(index); }
+            else {
+              running = true; clock = 0;
+              origin[0] = pressed ? pt.x : 0.34 + ctx.random() * 0.32; origin[1] = pressed ? pt.y : 0.36 + ctx.random() * 0.28;
+            }
           }
-        } else {
-          progress = params.progress;
         }
-        res[0] = width; res[1] = height;
+        const a = pics[from % n]!, b = pics[(from + 1) % n]!;
         ctx.output();
         program.use().uniforms({
-          uA: texA, uB: texB, uRes: res, uScaleA: scaleA, uScaleB: scaleB, uOrigin: origin,
-          uProgress: progress, uEffect: EFFECTS[params.effect], uTime: frame.time, uEdge: params.edgeWidth,
-          uPattern: params.scale, uEdgeColor: rgb(params.edgeColor),
+          uA: a.tex, uB: b.tex, uAspect: aspect, uAspectA: a.aspect, uAspectB: b.aspect, uOrigin: origin, uProgress: t, uEffect: EFFECTS[params.effect], uTime: frame.time,
+          uEdge: params.edgeWidth, uPattern: params.scale, uDepth: params.depth, uGlow: params.glow, uEdgeColor: rgb(params.edgeColor),
         });
         gl.fullscreen();
       },
-      dispose() { texA.dispose(); texB.dispose(); },
+      dispose() { disposed = true; },
     };
   },
 });

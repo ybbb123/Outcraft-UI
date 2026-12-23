@@ -1,6 +1,7 @@
 import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
 import { FULLSCREEN_VERTEX, HASH, HEADER, NOISE, type Geometry } from "@outcraft/gl";
 import { poster } from "../_shared/posters";
+import { softShadow } from "../_shared/soft-shadow";
 import { subject } from "../_shared/subject";
 
 const schema = {
@@ -86,10 +87,6 @@ void main() {
 }`;
 
 const FLAT = `${HEADER} out vec4 o; void main() { o = vec4(1.0); }`;
-const BLUR = `${HEADER}
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uStep;
-void main() { float s = 0.0, w = 0.0; for (int i = -7; i <= 7; i++) { float k = exp(-float(i * i) / 22.0); s += texture(uTex, vUv + uStep * float(i)).r * k; w += k; } o = vec4(s / w); }`;
-
 const WALL = `${HEADER}${HASH}${NOISE}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSoft; uniform vec3 uBg, uRod; uniform float uAspect, uShadow, uHang, uPx; uniform vec4 uBox;
@@ -152,8 +149,8 @@ export const clothBanner = defineOriginal({
     const { gl } = ctx;
     const raw = gl.gl;
     let params: Params = initial;
-    const program = gl.program(VERTEX, FRAGMENT), flat = gl.program(VERTEX, FLAT), blur = gl.program(FULLSCREEN_VERTEX, BLUR), wall = gl.program(FULLSCREEN_VERTEX, WALL);
-    const soft = gl.pingPong(4, 4), shift = new Float32Array(3), blurStep = new Float32Array(2), cloth = new Float32Array(2), box = new Float32Array(4);
+    const program = gl.program(VERTEX, FRAGMENT), flat = gl.program(VERTEX, FLAT), wall = gl.program(FULLSCREEN_VERTEX, WALL);
+    const soft = softShadow(ctx), shift = new Float32Array(3), cloth = new Float32Array(2), box = new Float32Array(4);
     const subj = subject(ctx);
     const sync = () => subj.sync(params.image, `${params.subject}|${params.text}|${params.cloth}|${params.ink}`, () => poster(params.subject, 1800, 1100, params.subject === "type"
       ? { text: params.text, seed: 8, palette: [params.cloth, params.ink, params.ink, params.ink] }
@@ -296,22 +293,15 @@ export const clothBanner = defineOriginal({
         const bg = rgb(params.background), hang = params.hang === "banner" ? 0 : params.hang === "flag" ? 1 : 2;
         raw.disable(raw.CULL_FACE);
         if (params.shadow > 0) {
-          soft.resize(Math.round(aspect * 220), 220);
-          gl.bind(soft.write); gl.clear(0, 0, 0, 0);
           shift[0] = 0.55; shift[1] = -0.6; shift[2] = 0.085;
-          flat.use().uniforms({ uAspect: aspect, uShift: shift });
-          geometry.draw(); soft.swap();
-          for (let i = 0; i < 2; i++) {
-            blurStep[0] = i ? 0 : 1 / soft.read.width; blurStep[1] = i ? 1 / soft.read.height : 0;
-            gl.bind(soft.write); blur.use().uniforms({ uTex: soft.read, uStep: blurStep }); gl.fullscreen(); soft.swap();
-          }
+          soft.render(aspect, () => { flat.use().uniforms({ uAspect: aspect, uShift: shift }); geometry.draw(); });
         }
         shift.fill(0); cloth[0] = w; cloth[1] = h;
         const top = params.hang === "sheet" ? h / 2 : Math.min(0.42, h / 2 + 0.03);
         box[0] = -w / 2; box[1] = top; box[2] = w; box[3] = h;
         if (params.hang === "banner") { box[0] *= 1 - params.drape * 0.05; box[2] *= 1 - params.drape * 0.05; }
         ctx.output();
-        wall.use().uniforms({ uSoft: soft.read, uBg: bg, uRod: ROD, uAspect: aspect, uShadow: params.shadow, uHang: hang, uPx: 1 / frame.height, uBox: box });
+        wall.use().uniforms({ uSoft: soft.texture, uBg: bg, uRod: ROD, uAspect: aspect, uShadow: params.shadow, uHang: hang, uPx: 1 / frame.height, uBox: box });
         gl.fullscreen();
         program.use().uniforms({ uTex: subj.texture, uAspect: aspect, uShift: shift, uSheen: params.sheen, uGlow: params.glow, uLight: params.light, uHang: hang, uCloth: cloth, uBg: bg });
         geometry.draw();

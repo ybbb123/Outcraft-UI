@@ -1,5 +1,5 @@
 import { defineOriginal, p, rgb, type ParamsOf } from "@outcraft/core";
-import { COLOR, FULLSCREEN_VERTEX, HEADER, NOISE, SDF, type Texture } from "@outcraft/gl";
+import { COLOR, FULLSCREEN_VERTEX, HASH, HEADER, NOISE, SDF, type Texture } from "@outcraft/gl";
 import { Spring } from "@outcraft/motion";
 import { FONT_STACKS, fitFont, makeCanvas, splitLines, type FontKey } from "../_shared/canvas";
 
@@ -24,7 +24,7 @@ const schema = {
 type Params = ParamsOf<typeof schema>;
 const SHAPES = { blobs: 0, lens: 1, pill: 2, panel: 3 } as const;
 
-const FRAGMENT = `${HEADER}${COLOR}${NOISE}${SDF}
+const FRAGMENT = `${HEADER}${HASH}${COLOR}${NOISE}${SDF}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene;
 uniform vec2 uRes, uLens, uSceneScale;
@@ -50,11 +50,11 @@ vec3 scene(vec2 uv) {
   return texture(uScene, clamp(q, 0.0, 1.0)).rgb;
 }
 
-vec3 sceneBlur(vec2 uv, float radius) {
+vec3 sceneBlur(vec2 uv, float radius, float turn) {
   if (radius < 1e-4) return scene(uv);
   vec3 acc = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    float a = float(i) * 2.39996;
+    float a = float(i) * 2.39996 + turn;
     float rr = sqrt((float(i) + 0.5) / 8.0) * radius;
     acc += scene(uv + vec2(cos(a), sin(a)) * rr);
   }
@@ -93,14 +93,15 @@ void main() {
   vec3 col = vec3(0.0);
   vec3 wsum = vec3(0.0);
   int samples = int(uSamples);
-  for (int i = 0; i < 7; i++) {
+  float jitter = hash12(gl_FragCoord.xy);
+  for (int i = 0; i < 16; i++) {
     if (i >= samples) break;
-    float k = samples > 1 ? float(i) / float(samples - 1) : 0.5;
+    float k = samples > 1 ? (float(i) + jitter) / float(samples) : 0.5;
     vec3 w = clamp(vec3(1.0 - abs(k - 0.0) * 2.2, 1.0 - abs(k - 0.5) * 2.2, 1.0 - abs(k - 1.0) * 2.2), 0.0, 1.0);
     if (samples == 1) w = vec3(1.0);
     float spread = 1.0 + (k - 0.5) * uDispersion * 0.6;
     vec2 uv = vUv + vec2(offset.x / aspect, offset.y) * spread;
-    col += sceneBlur(uv, blur) * w;
+    col += sceneBlur(uv, blur, (jitter + float(i) * 0.37) * 6.2832) * w;
     wsum += w;
   }
   col /= max(wsum, vec3(1e-4));
@@ -113,6 +114,13 @@ void main() {
   vec3 l1 = normalize(vec3(-0.5, 0.7, 0.8)), l2 = normalize(vec3(0.6, -0.4, 0.6));
   float s1 = pow(max(dot(reflect(-l1, n), vec3(0.0, 0.0, 1.0)), 0.0), 60.0);
   float s2 = pow(max(dot(reflect(-l2, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0);
+  // The room in the glass: a tall softbox to the left, a window up high, both bent round the bevel.
+  vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+  float box = smoothstep(0.13, 0.06, abs(r.x + 0.62 + r.y * 0.12)) * smoothstep(0.62, 0.3, abs(r.y - 0.05));
+  vec2 pane = abs(vec2(r.x - 0.34, r.y - 0.62)); float win = smoothstep(0.2, 0.15, pane.x) * smoothstep(0.15, 0.1, pane.y) * smoothstep(0.008, 0.02, pane.x) * smoothstep(0.005, 0.015, pane.y);
+  col += (box * 0.55 + win * 0.75) * mix(vec3(1.0), film, 0.25);
+  // Light gathers on the side away from the lamp, the way thick glass glows from within.
+  col += col * smoothstep(0.1, 0.9, dot(normalize(n.xy + 1e-5), vec2(0.5, -0.85))) * (1.0 - t) * uCaustics * 0.55;
   col += s1 * 0.9 + s2 * 0.18 * film;
   col += fres * 0.18;
   // Thin dark edge line sells the thickness.
@@ -129,7 +137,7 @@ export const opticalGlass = defineOriginal({
   description:
     "Signed-distance glass with a curved bevel profile, refraction, spectral dispersion, thin-film iridescence, frost, Fresnel rims and caustic light cast onto the backdrop. Blobs merge with smooth unions and follow the cursor on springs.",
   medium: "WebGL2 · signed distance fields · spectral refraction",
-  version: "1.0.0",
+  version: "1.1.0",
   tags: {
     mood: ["premium", "minimal", "tactile", "calm", "editorial"],
     capability: ["shader", "sdf", "refraction", "image-effect"],
@@ -154,7 +162,7 @@ export const opticalGlass = defineOriginal({
     notes: [
       "The backdrop text is drawn into the canvas; also render the real heading in the DOM for accessibility.",
       "Detailed, high-contrast backdrops show refraction best. Images must be CORS-enabled.",
-      "Dispersion samples scale with the device tier (3/5/7).",
+      "Dispersion samples scale with the device tier (4/9/16).",
     ],
   },
   setup(ctx, initial) {
@@ -165,7 +173,7 @@ export const opticalGlass = defineOriginal({
     let width = 1, height = 1, sceneDirty = true, imageEl: HTMLImageElement | null = null, imageSrc = "";
     const res = new Float32Array(2), lens = new Float32Array(2), orbit = new Float32Array(4), sceneScale = new Float32Array([1, 1]);
     const sx = new Spring(0, { stiffness: 90, damping: 15 }), sy = new Spring(0, { stiffness: 90, damping: 15 });
-    const samples = { low: 3, medium: 5, high: 7 }[ctx.quality];
+    const samples = { low: 4, medium: 9, high: 16 }[ctx.quality];
 
     function drawScene() {
       sceneDirty = false;
@@ -200,14 +208,6 @@ export const opticalGlass = defineOriginal({
         c.textBaseline = "middle";
         const lh = size * 0.9;
         lines.forEach((line, i) => c.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * lh));
-        c.font = `500 ${Math.max(10, h / 60)}px ${FONT_STACKS.mono}`;
-        c.globalAlpha = 0.55;
-        c.textBaseline = "top";
-        c.textAlign = "left";
-        c.fillText("OUTCRAFT / OPTICAL GLASS — n = 1.52", w * 0.04, h * 0.05);
-        c.textAlign = "right";
-        c.fillText("REFRACTION · DISPERSION · CAUSTICS", w * 0.96, h * 0.05);
-        c.globalAlpha = 1;
       }
       scene.upload(canvas);
     }
