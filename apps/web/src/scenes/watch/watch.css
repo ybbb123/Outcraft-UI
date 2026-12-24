@@ -20,7 +20,8 @@
 .watch-words p { margin: 1.6em 0 1.8em; max-width: 34ch; font-size: clamp(1rem, 1.15cqw, 1.25rem); line-height: 1.5; text-wrap: pretty; }
 .watch-words button { pointer-events: auto; min-height: 3rem; padding: 0 1.5rem; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; font-weight: 500; cursor: pointer; transition: background .25s, color .25s; }
 .watch-words button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-@media (hover: hover) { .watch-words button:hover { background: var(--ruby); } }
+@container (max-aspect-ratio: 1/1) { .watch-words button { background: #fff; color: var(--ink); } }
+@media (hover: hover) { .watch-words button:hover { background: var(--ruby); color: #fff; } }
 .watch[data-flooded] .watch-words { color: #fff; }
 .watch[data-flooded] .watch-words button { background: #fff; color: var(--ruby); }
 
@@ -30,6 +31,5 @@
   .watch-words { left: 0; right: 0; bottom: 0; width: auto; height: 37cqh; min-height: 0; padding: 1.75rem 1.5rem; box-sizing: border-box; background: var(--leather); color: #fff; pointer-events: auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
   .watch-words h2 { font-size: clamp(2rem, 10.5cqw, 5rem); }
   .watch-words p { margin: 0; font-size: 1rem; color: #c9cbcd; }
-  .watch-words button { background: #fff; color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) { .watch *, .watch { transition: none !important; } }
