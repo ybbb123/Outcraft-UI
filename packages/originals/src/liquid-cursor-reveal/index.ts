@@ -8,17 +8,23 @@ const SLUG = "liquid-cursor-reveal";
 const schema = {
   source: p.select("sculpture", ["sculpture", "images"] as const, { label: "Source", group: "Layers", description: "sculpture: the built-in bust, with a helmet hidden on it. images: your own top and hidden images (same framing)." }),
   top: p.image("", { label: "Top image", group: "Layers", description: "What you see first (images source)." }),
-  hidden: p.image("", { label: "Hidden image", group: "Layers", description: "What the liquid reveals (images source)." }),
+  hidden: p.image("", { label: "Hidden image", group: "Layers", description: "What the liquid reveals (images source). An .mp4 or .webm plays on a muted loop." }),
+  fit: p.select("cover", ["cover", "contain"] as const, { label: "Fit", group: "Layers", description: "cover fills the frame. contain keeps the whole cut-out, placed by Size, X and Y (images source)." }),
+  inset: p.number(1, { min: 0.1, max: 1, step: 0.001, label: "Hidden width", group: "Layers", description: "Width of the hidden layer as a share of the top image, centred. Below 1, only that part changes (contain fit)." }),
   brush: p.number(0.13, { min: 0.03, max: 0.3, step: 0.005, label: "Brush", group: "Liquid", description: "Size of the blob, as a share of the height." }),
   linger: p.number(1.1, { min: 0, max: 6, step: 0.05, unit: "s", label: "Linger", group: "Liquid", description: "Seconds until a stroke has fully closed again. 0 keeps every stroke, like a scratch card." }),
   stretch: p.number(0.6, { min: 0, max: 1.5, step: 0.01, label: "Stretch", group: "Liquid", description: "Fast strokes swell; slow ones stay fine." }),
   wobble: p.number(0.6, { min: 0, max: 1.5, step: 0.01, label: "Wobble", group: "Liquid", description: "How irregular the outline is, and how readily a trail pinches into drops." }),
   drip: p.number(0, { min: 0, max: 1.5, step: 0.01, label: "Drip", group: "Liquid", description: "Lets the trail run downward." }),
+  open: p.number(0, { min: 0, max: 1, step: 0.01, label: "Open", group: "Liquid", description: "Floods the frame from the subject outward. Animate 0 to 1 to reveal everything, from a button for example." }),
   lip: p.number(0, { min: 0, max: 2, step: 0.01, label: "Glossy lip", group: "Liquid", description: "0 is a clean cut. Higher adds a wet, refracting edge." }),
-  trail: p.number(0.07, { min: 0, max: 0.4, step: 0.005, label: "Trail tint", group: "Scene", description: "How strongly the liquid shades the empty background." }),
+  trail: p.number(0.07, { min: 0, max: 1, step: 0.005, label: "Trail tint", group: "Scene", description: "How strongly the liquid colours the empty background." }),
+  behind: p.color("#0a0a0a", { label: "Behind", group: "Scene", description: "The colour the liquid uncovers where there is no picture." }),
   hint: p.number(0.5, { min: 0, max: 1, step: 0.01, label: "Hint", group: "Scene", description: "The faint clear outline of what is hidden (built-in sculpture)." }),
   follow: p.number(0.6, { min: 0, max: 1.5, step: 0.01, label: "Parallax", group: "Scene", description: "How far the sculpture shifts in depth toward the cursor." }),
-  size: p.number(1, { min: 0.5, max: 1.4, step: 0.01, label: "Subject size", group: "Scene" }),
+  size: p.number(1, { min: 0.5, max: 4, step: 0.001, label: "Subject size", group: "Scene" }),
+  x: p.number(0.5, { min: 0, max: 1, step: 0.001, label: "Subject X", group: "Scene", description: "Centre of the picture across the frame (contain fit)." }),
+  y: p.number(0.5, { min: 0, max: 1, step: 0.001, label: "Subject Y", group: "Scene", description: "Centre of the picture down the frame (contain fit)." }),
   background: p.color("#eceae5", { label: "Background", group: "Scene" }),
 };
 type Params = ParamsOf<typeof schema>;
@@ -53,12 +59,15 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uMask, uTop, uHidden, uND, uGlass;
 uniform vec2 uRes, uTexel, uTilt;
 uniform float uTime, uImages, uTopAspect, uHiddenAspect, uWobble, uLip, uTrail, uHint, uSize, uHasND;
-uniform vec3 uBg;
+uniform vec3 uBg, uBehind;
+uniform vec2 uAt;
+uniform float uContain, uInset, uFilm, uReady, uOpen;
 
-// Sculpture: contain-fit, centred, with a little headroom; images: cover.
+// Sculpture: contain-fit, centred, with a little headroom; images: cover, or contain around uAt.
 vec2 place(vec2 uv, float aspect) {
-  if (uImages > 0.5) return fitUv(uv, uRes.x / uRes.y, aspect, 0.0);
   float sa = uRes.x / uRes.y;
+  if (uContain > 0.5) return (uv - vec2(uAt.x, 1.0 - uAt.y)) * vec2(sa / aspect, 1.0) / (uSize * min(1.0, sa / aspect)) + 0.5;
+  if (uImages > 0.5) return fitUv(uv, sa, aspect, 0.0);
   float k = uSize * 1.07 * min(1.0, sa * 1.05);             // smaller on tall screens, so it is never cropped
   vec2 p = (uv - vec2(0.5, 0.0)) * vec2(sa, 1.0) / k;       // stands on the bottom edge
   p.x /= aspect;
@@ -88,6 +97,11 @@ void main() {
 
   // The liquid: everything above the waterline, cut with a one-pixel edge.
   float m = texture(uMask, vUv).r;
+  if (uOpen > 0.0) {
+    vec2 q = (vUv - (uContain > 0.5 ? vec2(uAt.x, 1.0 - uAt.y) : vec2(0.5))) * vec2(aspect, 1.0);
+    float far = length(vec2(max(uAt.x, 1.0 - uAt.x) * aspect, max(uAt.y, 1.0 - uAt.y))) + 0.35;
+    m = max(m, clamp(0.5 + (uOpen * far - 0.02 - length(q) - snoise(vec3(q * 2.2, uTime * 0.4)) * 0.09 * uWobble) * 1.6, 0.0, 1.0));
+  }
   float level = m + snoise(vec3(vUv * vec2(aspect, 1.0) * 3.4, uTime * 0.35)) * 0.09 * uWobble * smoothstep(0.3, 0.55, m) - 0.5;
   float w = max(fwidth(level), 1e-4);
   float reveal = smoothstep(-w, w, level);
@@ -96,15 +110,21 @@ void main() {
   float edge = exp(-pow(level * 14.0, 2.0)) * min(uLip, 1.0);
 
   // With a lip the edge is a small lens; without one the layers simply line up.
-  vec2 uvH = uImages > 0.5 ? place(vUv, uHiddenAspect) : uvT, bend = grad * 0.5 * edge * uLip;
+  vec2 uvH = uImages < 0.5 ? uvT : uContain < 0.5 ? place(vUv, uHiddenAspect) : (uvT - 0.5) / uInset * vec2(1.0, uHiddenAspect / uTopAspect) + 0.5, bend = grad * 0.5 * edge * uLip;
   vec4 hidden = layer(uHidden, uvH - bend);
   hidden.r = mix(hidden.r, layer(uHidden, uvH - bend * 1.5).r, edge);
   hidden.b = mix(hidden.b, layer(uHidden, uvH - bend * 0.5).b, edge);
   vec4 top = layer(uTop, uvT);
+  if (uImages > 0.5) {
+    // Film, or a detail cropped from the frame, borrows the cut-out of the picture above. Where nothing is hidden, nothing changes.
+    if (uFilm > 0.5 || uContain * uInset > 0.0 && uInset < 1.0) hidden *= top.a;
+    vec2 q = step(vec2(0.0), uvH) * step(uvH, vec2(1.0));
+    hidden = mix(top, hidden, q.x * q.y * uReady);
+  }
 
   vec3 bg = backdrop(vUv);
   if (uImages < 0.5) bg *= 1.0 - textureLod(uTop, uvT + vec2(0.0, 0.02), 6.0).a * 0.12;
-  vec3 wet = bg * (1.0 - uTrail) + uTrail * 0.5 * (1.0 - dot(bg, vec3(0.333)));
+  vec3 wet = mix(bg, uBehind, uTrail);
   vec3 topC = top.rgb + bg * (1.0 - top.a);
   if (uImages < 0.5) {
     float g = texture(uGlass, uvT).r * step(0.0, uvT.y) * uHint;
@@ -126,7 +146,7 @@ export const liquidCursorReveal = defineOriginal({
   description:
     "Two renders of one sitter share a frame, registered to the pixel: a bare plaster bust, and the same bust in a finished helmet with banded livery and a chrome visor. Your cursor leaves a clean-edged pool of liquid that swells with speed, pinches into drops and closes again in about a second, and through it you see the layer beneath. A faint clear outline hints at what is there. Bring your own pair of images to reveal anything beneath anything.",
   medium: "WebGL2 · Blender-rendered layers with normal and depth maps · height-field liquid mask",
-  version: "3.0.0",
+  version: "3.1.0",
   tags: {
     mood: ["cinematic", "luxurious", "playful", "editorial"],
     capability: ["reveal", "simulation", "3d", "image"],
@@ -137,7 +157,7 @@ export const liquidCursorReveal = defineOriginal({
   schema,
   presets: {
     studio: {},
-    "after dark": { background: "#0d0d10", trail: 0.12 },
+    "after dark": { background: "#0d0d10", trail: 0.12, behind: "#797979" },
     glossy: { lip: 1.2, linger: 1.6 },
     "scratch card": { linger: 0, wobble: 0.3 },
     droplets: { brush: 0.08, wobble: 1.3, linger: 1.8, drip: 0.5 },
@@ -150,6 +170,8 @@ export const liquidCursorReveal = defineOriginal({
     avoid: ["Anything that must be read without interaction", "Image pairs that are not the same framing (the reveal only works when they line up)"],
     notes: [
       "images source: pass top and hidden images of the same framing and size; the trail uncovers the hidden one.",
+      "The hidden layer can be a looping .mp4 or .webm: a mechanism running, a room at night. It plays muted, pauses off screen and holds still for reduced motion.",
+      "With a transparent cut-out as the top image, use fit: contain and place it with size, x and y. If the film only covers part of it, set inset to its share of the width.",
       "The built-in renders load from the Outcraft site (CORS enabled). To self-host, copy /assets/originals/liquid-cursor-reveal/ and set globalThis.OUTCRAFT_ASSET_BASE.",
       "Every stroke closes within Linger seconds. Set linger to 0 for a permanent scratch card.",
       "Light backgrounds suit the plaster; 'after dark' for dark pages.",
@@ -165,7 +187,13 @@ export const liquidCursorReveal = defineOriginal({
     const topT = tex(), hiddenT = tex(), ndT = tex(), glassT = tex();
     const blank = new Uint8Array([0, 0, 0, 0]);
     for (const t of [topT, hiddenT, ndT, glassT]) t.upload(blank, 1, 1);
-    let topAspect = 0.8, hiddenAspect = 0.8, hasND = 0;
+    let topAspect = 0.8, hiddenAspect = 0.8, hasND = 0, ready = 0, isFilm = 0;
+    let film: HTMLVideoElement | null = null, filmAt = -1, onScreen = true;
+    const seen = new IntersectionObserver(entries => {
+      onScreen = entries[entries.length - 1]?.isIntersecting ?? true;
+      if (!onScreen) film?.pause();
+    });
+    seen.observe(ctx.element);
     let disposed = false;
     let want = "";
 
@@ -176,11 +204,38 @@ export const liquidCursorReveal = defineOriginal({
         onAspect(img.naturalWidth / Math.max(1, img.naturalHeight));
         ctx.invalidate();
       }).catch(() => {});
+    const stopFilm = () => {
+      if (!film) return;
+      film.pause();
+      film.removeAttribute("src");
+      film.load();
+      film = null;
+    };
+    const play = (src: string) => {
+      const v = film = document.createElement("video");
+      filmAt = -1;
+      v.crossOrigin = "anonymous";
+      v.muted = v.loop = v.playsInline = true;
+      v.preload = "auto";
+      v.src = src;
+    };
+    const showFilm = (touched: boolean) => {
+      if (!film) return;
+      // A browser may refuse to start it (low power mode, say); a press lets it try again.
+      if (film.paused && onScreen && !ctx.reducedMotion && (filmAt < 0 || touched || film.currentTime > 0)) film.play().catch(() => {});
+      if (!film.paused && ctx.reducedMotion) film.pause();
+      if (film.readyState < 2 || film.currentTime === filmAt) return;
+      filmAt = film.currentTime;
+      hiddenT.upload(film);
+      hiddenAspect = film.videoWidth / Math.max(1, film.videoHeight);
+      isFilm = ready = 1;
+    };
     const sync = () => {
       const sculpture = params.source === "sculpture" || !params.top || !params.hidden;
       const key = sculpture ? "sculpture" : `${params.top}|${params.hidden}`;
       if (key === want) return;
       want = key;
+      stopFilm();
       if (sculpture) {
         hasND = 0;
         void load(assetUrl(SLUG, "top.webp"), topT, a => { topAspect = a; });
@@ -190,14 +245,15 @@ export const liquidCursorReveal = defineOriginal({
       } else {
         hasND = 0;
         void load(params.top, topT, a => { topAspect = a; });
-        void load(params.hidden, hiddenT, a => { hiddenAspect = a; });
+        if (/\.(mp4|webm|mov)([?#]|$)/i.test(params.hidden)) play(params.hidden);
+        else void load(params.hidden, hiddenT, a => { hiddenAspect = a; isFilm = 0; ready = 1; });
       }
     };
     sync();
 
     let mask: PingPong | null = null;
     let width = 1, height = 1, mw = 1, mh = 1, autoT = 0, pace = 0, wasOn = false;
-    const a = new Float32Array([0.5, 0.5]), b = new Float32Array([0.5, 0.5]), res = new Float32Array(2), texel = new Float32Array(2), tilt = new Float32Array(2);
+    const a = new Float32Array([0.5, 0.5]), b = new Float32Array([0.5, 0.5]), res = new Float32Array(2), texel = new Float32Array(2), tilt = new Float32Array(2), at = new Float32Array(2);
 
     return {
       resize(w, h) {
@@ -207,11 +263,13 @@ export const liquidCursorReveal = defineOriginal({
       update(next) { params = next; sync(); },
       frame(frame) {
         if (!mask) return;
+        showFilm(frame.pointer.down);
         const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, aspect = width / height;
         // Before anyone touches it, a ghost stroke draws a slow loop across the subject.
         const ghost = !pt.inside && pt.idle > 1.5;
         if (ghost) autoT += dt;
-        const x = ghost ? 0.5 + Math.sin(autoT * 1.1) * 0.16 / Math.max(1, aspect * 0.8) : pt.x, y = ghost ? 0.62 + Math.sin(autoT * 2.2) * 0.16 : pt.y;
+        const placed = want !== "sculpture" && params.fit === "contain", cx = placed ? params.x : 0.5, cy = placed ? params.y : 0.62;
+        const x = ghost ? cx + Math.sin(autoT * 1.1) * 0.16 / Math.max(1, aspect * 0.8) : pt.x, y = ghost ? cy + Math.sin(autoT * 2.2) * 0.16 : pt.y;
         const on = ghost || (pt.inside && pt.idle < 0.12);
         // A stroke never joins up with one that ended somewhere else.
         if (on && !wasOn) { b[0] = x; b[1] = y; }
@@ -234,16 +292,17 @@ export const liquidCursorReveal = defineOriginal({
           }, mw, mh);
           mask.swap();
         }
-        res[0] = width; res[1] = height;
+        res[0] = width; res[1] = height; at[0] = params.x; at[1] = params.y;
         ctx.output();
         render.use().uniforms({
           uMask: mask.read, uTop: topT, uHidden: hiddenT, uND: ndT, uGlass: glassT, uRes: res, uTexel: texel, uTilt: tilt, uTime: frame.time,
           uImages: want === "sculpture" ? 0 : 1, uTopAspect: topAspect, uHiddenAspect: hiddenAspect, uHasND: hasND,
           uWobble: params.wobble, uLip: params.lip, uTrail: params.trail, uHint: params.hint, uSize: params.size, uBg: rgb(params.background),
+          uBehind: rgb(params.behind), uAt: at, uContain: want !== "sculpture" && params.fit === "contain" ? 1 : 0, uInset: params.inset, uFilm: isFilm, uReady: ready, uOpen: params.open,
         });
         gl.fullscreen();
       },
-      dispose() { disposed = true; },
+      dispose() { disposed = true; seen.disconnect(); stopFilm(); },
     };
   },
 });
