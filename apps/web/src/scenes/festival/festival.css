@@ -1,0 +1,60 @@
+/* One idea: the line-up is printed on a real flag, so you need the wind to read it. Everything on the page is blown by the same slider. */
+.festival {
+  --navy: #14215c; --sun: #ffce12; --cream: #fff4d2; --storm: 0; --lean: 0;
+  --poster: Impact, "Anton", "Haettenschweiler", "Arial Narrow Bold", "Roboto Condensed", sans-serif-condensed, sans-serif;
+  position: relative; height: 100svh; min-height: 36rem; overflow: hidden; container-type: size; isolation: isolate;
+  background: #4a5560; color: var(--cream); font-family: var(--font-geist-sans, system-ui), sans-serif;
+}
+.festival-sky, .festival-flag, .festival-hill, .festival-rain { position: absolute; inset: 0; width: 100%; height: 100%; }
+.festival-sky { background: linear-gradient(#0a4da3, #1a68c2 50%, #6fb2ec 72%, #cfe9fb 86%); overflow: hidden; }
+/* Clouds form just past the words, so the words always have clear sky behind them. */
+.festival-clouds { position: absolute; inset: 0; mask-image: linear-gradient(90deg, transparent 34%, #000 50%); }
+.festival-cloud { position: absolute; left: 0; height: auto; max-width: none; will-change: transform; }
+.festival-storm { position: absolute; left: 0; top: 0; height: 86%; width: max(200%, 460cqh); background-size: 50% 100%; opacity: var(--storm); transform: translateX(var(--ceiling, -50%)); will-change: transform, opacity; }
+.festival-cloth { position: absolute !important; inset: 0; background: none !important; }
+
+.festival-hill, .festival-rain { pointer-events: none; }
+.festival-hill img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; max-height: 62cqh; object-fit: cover; object-position: 100% 0; }
+.festival-gale { opacity: var(--storm); }
+.festival-hill .festival-tent { max-height: none; bottom: 17cqh; width: clamp(7rem, 13cqw, 15rem); transform: translate(-40cqw, 0); will-change: transform; }
+
+.festival-words { position: absolute; left: clamp(1.5rem, 3.4cqw, 4.5rem); top: 7.5cqh; width: 33.5cqw; pointer-events: none; }
+.festival-words h2 { margin: 0; font-family: var(--poster); font-size: min(7.9cqw, 17cqh); font-weight: 400; line-height: .9; letter-spacing: -.005em; text-transform: uppercase; }
+.festival-words h2 span { display: block; transform: skewX(calc(var(--lean) * -1deg)); transform-origin: 0 100%; }
+.festival-words h2 span + span { color: var(--sun); }
+.festival-words p { margin: 1.5rem 0 1.5rem; max-width: 32ch; font-size: clamp(1.05rem, 1.4cqw, 1.5rem); font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.festival-words a { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 1.5rem; background: #e6321e; color: #fff; font-family: var(--poster); font-size: 1.5rem; letter-spacing: .02em; text-decoration: none; pointer-events: auto; }
+.festival-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+.festival-wind { position: absolute; left: calc(var(--pole, 40cqw) - .25rem); right: clamp(1.5rem, 3.4cqw, 4.5rem); bottom: clamp(1.25rem, 4cqh, 2.5rem); display: grid; grid-template-columns: 1fr auto; gap: .25rem 1.5rem; padding: 1rem 1.25rem 1rem; background: var(--navy); color: var(--cream); }
+.festival-wind :is(label, output) { font-family: var(--poster); font-size: clamp(1.25rem, 1.7cqw, 1.75rem); line-height: 1.1; }
+.festival-wind output b { color: var(--sun); font-weight: 400; }
+.festival-wind p { grid-column: 1 / -1; margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; }
+.festival-wind input { grid-area: 2 / 1 / 3 / -1; position: relative; z-index: 1; appearance: none; width: 100%; height: 2.75rem; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
+.festival-wind input:active { cursor: grabbing; }
+.festival-wedge { pointer-events: none; grid-area: 2 / 1 / 3 / -1; align-self: center; height: 1rem; background: linear-gradient(var(--sun), var(--sun)) 0 50% / calc(var(--at) * 100%) 100% no-repeat, rgb(255 244 210 / .24); clip-path: polygon(0 62%, 100% 0, 100% 100%, 0 78%); }
+.festival-wind input::-webkit-slider-thumb { appearance: none; width: 1.25rem; height: 2.5rem; border: 0; border-radius: 0; background: var(--cream); }
+.festival-wind input::-moz-range-thumb { width: 1.25rem; height: 2.5rem; border: 0; border-radius: 0; background: var(--cream); }
+.festival :is(a, input):focus-visible { outline: 3px solid var(--sun); outline-offset: 4px; }
+.festival-wind input:focus-visible { outline-offset: 0; }
+@media (hover: hover) { .festival-words a:hover { background: #c9240f; } }
+
+/* No WebGL: a pole, and the flag in upright strips. */
+.festival-paper { position: absolute; left: var(--pole); top: var(--flag-top); width: var(--flag-w); aspect-ratio: var(--print); display: block; }
+.festival-paper::before { content: ""; position: absolute; left: -.6cqh; top: -5cqh; width: 1.5cqh; height: 120cqh; background: linear-gradient(90deg, #8a6532, #e9c37e 40%, #7a5626); }
+.festival-paper i { position: absolute; left: 0; top: 0; width: calc(100% / 48); height: 100%; background-size: 4800% 100%; transform-origin: 0 50%; }
+
+@media (max-aspect-ratio: 13/10) and (min-aspect-ratio: 1/1) { .festival-words a { font-size: 1.25rem; padding: 0 1rem; } }
+@media (max-aspect-ratio: 1/1) {
+  .festival { min-height: 41rem; --puff: 2.2; }
+  .festival-clouds { mask-image: linear-gradient(transparent 27%, #000 36%); top: 24%; }
+  .festival-words { left: 1.25rem; right: 1.25rem; top: 2.6cqh; width: auto; }
+  .festival-words h2 { font-size: min(16.8cqw, 9.6cqh); line-height: .94; }
+  .festival-words p { margin: .75rem 0 0; max-width: 40ch; font-size: clamp(1.0625rem, 2.6cqw, 1.5rem); line-height: 1.35; }
+  .festival-words a { position: absolute; right: 0; top: min(16.4cqw, 9.6cqh); min-height: 2.75rem; padding: 0 .75rem; font-size: clamp(1.125rem, 3cqw, 1.75rem); }
+  .festival-hill img { max-height: 46cqh; object-position: 60% 0; }
+  .festival-hill .festival-tent { bottom: 14cqh; width: 26cqw; }
+  .festival-wind :is(label, output) { font-size: min(4.4cqw, 1.5rem); white-space: nowrap; }
+  .festival-wind { left: 1rem; right: 1rem; bottom: 1rem; padding: .75rem 1rem; gap: .125rem .75rem; }
+  .festival-wind p { min-height: 2.7em; }
+}

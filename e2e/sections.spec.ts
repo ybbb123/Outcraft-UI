@@ -114,3 +114,34 @@ test.describe("relaunch", () => {
     await expect(page.locator(".relaunch-old")).toHaveAttribute("data-lifted", "true", { timeout: 6000 });
   });
 });
+
+test.describe("festival", () => {
+  const storm = (page: Page) => page.evaluate(() => Number(getComputedStyle(document.querySelector(".festival")!).getPropertyValue("--storm")));
+  const check = async (page: Page) => {
+    await page.goto("/lab/festival");
+    const wind = page.getByRole("slider", { name: "Turn up the wind" });
+    await expect(wind).toHaveAttribute("aria-valuetext", /^Force 4, moderate breeze/);
+    await expect.poll(() => storm(page)).toBeLessThan(0.05);
+    await wind.focus();
+    for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
+    await expect(page.getByText("Force 9")).toBeVisible();
+    await expect.poll(() => storm(page), { timeout: 10_000 }).toBeGreaterThan(0.95);
+    await page.keyboard.press("Home");
+    await expect(page.getByText("Force 0")).toBeVisible();
+    await expect.poll(() => storm(page), { timeout: 10_000 }).toBeLessThan(0.05);
+    // The names on a moving flag are also there to be read out.
+    await expect(page.getByText("Big Marjorie, Moth Committee")).toBeAttached();
+  };
+  test("one slider takes the whole page from calm to gale, by keyboard", async ({ page }) => check(page));
+  test("the slider can be dragged", async ({ page }) => {
+    await page.goto("/lab/festival");
+    const box = (await page.getByRole("slider").boundingBox())!, y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.44, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 2, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByText("Force 9")).toBeVisible();
+  });
+  test("does the same with reduced motion", async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); await check(page); });
+  test("does the same without WebGL", async ({ page }) => { await noWebGL(page); await check(page); await expect(page.locator(".festival-paper")).toBeVisible(); });
+});
