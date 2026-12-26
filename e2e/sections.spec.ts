@@ -44,3 +44,28 @@ test.describe("build", () => {
     for (const part of await page.locator("[data-oc-part]").all()) await expect(part).toBeVisible();
   });
 });
+
+test.describe("bass", () => {
+  const now = (page: Page) => page.evaluate(() => Number(getComputedStyle(document.querySelector(".bass")!).getPropertyValue("--power")));
+  for (const [name, setup] of [["with WebGL", async () => {}], ["without WebGL", noWebGL]] as const)
+    test(`the liquid follows the bass and lies flat without it, ${name}`, async ({ page }) => {
+      await setup(page);
+      await page.goto("/lab/bass");
+      await page.waitForTimeout(500);
+      expect(await now(page)).toBeLessThan(0.05);
+      await page.getByRole("button", { name: "Play" }).click();
+      await expect.poll(() => now(page), { timeout: 15_000 }).toBeGreaterThan(0.4);
+      await page.getByRole("button", { name: "Take the bass out" }).click();
+      // Longer than any rest in the tune, so flat means the bass is really gone.
+      await page.waitForTimeout(1200);
+      for (let i = 0; i < 12; i++) { expect(await now(page)).toBeLessThan(0.1); await page.waitForTimeout(100); }
+      await page.getByRole("button", { name: "Pause" }).click();
+      await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    });
+  test("says so when the music can't load", async ({ page }) => {
+    await page.route("**/loop.mp3", r => r.abort());
+    await page.goto("/lab/bass");
+    await page.getByRole("button", { name: "Play" }).click();
+    await expect(page.locator(".bass-hint")).toContainText("didn’t load");
+  });
+});
