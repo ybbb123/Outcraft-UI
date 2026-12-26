@@ -14,7 +14,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Outcraft UI — Interfaces worth stopping for", template: "%s — Outcraft UI" },
-  description: "Interactive effects and React components you own, tune and ship. Play with them live, install with one command, or let your coding agent add them through MCP.",
+  description: "The part of your website people remember, with your own words and pictures. Finished sections, each built around one idea, that you install with one command.",
   icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }, { url: "/favicon.ico" }], apple: "/apple-touch-icon.png" },
   openGraph: { images: "/brand/social-card.png", siteName: "Outcraft UI" },
   twitter: { card: "summary_large_image" },

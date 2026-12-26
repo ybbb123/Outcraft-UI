@@ -7,10 +7,8 @@ import { GitHubMark, Icon } from "./Icon";
 import { SiteCommand } from "./SiteCommand";
 
 const links = [
-  { href: "/originals", label: "Originals", keep: true },
-  { href: "/kit", label: "Kit", keep: true },
-  { href: "/docs", label: "Docs", keep: true },
-  { href: "/archive", label: "Archive", keep: false, quiet: true },
+  { href: "/sections", label: "Sections" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function Header({ stars }: { stars: string | null }) {
@@ -34,12 +32,12 @@ export function Header({ stars }: { stars: string | null }) {
       </Link>
       <nav className="nav" aria-label="Primary">
         {links.map(l => (
-          <Link key={l.href} href={l.href} className={`${l.keep ? "nav__keep" : ""}${l.quiet ? " nav__archive" : ""}`} aria-current={path?.startsWith(l.href) ? "page" : undefined}>
+          <Link key={l.href} href={l.href} aria-current={path?.startsWith(l.href) ? "page" : undefined}>
             {l.label}
           </Link>
         ))}
         <SiteCommand />
-        <a href={REPO_URL} className="nav__gh nav__keep" aria-label={`Star Outcraft UI on GitHub${stars ? `, ${stars} stars` : ""}`}>
+        <a href={REPO_URL} className="nav__gh" aria-label={`Star Outcraft UI on GitHub${stars ? `, ${stars} stars` : ""}`}>
           <GitHubMark /><span className="nav__star"><Icon name="star" />{stars ?? "Star"}</span>
         </a>
       </nav>

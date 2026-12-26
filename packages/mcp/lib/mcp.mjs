@@ -43,8 +43,8 @@ export function createMcpServer(load = remoteRegistry()) {
   }, async ({ brief, ...options }) => result(compose(brief, options)));
 
   server.registerTool("suggest", {
-    title: "Suggest Sections, Originals and Kit components",
-    description: "Find Outcraft Sections (finished sections for one subject, such as an optician or a relaunch), and rank Originals (GPU effects) and Kit components (accessible React UI) for one goal, such as 'hero that feels like the product is being built live' or 'dropdown with search'. Returns each match with a reason, preset or example, and install command.",
+    title: "Find the section that fits",
+    description: "Find the finished Outcraft section that fits what a page has to say, such as 'we are relaunching our site' or 'the best part of our product is inside it'. Also ranks single effects (originals) and Kit components, for projects that already use them. If no section comes back, none fits: say so rather than forcing one. Returns each match with a reason and an install command.",
     annotations: readOnly,
     inputSchema: {
       intent: z.string().trim().min(2).max(400),

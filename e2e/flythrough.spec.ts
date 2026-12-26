@@ -60,9 +60,10 @@ test("fly-through without motion switches at once", async ({ page }) => {
   await expect(page.locator("[data-outcraft-content] h2").first()).toHaveCSS("transform", /matrix3d/);
 });
 
-test("a finger passing over the home page preview doesn't turn it into a scroll box; a tap does", async ({ page }) => {
-  await page.goto("/");
+test("a finger passing over its preview in the gallery doesn't turn it into a scroll box; a tap does", async ({ page }) => {
+  await page.goto("/originals");
   const host = page.locator("[data-outcraft-host]", { hasText: "Things for a table" });
+  await host.evaluate(h => h.addEventListener("click", e => e.preventDefault())); // the card is a link; stay here
   await host.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1000);
   const traps = () => host.evaluate(h => /auto|scroll/.test(getComputedStyle(h).overflowY));

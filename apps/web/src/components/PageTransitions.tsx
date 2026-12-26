@@ -7,8 +7,8 @@ const cardOf = (path: string) => document.querySelector<HTMLElement>(`a.card[hre
 const onScreen = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 
 /**
- * Pages change with the browser's own View Transitions: the header stays, the page crosses over, and an Original's
- * card grows into its Studio stage. Links keep every normal behaviour (new tabs, modifiers, the back button), and
+ * Pages change with the browser's own View Transitions: the header stays, the page crosses over, and a card grows
+ * into the stage it opens. Links keep every normal behaviour (new tabs, modifiers, the back button), and
  * browsers without the API, or visitors who asked for less motion, simply navigate.
  */
 export function PageTransitions() {
@@ -37,7 +37,7 @@ export function PageTransitions() {
         // A slow page must not freeze the one you are on.
         await Promise.race([here, new Promise(done => setTimeout(done, 700))]);
         if (work) work.style.removeProperty("view-transition-name");
-        if (location.pathname === to && !document.querySelector(".studio__stage")) name(cardOf(from));
+        if (location.pathname === to && !document.querySelector(".studio__stage, .section-view")) name(cardOf(from));
       });
       change.ready.catch(() => {});
       void change.finished.finally(() => { for (const el of named) el.style.removeProperty("view-transition-name"); });

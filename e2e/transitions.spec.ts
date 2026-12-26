@@ -2,22 +2,22 @@ import { expect, test } from "@playwright/test";
 
 const at = (path: string) => (url: URL) => url.pathname.replace(/\/$/, "") === path;
 
-test("a card opens its Studio, and Back returns to the same place", async ({ page }) => {
+test("a card opens its section, and Back returns to the same place", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
-  await page.goto("/originals");
+  await page.goto("/sections");
   await page.waitForLoadState("load");
-  const card = page.locator('a.card[href="/originals/spiral-gallery"]');
+  const card = page.locator('a.card[href="/sections/relaunch"]');
   await card.scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);
   const y = await page.evaluate(() => window.scrollY);
   await card.click();
-  await page.waitForURL(at("/originals/spiral-gallery"));
-  await expect(page.locator(".studio__stage")).toBeVisible();
+  await page.waitForURL(at("/sections/relaunch"));
+  await expect(page.locator(".section-view")).toBeVisible();
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.goBack();
-  await page.waitForURL(at("/originals"));
+  await page.waitForURL(at("/sections"));
   await expect(card).toBeVisible();
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(40);
   expect(await page.locator(".card__work").evaluateAll(els => els.filter(e => e.style.getPropertyValue("view-transition-name")).length)).toBe(0);
@@ -27,12 +27,12 @@ test("a card opens its Studio, and Back returns to the same place", async ({ pag
 test("links still navigate without motion, and modified clicks stay the browser's", async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/docs");
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Kit", exact: true }).click();
-  await page.waitForURL(at("/kit"));
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Sections", exact: true }).click();
+  await page.waitForURL(at("/sections"));
   const opened = context.waitForEvent("page");
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Docs" }).click({ modifiers: ["ControlOrMeta"] });
   await opened;
-  expect(new URL(page.url()).pathname).toMatch(/^\/kit\/?$/);
+  expect(new URL(page.url()).pathname).toMatch(/^\/sections\/?$/);
 });
 
 test("the Kit narrows by category and search, and the URL remembers", async ({ page }) => {

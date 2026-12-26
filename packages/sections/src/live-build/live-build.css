@@ -1,6 +1,6 @@
 /* One idea: the same words, designed again from nothing. This block is structure; each design below only sets its own look. */
 .build-section { --sans: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); --mono: var(--font-geist-mono, ui-monospace, Menlo, monospace); --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
-  position: relative; container-type: inline-size; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  position: relative; container-type: inline-size; overflow: clip; background: var(--paper); color: var(--ink); font-family: var(--sans); }
 .build-page { box-sizing: border-box; min-height: 100svh; display: grid; visibility: hidden; font-size: clamp(.95rem, 1.15cqw, 1.3rem); line-height: 1.4; animation: build-show 0s 6s forwards; }
 .build-section:not([data-phase="waiting"]) .build-page { visibility: visible; animation: none; }
 @keyframes build-show { to { visibility: visible; } }   /* if the script never arrives, the words still do */
@@ -20,7 +20,8 @@
 .build-sheet { position: absolute; z-index: 5; box-sizing: border-box; background: var(--paper); border: 1.5px solid #315bff; }
 .build-sheet i { position: absolute; width: 7px; height: 7px; margin: -4.5px; background: #fff; border: 1.5px solid #315bff; }
 .build-sheet i:nth-child(1) { left: 0; top: 0; } .build-sheet i:nth-child(2) { right: 0; top: 0; } .build-sheet i:nth-child(3) { left: 0; bottom: 0; } .build-sheet i:nth-child(4) { right: 0; bottom: 0; }
-.build-section .build-hurry { position: fixed; z-index: 6; right: 1rem; bottom: 1rem; padding: 0 1.1rem; border-radius: 99px; background: #16161a; color: #fff; font: 500 .9rem/1 var(--sans); box-shadow: 0 0 0 1px rgb(255 255 255 / .22); }
+/* Stays in reach while the section is on screen, never beyond it, and takes no room: -3.75 + 2.75 + 1 = 0. */
+.build-section .build-hurry { position: sticky; z-index: 6; bottom: 1rem; display: block; height: 2.75rem; margin: -3.75rem 1rem 1rem auto; padding: 0 1.1rem; border-radius: 99px; background: #16161a; color: #fff; font: 500 .9rem/1 var(--sans); box-shadow: 0 0 0 1px rgb(255 255 255 / .22); }
 .build-section .build-hurry:disabled { opacity: .7; cursor: default; }
 .build-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

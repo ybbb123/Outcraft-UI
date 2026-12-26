@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://outcraft-ui.vercel.app"><img src="docs/media/banner.png" width="100%" alt="Outcraft UI. Interfaces worth stopping for. Interactive effects and React components you own, tune and ship."></a>
+  <a href="https://outcraft-ui.vercel.app"><img src="docs/media/banner.jpg" width="100%" alt="Outcraft UI. Interfaces worth stopping for. The part of your website people remember, with your own words and pictures."></a>
   <br><br>
 
 ```bash
@@ -8,8 +8,7 @@ npx outcraft@latest init
 
   <p>
     <a href="https://outcraft-ui.vercel.app"><b>Website</b></a> &nbsp;·&nbsp;
-    <a href="https://outcraft-ui.vercel.app/originals"><b>Originals</b></a> &nbsp;·&nbsp;
-    <a href="https://outcraft-ui.vercel.app/kit"><b>Kit</b></a> &nbsp;·&nbsp;
+    <a href="https://outcraft-ui.vercel.app/sections"><b>Sections</b></a> &nbsp;·&nbsp;
     <a href="https://outcraft-ui.vercel.app/docs"><b>Docs</b></a> &nbsp;·&nbsp;
     <a href="#built-for-coding-agents"><b>Agents</b></a>
   </p>
@@ -21,27 +20,30 @@ npx outcraft@latest init
   </p>
 </div>
 
+## What do you have to say?
+
 <table>
   <tr>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/page-flythrough"><img src="docs/media/page-flythrough.webp" width="100%" alt="Page Fly-through: An ordinary page, until someone presses the button and it tips back into space."></a><br><sub><b>Page Fly-through</b></sub></td>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/liquid-cursor-reveal"><img src="docs/media/liquid-cursor-reveal.webp" width="100%" alt="Liquid Cursor Reveal: Move across the bust and a helmet surfaces under your cursor, then slips away."></a><br><sub><b>Liquid Cursor Reveal</b></sub></td>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/dot-matrix-reveal"><img src="docs/media/dot-matrix-reveal.webp" width="100%" alt="Dot Matrix Reveal: A dark panel fills with light, flares, and resolves into the real thing."></a><br><sub><b>Dot Matrix Reveal</b></sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/watch"><img src="docs/media/watch.webp" width="100%" alt="Watch: It’s been running the whole time."></a><br><b>“The best part is on the inside.”</b><br><sub>Watch. Wipe the dial.</sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/house"><img src="docs/media/house.webp" width="100%" alt="House: Your house is heating the street."></a><br><b>“You can’t see the problem, but it’s costing you.”</b><br><sub>House. Move the camera over the house.</sub></td>
   </tr>
   <tr>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/spiral-gallery"><img src="docs/media/spiral-gallery.webp" width="100%" alt="Spiral Gallery: Your work on sheets of paper, winding through space. Grab it, fling it, open one."></a><br><sub><b>Spiral Gallery</b></sub></td>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/agentic-build"><img src="docs/media/agentic-build.webp" width="100%" alt="Agentic Build: A crew of named cursors builds your real page, element by element."></a><br><sub><b>Agentic Build</b></sub></td>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/ferrofluid"><img src="docs/media/ferrofluid.webp" width="100%" alt="Ferrofluid: Black magnetic liquid on a studio table. It rises, and spikes, under your cursor."></a><br><sub><b>Ferrofluid</b></sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/live-build"><img src="docs/media/live-build.webp" width="100%" alt="Live build: This page wasn’t here when you arrived."></a><br><b>“Our product does the work in front of you.”</b><br><sub>Live build. Watch it being built, then ask for another design.</sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/bass"><img src="docs/media/bass.webp" width="100%" alt="Bass: This is what bass looks like."></a><br><b>“You have to feel this one.”</b><br><sub>Bass. Press the liquid and slide, to play it yourself.</sub></td>
   </tr>
   <tr>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/particle-morph"><img src="docs/media/particle-morph.webp" width="100%" alt="Particle Morph: Hundreds of thousands of particles that become your words."></a><br><sub><b>Particle Morph</b></sub></td>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/shatter"><img src="docs/media/shatter.webp" width="100%" alt="Shatter: Tap the glass. The picture breaks, hangs in the air, and falls away to the next."></a><br><sub><b>Shatter</b></sub></td>
-    <td width="33%"><a href="https://outcraft-ui.vercel.app/originals/cloth-banner"><img src="docs/media/cloth-banner.webp" width="100%" alt="Cloth Banner: Your print on real cloth, moving in the wind and swaying from your cursor."></a><br><sub><b>Cloth Banner</b></sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/optician"><img src="docs/media/optician.webp" width="100%" alt="Optician: Better with, or without?"></a><br><b>“We make things clear.”</b><br><sub>Optician. Move the glasses over the page.</sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/relaunch"><img src="docs/media/relaunch.webp" width="100%" alt="Relaunch: The old one had to go."></a><br><b>“We’ve started again.”</b><br><sub>Relaunch. Tap the old site anywhere.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/festival"><img src="docs/media/festival.webp" width="100%" alt="Festival: Rain or shine. Wind too."></a><br><b>“We’re on, whatever the weather.”</b><br><sub>Festival. Push the flag.</sub></td>
+    <td width="50%"><a href="https://outcraft-ui.vercel.app/sections/trail"><img src="docs/media/trail.webp" width="100%" alt="Trail: See the whole climb."></a><br><b>“It’s a long way, and worth it.”</b><br><sub>Trail. Scroll the route.</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Recorded from the real components. <a href="https://outcraft-ui.vercel.app/originals">Play with them live →</a></sub></p>
+<p align="center"><sub>Recorded from the real sections. <a href="https://outcraft-ui.vercel.app">Use them yourself →</a></sub></p>
 
-**Outcraft UI is two collections, one standard.** *Originals* are eighteen showpiece effects: fluids, glass, cloth, particles, pages that tip into 3D. The *Kit* is 35 accessible React components for everything around them. Both install as source code in your project. There is no package to keep in sync, and nothing to depend on beyond React.
+**Outcraft UI is a set of finished website sections.** Each is designed around one effect, and the effect proves the headline. Nobody is told the watch is running: they wipe the dial and find out. You add a section to your site as source code, then change the words and the pictures until nothing of ours is left.
 
 ## Quick start
 
@@ -51,87 +53,53 @@ npx outcraft@latest init
 npx outcraft@latest init
 ```
 
-**2. Add anything.**
+**2. Add the section that says what you have to say.**
 
 ```bash
-npx outcraft@latest add spiral-gallery
+npx outcraft@latest add watch
 ```
 
-**3. Use it.**
+**3. Put it on a page.** Give it the full width. It sets its own height, colours and type.
 
 ```tsx
-import { SpiralGallery } from "@/components/outcraft/spiral-gallery";
+import { WatchSection } from "@/components/outcraft/sections/watch";
 
-export function Work() {
-  return (
-    <section style={{ position: "relative", height: "100svh" }}>
-      <SpiralGallery images="/work/one.jpg, /work/two.jpg, /work/three.jpg" />
-    </section>
-  );
+export default function Page() {
+  return <WatchSection />;
 }
 ```
 
-Every setting has a type, a range and a default. Tune it by hand in the [Studio](https://outcraft-ui.vercel.app/originals/spiral-gallery), then copy the code. Not using React? `mount(element, engine, { preset })` works anywhere.
+**4. Make it yours.** The README beside each section says where the words are, and how to make every picture. Yours go in `public/outcraft/watch/` under the same names.
 
-## The Originals
+## The sections
 
-| Original | What it does | Size |
-|---|---|--:|
-| [**Page Fly-through**](https://outcraft-ui.vercel.app/originals/page-flythrough) | An ordinary page, until someone presses the button and it tips back into space. | 12.9 KB |
-| [**Liquid Cursor Reveal**](https://outcraft-ui.vercel.app/originals/liquid-cursor-reveal) | Move across the bust and a helmet surfaces under your cursor, then slips away. | 4.9 KB |
-| [**Dot Matrix Reveal**](https://outcraft-ui.vercel.app/originals/dot-matrix-reveal) | A dark panel fills with light, flares, and resolves into the real thing. | 6.6 KB |
-| [**Spiral Gallery**](https://outcraft-ui.vercel.app/originals/spiral-gallery) | Your work on sheets of paper, winding through space. Grab it, fling it, open one. | 7.5 KB |
-| [**Agentic Build**](https://outcraft-ui.vercel.app/originals/agentic-build) | A crew of named cursors builds your real page, element by element. | 9.4 KB |
-| [**Ferrofluid**](https://outcraft-ui.vercel.app/originals/ferrofluid) | Black magnetic liquid on a studio table. It rises, and spikes, under your cursor. | 6.3 KB |
-| [**Particle Morph**](https://outcraft-ui.vercel.app/originals/particle-morph) | Hundreds of thousands of particles that become your words. | 10.1 KB |
-| [**Shatter**](https://outcraft-ui.vercel.app/originals/shatter) | Tap the glass. The picture breaks, hangs in the air, and falls away to the next. | 6.2 KB |
-| [**Cloth Banner**](https://outcraft-ui.vercel.app/originals/cloth-banner) | Your print on real cloth, moving in the wind and swaying from your cursor. | 9.3 KB |
-| [**Fluid Canvas**](https://outcraft-ui.vercel.app/originals/fluid-canvas) | Real fluid dynamics you can paint with. | 4.8 KB |
-| [**Optical Glass**](https://outcraft-ui.vercel.app/originals/optical-glass) | Physically inspired glass that bends whatever sits behind it. | 5.0 KB |
-| [**Elastic Type**](https://outcraft-ui.vercel.app/originals/elastic-type) | Typography with mass, momentum and a sense of humour. | 5.6 KB |
-| [**Portal Transition**](https://outcraft-ui.vercel.app/originals/portal-transition) | An opening tears through the picture, and the next room is behind it. | 5.9 KB |
-| [**Warped Grid**](https://outcraft-ui.vercel.app/originals/warped-grid) | A flat, perfect grid, printed on something elastic. | 4.8 KB |
-| [**Liquid Distortion**](https://outcraft-ui.vercel.app/originals/liquid-distortion) | Pull a finger through the picture. It swirls, refracts and heals. | 5.8 KB |
-| [**Thermal Lens**](https://outcraft-ui.vercel.app/originals/thermal-lens) | Hold an infrared camera over the picture and see what is still warm. | 6.8 KB |
-| [**Ink Bleed Type**](https://outcraft-ui.vercel.app/originals/ink-bleed-type) | Your words in wet ink. It wicks into the fibres and blooms. | 5.7 KB |
-| [**Paper Fold**](https://outcraft-ui.vercel.app/originals/paper-fold) | Your sections arrive folded like a map and open crease by crease. | 6.3 KB |
+| Section | Use it for | What you make | Code | Our pictures |
+|---|---|---|--:|--:|
+| [**Watch**](https://outcraft-ui.vercel.app/sections/watch) | A product whose best part is hidden inside it: a watch, an engine, a speaker, a shoe | Your product from above, shut and open | 9 KB | 1.6 MB |
+| [**House**](https://outcraft-ui.vercel.app/sections/house) | Home insulation, heat pumps, windows, energy surveys | The same view twice: normal, and in heat | 12 KB | 544 KB |
+| [**Live build**](https://outcraft-ui.vercel.app/sections/live-build) | AI products that make or change things: site builders, coding agents, design tools | Nothing | 15 KB | None |
+| [**Bass**](https://outcraft-ui.vercel.app/sections/bass) | Speakers, headphones, a record, a club, a sound engineer | A loop from music you own | 11 KB | 494 KB |
+| [**Optician**](https://outcraft-ui.vercel.app/sections/optician) | Opticians, glasses, contact lenses, eye tests | Nothing | 13 KB | None |
+| [**Relaunch**](https://outcraft-ui.vercel.app/sections/relaunch) | A redesign, a rebrand, a new version, a new name | Two screenshots of your old site | 11 KB | 938 KB |
+| [**Festival**](https://outcraft-ui.vercel.app/sections/festival) | Festivals, outdoor events, sports days, races | Your artwork, printed flat | 16 KB | 1.5 MB |
+| [**Trail**](https://outcraft-ui.vercel.app/sections/trail) | A walk, a ride, a race route, a national park | A height map of your hill; a script does the rest | 24 KB | 5.3 MB |
 
-Sizes are gzipped code, measured on every build. The runtime they share is about 13 KB. Agentic Build, Page Fly-through and Paper Fold animate your real markup, so text stays selectable and links keep working.
+Code is the section and its effect, gzipped and measured on every build. Every section also shares one runtime of about 13 KB. Trail is a whole page, not a section for the middle of one.
 
-<details>
-<summary><b>Bundled pictures, and hosting them yourself</b></summary>
-<br>
+Each section’s page also says when to pick another. An effect in the wrong place is only decoration.
 
-Some Originals come with their own renders, made in Blender for Outcraft (scripts in [`assets-src`](assets-src)). By default they load from the Outcraft site. To host them yourself, copy `apps/web/public/assets/originals/<slug>/` (and `series/` beside it, which several share) to your server and set the origin before mounting:
+## They hold up on a real site
 
-```js
-globalThis.OUTCRAFT_ASSET_BASE = "https://your.cdn"; // or "" for the same origin
-```
-
-Passing your own images avoids them altogether.
-</details>
-
-## The Kit
-
-35 components, each under 4 KB gzipped with its CSS, and no runtime dependencies.
-
-| | |
-|---|---|
-| **AI interfaces** | Prompt input, Message thread, Streaming text, Reasoning, Tool call, Citation, Model picker, Agent timeline, Token meter, Drop zone, Voice orb, Suggestions |
-| **Selection** | Select, Combobox, Menu, Context menu, Command palette |
-| **Overlays** | Dialog, Sheet, Popover, Tooltip, Toast |
-| **Inputs** | Button, Field, Checkbox, Radio group, Switch, Slider, Segmented control |
-| **Layout** | Tabs, Accordion, Card, Badge, Avatar, Kbd |
-
-They follow WAI-ARIA patterns and are keyboard-tested in a real browser. Springs keep their velocity when you interrupt them, and reduced motion, right-to-left text and touch all work. Theme everything with about thirty CSS variables, or [remix it in the browser](https://outcraft-ui.vercel.app/kit/remix).
-
-```bash
-npx outcraft@latest add select command toast
-```
+- **A button for every gesture.** Whatever the cursor does, a button does too, so nobody misses the point because they use a keyboard or a phone.
+- **Calm when asked.** Visitors who prefer less motion get the same idea without the movement.
+- **Never a blank box.** Without WebGL, each section still makes its point with plain pictures and CSS.
+- **A real phone version.** Laid out again for an upright screen, with its own pictures where they are needed.
+- **Asleep off screen.** Effects stop when they are out of view, and lower their resolution before the page slows down.
+- **Your code.** Readable source in your project, MIT licensed, pictures and sound included. Nothing to install beyond React.
 
 ## Built for coding agents
 
-Hand your agent a brief ("landing page for a code-review tool, calm and premium") and Outcraft returns a section plan, the right pieces for each section, a matching theme and the files to write.
+Connect it once, then tell your agent what the page has to say. It finds the section that fits, tells you which pictures it needs and puts the files in your project.
 
 **Claude Code**
 
@@ -157,25 +125,43 @@ Prefer stdio? `codex mcp add outcraft-ui -- npx --yes --package=github:ybbb123/O
 
 | Tool | Does |
 |---|---|
-| `compose` | Turns a page brief into a section plan: each section's job, its Original (or none, on purpose), its Kit components, one install command. |
-| `suggest` | Ranks Originals and Kit components for one goal. |
-| `get_item` | Any item: full schema or props, presets, guidance, keyboard map, what it installs. |
-| `get_preset` | One preset resolved into ready-to-use props. |
-| `get_theme` | Kit tokens as JSON and CSS, rebranded from an accent colour with contrast-checked tints. |
+| `suggest` | Finds the section for a goal such as “we’re relaunching our site”, or an effect when no section fits. |
+| `list_sections` | Every section: its idea, when to use it, when not to, and the pictures it needs. |
+| `get_item` | Everything about one section or effect, including how to make the pictures. |
 | `add` | The exact files `npx outcraft add` would write, for agents without a shell. |
-| `list_originals`, `get_original`, `list_kit`, `get_kit_component`, `suggest_originals` | The v2 tools, still answered. |
-| `search_components`, `get_component`, `get_install_plan`, `list_libraries` | The Archive (below), unchanged from v1. |
+| `get_preset` | One effect preset, resolved into ready-to-use props. |
+| `compose`, `get_theme`, `list_originals`, `get_original`, `list_kit`, `get_kit_component`, `suggest_originals` | The effect and Kit tools, still answered. |
+| `search_components`, `get_component`, `get_install_plan`, `list_libraries` | The Archive, unchanged from v1. |
 </details>
 
 No MCP? Agents can read [`llms.txt`](https://outcraft-ui.vercel.app/llms.txt) or use the skill in [`skills/outcraft`](skills/outcraft/SKILL.md).
 
-## Made for production
+## The effects on their own
 
-- **Small.** Every Original has a 40 KB budget; the largest is 13 KB. Pictures load lazily.
-- **Steady.** One animation loop and one shared WebGL context. Off-screen effects pause, and resolution adapts before frames drop.
-- **Clean.** Every GPU object is counted. The [quality harness](https://outcraft-ui.vercel.app/lab?harness) mounts and removes each Original over and over and checks that nothing is left behind.
-- **Considerate.** Reduced motion is honoured, keyboards work, lost GPU contexts recover, and browsers without WebGL2 get a still version.
-- **Consistent.** One schema drives the props, the Studio, the docs, the registry and what agents read.
+Designing the section yourself? The [eight effects behind the sections](https://outcraft-ui.vercel.app/originals) install separately, with every setting typed and adjustable in a live Studio.
+
+```bash
+npx outcraft@latest add ferrofluid
+```
+
+```tsx
+import { Ferrofluid } from "@/components/outcraft/ferrofluid";
+
+<section style={{ position: "relative", height: "100svh" }}>
+  <Ferrofluid preset="noir" />
+</section>
+```
+
+Not using React? `mount(element, engine, { preset })` works anywhere.
+
+<details>
+<summary><b>Using the Kit, or an effect that isn’t listed?</b></summary>
+<br>
+
+Outcraft used to list ten more effects and a [Kit](https://outcraft-ui.vercel.app/kit) of 35 everyday components. They have left the catalogue, but their pages, install commands and MCP tools still work, so nothing you built on them breaks.
+
+Effects installed on their own may load their example pictures from the Outcraft site. To host them yourself, copy `apps/web/public/assets/originals/<slug>/` (and `series/` beside it) to your server and set `globalThis.OUTCRAFT_ASSET_BASE = "https://your.cdn"` before mounting. Sections never do this: their pictures are always in your project.
+</details>
 
 ## Star history
 
@@ -190,7 +176,7 @@ If Outcraft earned a place in your project, [a star](https://github.com/ybbb123/
 
 ## Contributing
 
-New Originals, fixes and ideas are welcome. An Original is one definition: write `packages/originals/src/<slug>/index.ts`, and its Studio page, docs, registry entry and agent answers follow from it. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Fixes and ideas are welcome, and so are new sections that pass one test: if the headline still works with the effect taken away, the idea is wrong. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 npm install
@@ -205,24 +191,25 @@ npm run build
 
 ```
 packages/
+  sections/   the sections (one folder each) and what each is for
+  originals/  the effects
+  core/       settings, runtime (scheduler, shared context, quality governor), mount(), DOM bridge
   gl/         typed WebGL2 toolkit and GLSL chunks (noise, colour, SDF)
   motion/     springs, easing, sequencing, scroll progress
-  core/       schema system, runtime (scheduler, shared context, quality governor), mount(), DOM bridge
   react/      <OriginalCanvas> and createOriginalComponent()
-  originals/  the eighteen Originals
-  kit-core/   headless behaviour for the Kit: positioning, layers, focus, presence springs, lists
-  kit/        the Kit components (one folder each) and their catalogue
+  kit/        the Kit components, with kit-core/ for their behaviour
   cli/        the outcraft CLI (init, add, list, diff, update, preset)
-  mcp/        MCP server (Originals, Kit, Archive)
+  mcp/        the MCP server
   archive/    search over the frozen catalogue
-apps/web/     the site: home, Studio, Explore, Kit, Remix, Docs, Archive, quality harness (Next.js static export)
-scripts/      registry + llms.txt generation, production build
+apps/web/     the site (Next.js static export); each section on its own is at /lab/<name>
+assets-src/   the scripts that made every picture, sound and film
+scripts/      registry and llms.txt generation, production build
 legacy/       the v1 catalogue, gallery and data pipeline
 ```
 
-Outcraft began as a catalogue of other libraries' components. That catalogue is now the [Archive](https://outcraft-ui.vercel.app/archive): frozen, searchable, and credited to its authors.
+Outcraft began as a catalogue of other libraries’ components. That catalogue is now the [Archive](https://outcraft-ui.vercel.app/archive): frozen, searchable, and credited to its authors.
 </details>
 
 ## Licence
 
-[MIT](LICENSE). Third-party credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
+[MIT](LICENSE), pictures and sound included. The names and places in the sections are made up. Third-party credits are in [THIRD_PARTY.md](THIRD_PARTY.md).

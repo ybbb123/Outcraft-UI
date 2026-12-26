@@ -113,6 +113,8 @@ function sectionReadme(s) {
 
 **${s.headline}**
 
+For when what you have to say is: “${s.say}”
+
 ${s.idea}
 
 ## Use it for
@@ -174,29 +176,32 @@ function llms(sections, originals, kitCatalogue) {
   const lines = [
     "# Outcraft UI",
     "",
-    "> Outcraft is three things that install as source you own: Sections, finished website sections each designed around one effect, with their own layout, words, pictures and phone version; Originals, real-time GPU effects (particles, fluids, glass, ferrofluid, kinetic type, transitions) that coding agents cannot write from scratch, and Kit, premium accessible React components with spring motion and zero runtime dependencies, including components for AI apps.",
+    "> The part of your website people remember, with your own words and pictures. Outcraft makes finished website sections, each designed around one effect that proves its headline. You install one as source you own, then change the words and the pictures.",
     "",
-    "Install anything with `npx outcraft@latest add <name>` (run `npx outcraft@latest init` once first). Sections land in `components/outcraft/sections/<name>` with a README on making them yours, and their pictures in `public/outcraft/<name>`. Originals land in `components/outcraft/<slug>`, Kit components in `components/outcraft/kit/<name>`, the shared runtime in `lib/outcraft`. Originals fill their parent: give the parent a size, and keep real text in the DOM because canvases are decorative and aria-hidden. Kit components are themed by `--oc-*` CSS custom properties; set `data-oc-theme=\"dark\"` on an ancestor for dark mode.",
+    "Run `npx outcraft@latest init` once, then `npx outcraft@latest add <name>`. A section lands in `components/outcraft/sections/<name>` with a README on making it yours, its effect in `components/outcraft/<effect>`, its pictures in `public/outcraft/<name>`, and the shared runtime in `lib/outcraft`. Nothing to install beyond React.",
     "",
-    `MCP server (streamable HTTP): ${SITE}/mcp. Start with compose (a page brief becomes a section plan with the Original and Kit components for each section and one install command) or suggest (one goal). Then list_sections for the finished sections, get_item for any item's schema, guidance or keyboard map, get_preset for ready params, get_theme to turn a brand colour into Kit tokens, and add to receive the exact files the CLI would write when you cannot run a shell. Also list_originals, get_original, list_kit, get_kit_component, suggest_originals, and the archive tools search_components, get_component, get_install_plan, list_libraries.`,
+    "How to choose: work out what the page has to say, then match it to a section's \"For when you have to say\" line, not to its colours or its subject. Read \"Avoid when\" before you commit. If none fits, say so; do not force one. Use at most one or two on a page, because a page where everything is astonishing has nothing people remember. Tell the person which pictures they will need to make, and never leave ours on a real product's page.",
     "",
-    "Originals marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold) animate the real elements you put inside them and then hand them back, so text stays selectable and links work. With no children they show a built-in demo.",
+    `MCP server (streamable HTTP): ${SITE}/mcp. Start with suggest (one goal) or list_sections, then get_item for one section's full guidance, then the CLI, or add to receive the exact files when you cannot run a shell.`,
     "",
     "## Sections",
     "",
   ];
   for (const s of sections) {
     lines.push(`### ${s.name} (\`${s.slug}\`): ${s.headline}`, "", s.idea, "",
+      `- For when you have to say: “${s.say}”`,
       `- Use for: ${s.use.join("; ")}`,
       `- Avoid when: ${s.avoid.join("; ")}`,
       `- The visitor: ${s.gesture}. Button that does the same job: ${s.button}.`,
       `- Reduced motion or no WebGL: ${s.without}`,
       `- Built around: ${s.effect}. ${s.pictures.length ? `${s.pictures.length} file${s.pictures.length > 1 ? "s" : ""} of pictures or sound, ${kb(s.size.pictures)}` : "No pictures"}`,
       `- Install: \`${s.install}\``,
+      `- See it: ${SITE}/sections/${s.slug}`,
       "");
   }
-  lines.push("## Originals", "");
-  for (const o of originals) {
+  const home = o => sections.some(s => s.effect === o.slug);
+  lines.push("## The effects on their own", "", "The effects behind the sections, for when you are designing the section yourself. They fill their parent, so give the parent a size, and keep real text in the page because canvases are hidden from screen readers. Agentic Build and Page Fly-through animate the real elements you put inside them and then hand them back.", "");
+  for (const o of originals.filter(home)) {
     lines.push(`### ${o.name} (\`${o.slug}\`)`, "", `${o.tagline} ${o.description}`, "",
       `- Use for: ${o.guidance.use.join("; ")}`,
       `- Avoid: ${o.guidance.avoid.join("; ")}`,
@@ -207,15 +212,11 @@ function llms(sections, originals, kitCatalogue) {
       `- Studio: ${SITE}/originals/${o.slug}`,
       "");
   }
-  lines.push("## Kit", "");
-  for (const k of kitCatalogue) {
-    lines.push(`### ${k.name} (\`${k.slug}\`)`, "", `${k.summary} ${k.craft}`, "",
-      `- Exports: ${k.exports.join(", ")}`,
-      ...(k.keyboard ? [`- Keyboard: ${k.keyboard.map(([a, b]) => `${a}: ${b}`).join("; ")}`] : []),
-      `- Accessibility: ${k.a11y.join("; ")}`,
-      `- Install: \`${installCommand(k.slug)}\``,
-      "", "```tsx", k.example, "```", "");
-  }
+  lines.push("## Still installable", "",
+    "Not part of the catalogue any more. Do not suggest these for new work; they stay so that projects already using them keep working. get_item has the full guidance for each.", "",
+    `- Other effects: ${originals.filter(o => !home(o)).map(o => o.slug).join(", ")}`,
+    `- Kit components, themed with \`--oc-*\` custom properties: ${kitCatalogue.map(k => k.slug).join(", ")}`,
+    "");
   lines.push("## Optional", "",
     `- [Sections catalogue](${SITE}/r/sections.json): idea, when not to use it, and how to make the pictures`,
     `- [Originals catalogue](${SITE}/r/originals.json): schemas, presets, guidance and measured sizes`,
@@ -362,7 +363,7 @@ async function main() {
     await write(item({
       name: s.slug, kind: "section", title: s.name, description: `${s.headline} ${s.idea}`, requires: [s.effect], assets,
       files: [...own, { path: `sections/${s.slug}/README.md`, root: "components", content: sectionReadme(s) }, ...sectionBase],
-      meta: { category: "section", headline: s.headline, effect: s.effect, use: s.use, avoid: s.avoid, size, usage: entry.usage, readme: `sections/${s.slug}/README.md` },
+      meta: { category: "section", headline: s.headline, say: s.say, effect: s.effect, use: s.use, avoid: s.avoid, size, usage: entry.usage, readme: `sections/${s.slug}/README.md` },
     }));
   }
 

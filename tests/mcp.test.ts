@@ -90,6 +90,9 @@ describe("section tools", () => {
 
   it("offers a section only where its subject fits", async () => {
     const first = async (intent: string) => (await call("suggest", { intent })).structuredContent.sections[0]?.slug;
+    // What someone would say, and "trailer" is not a trail.
+    expect(await first("we've started again")).toBe("relaunch");
+    expect(await first("a trailer for our film")).not.toBe("trail");
     expect(await first("wireless speaker launch page")).toBe("bass");
     expect(await first("glasses shop homepage")).toBe("optician");
     expect(await first("we rebranded and need an announcement")).toBe("relaunch");

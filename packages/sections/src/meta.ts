@@ -22,6 +22,8 @@ export interface SectionMeta {
   /** The Original it is built around; installed with it. */
   effect: string;
   headline: string;
+  /** What the person choosing it has to say, in their own voice. The site's way in: people pick by message, not by effect. */
+  say: string;
   /** What happens, and why it proves the headline. */
   idea: string;
   use: string[];
@@ -45,6 +47,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "watch", name: "Watch", component: "WatchSection", effect: "liquid-cursor-reveal",
     headline: "It’s been running the whole time.",
+    say: "The best part is on the inside.",
     idea: "Wipe the dial and the movement is running underneath, set to the visitor’s own time. The page only shows colour where the visitor has wiped, so the thing being sold is the thing they uncover.",
     use: ["A product whose best part is hidden inside it: a watch, an engine, a speaker, a shoe", "A maker who wants to be trusted for the work nobody sees"],
     avoid: ["The inside is not worth looking at, or you can’t show the real one", "You have only one picture: this needs an outside and an inside that line up exactly"],
@@ -72,6 +75,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "house", name: "House", component: "HouseSection", effect: "thermal-lens",
     headline: "Your house is heating the street.",
+    say: "You can’t see the problem, but it’s costing you.",
     idea: "A heat camera follows the cursor over a cold blue house, and the only warm colour on the page is the heat escaping. The visitor finds four leaks by looking for them.",
     use: ["Home insulation, heat pumps, windows, energy surveys", "Any problem you can photograph but not see: damp, noise, wear, wasted power"],
     avoid: ["You can’t make a second picture that lines up with the first", "There is only one thing to find; the hunt needs three or more"],
@@ -97,6 +101,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "live-build", name: "Live build", component: "LiveBuildSection", effect: "agentic-build",
     headline: "This page wasn’t here when you arrived.",
+    say: "Our product does the work in front of you.",
     idea: "Agents build the section in front of the visitor on the real page, then build it again in four other designs when asked. The times on the page are the visitor’s own.",
     use: ["AI products that make or change things: site builders, coding agents, design tools", "A launch page that has to show the product working instead of describing it"],
     avoid: ["Your product doesn’t build anything; then it is only a trick", "The visitor needs the words at once: building takes several seconds"],
@@ -114,6 +119,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "bass", name: "Bass", component: "BassSection", effect: "ferrofluid",
     headline: "This is what bass looks like.",
+    say: "You have to feel this one.",
     idea: "Magnetic liquid rises into spikes with the low notes that are really in the music, measured as it plays. Take the bass out and the liquid falls flat.",
     use: ["Speakers, headphones, a record, a club, a sound engineer", "Anything you hear or feel but can’t see"],
     avoid: ["You have no music you may use", "The music has no real low notes, or they never stop: the liquid needs silence to fall flat"],
@@ -134,6 +140,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "optician", name: "Optician", component: "OpticianSection", effect: "optical-glass",
     headline: "Better with, or without?",
+    say: "We make things clear.",
     idea: "The page is an eye chart, and it slips out of focus. Move the glasses over it, or put them on, and you can read it.",
     use: ["Opticians, glasses, contact lenses, eye tests", "Anything that makes the unclear clear: editing, research, analysis"],
     avoid: ["The words must be readable at once without touching anything", "You need photographs in the section: the page is drawn from words only"],
@@ -151,6 +158,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "relaunch", name: "Relaunch", component: "RelaunchSection", effect: "shatter",
     headline: "The old one had to go.",
+    say: "We’ve started again.",
     idea: "The visitor lands on the old website, throws a ball at it, and it breaks like glass where they hit it. The new one was behind it all along.",
     use: ["A redesign, a rebrand, a new version, a new name", "Before and after, when the after wins"],
     avoid: ["The old one was good, or customers still love it", "Visitors come to do something quickly: this puts one step in front of the page"],
@@ -176,6 +184,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "festival", name: "Festival", component: "FestivalSection", effect: "cloth-banner",
     headline: "Rain or shine. Wind too.",
+    say: "We’re on, whatever the weather.",
     idea: "The line-up is printed on a real flag, so you need the wind to read it. One slider blows the flag, the clouds, the rain and somebody’s tent.",
     use: ["Festivals, outdoor events, sports days, races", "Anything sold as working in all weather: tents, coats, boats"],
     avoid: ["The words on the flag must always be readable: at force 0 they hang in folds", "The event is indoors"],
@@ -207,6 +216,7 @@ export const sections: SectionMeta[] = [
   {
     slug: "trail", name: "Trail", component: "TrailSection", effect: "page-flythrough",
     headline: "See the whole climb.",
+    say: "It’s a long way, and worth it.",
     idea: "The page is the map, with the summit at the top and the car park at the bottom. Scroll the route, then tip the page back and the paper rises into the mountain it shows.",
     use: ["A walk, a ride, a race route, a national park", "Any journey with a real shape: a river, a ski run, a delivery"],
     avoid: ["The route is flat or has fewer than four stops", "You need a short section: this is a whole page, 2.4 screens wide on its side"],
