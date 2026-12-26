@@ -33,3 +33,4 @@
   .watch-words p { margin: 0; font-size: 1rem; color: #c9cbcd; }
 }
 @media (prefers-reduced-motion: reduce) { .watch *, .watch { transition: none !important; } }
+.watch-hands .watch-movement { position: absolute; left: -2%; top: -2%; width: 104%; height: 104%; translate: none; }

@@ -32,6 +32,7 @@ export function WatchScene({ files = "/assets/scenes/watch" }: { files?: string 
   const [film, setFilm] = useState(false);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
+  const [plain, setPlain] = useState(false);
   const [flood, setFlood] = useState(0);
   useTime(hands);
 
@@ -81,13 +82,14 @@ export function WatchScene({ files = "/assets/scenes/watch" }: { files?: string 
   }, [open]);
 
   return (
-    <section className="watch" data-flooded={flood > 0.55 || undefined} aria-labelledby="watch-title">
+    <section className="watch" data-flooded={(flood > 0.55 && !plain) || undefined} aria-labelledby="watch-title">
       <div className="watch-stage" ref={stage}>
         <img className="watch-photo" src={`${files}/top.webp`} alt="A steel watch with a plain white dial and a black strap" width={1804} height={3840} />
         <OriginalCanvas
           original={liquidCursorReveal}
           className="watch-liquid"
-          style={{ opacity: ready ? 1 : 0 }}
+          style={{ opacity: ready && !plain ? 1 : 0 }}
+          onReady={c => setPlain(c.fallback)}
           params={{
             source: "images", fit: "contain", top: `${files}/top.webp`, hidden: `${files}/${film ? "movement.mp4" : "movement.webp"}`,
             inset: FRAME.film / (FRAME.height * FRAME.aspect), ...place, open: flood,
@@ -95,12 +97,13 @@ export function WatchScene({ files = "/assets/scenes/watch" }: { files?: string 
           }}
         />
         <div className="watch-hands" ref={hands} aria-hidden="true">
+          {plain ? <img className="watch-movement" src={`${files}/movement.webp`} alt="" style={{ clipPath: `circle(${flood * 47}%)` }} /> : null}
           {["hour", "minute", "second"].map(name => <span key={name} data-hand={name}><img src={`${files}/${name}.webp`} alt="" /></span>)}
         </div>
       </div>
       <div className="watch-words">
         <h2 id="watch-title">It’s been running the whole time.</h2>
-        <p>Twelve rubies, four beats a second, set to the time where you are. Wipe the dial to see it work.</p>
+        <p>Twelve rubies, four beats a second, set to the time where you are. {plain ? "Open the case" : "Wipe the dial"} to see it work.</p>
         <button type="button" aria-pressed={open} onClick={() => setOpen(o => !o)}>{open ? "Close the case" : "Open the case"}</button>
       </div>
     </section>
