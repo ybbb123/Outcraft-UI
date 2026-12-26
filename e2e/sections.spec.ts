@@ -69,3 +69,23 @@ test.describe("bass", () => {
     await expect(page.locator(".bass-hint")).toContainText("didn’t load");
   });
 });
+
+test.describe("optician", () => {
+  for (const [name, setup] of [["with WebGL", async () => {}], ["without WebGL", noWebGL]] as const)
+    test(`the glasses go on and off, by keyboard, ${name}`, async ({ page }) => {
+      await setup(page);
+      await page.goto("/lab/optician");
+      await expect(page.getByRole("heading", { name: "Better with, or without?" })).toBeAttached();
+      const stage = page.locator(".optician-stage"), wear = page.locator(".optician-wear");
+      await page.waitForTimeout(3000);
+      const blurred = (await stage.screenshot()).length;
+      await wear.focus();
+      await page.keyboard.press("Enter");
+      await expect(wear).toHaveText("Take them off");
+      await page.waitForTimeout(1800);
+      expect(await stage.screenshot()).not.toHaveLength(blurred);
+      // Another pair comes off the shelf, not onto your nose.
+      await page.getByRole("button", { name: "Cat-eye" }).click();
+      await expect(wear).toHaveText("Put them on");
+    });
+});
