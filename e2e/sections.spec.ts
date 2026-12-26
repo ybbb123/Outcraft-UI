@@ -89,3 +89,28 @@ test.describe("optician", () => {
       await expect(wear).toHaveText("Put them on");
     });
 });
+
+test.describe("relaunch", () => {
+  const check = async (page: Page) => {
+    await page.goto("/lab/relaunch");
+    const fresh = page.locator(".relaunch-new"), ball = page.getByRole("button", { name: "Throw a ball at it" });
+    await expect(fresh).toHaveAttribute("inert", "");
+    await ball.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("link", { name: "Book a lane" })).toBeVisible();
+    await expect(fresh).not.toHaveAttribute("inert");
+    await expect(page.locator(".relaunch-old")).toHaveAttribute("data-lifted", "true");
+    await page.getByRole("button", { name: "Put the old one back" }).click();
+    await expect(ball).toBeFocused();
+    await expect(fresh).toHaveAttribute("inert", "");
+  };
+  test("the old site breaks and comes back, by keyboard", async ({ page }) => check(page));
+  test("does the same with reduced motion", async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); await check(page); });
+  test("does the same without WebGL", async ({ page }) => { await noWebGL(page); await check(page); });
+  test("the new site still arrives if the screenshot can't load", async ({ page }) => {
+    await page.route("**/old-*.jpg", r => r.abort());
+    await page.goto("/lab/relaunch");
+    await page.getByRole("button", { name: "Throw a ball at it" }).click();
+    await expect(page.locator(".relaunch-old")).toHaveAttribute("data-lifted", "true", { timeout: 6000 });
+  });
+});

@@ -1,0 +1,48 @@
+/* One idea: the ugliest site you can remember, on glass, in front of the real one. Everything new is pink, ivory and dark cherry. */
+.relaunch {
+  --pink: #ee6199; --cherry: #45001a; --ivory: #fff6ea;
+  position: relative; height: 100svh; min-height: 36rem; overflow: hidden; container-type: size; isolation: isolate;
+  background: var(--pink); color: var(--cherry);
+}
+.relaunch-new, .relaunch-new img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.relaunch-new img { object-fit: cover; object-position: 78% 50%; transform: scale(1.1); transform-origin: 70% 55%; transition: transform 2.4s cubic-bezier(.16,1,.3,1); }
+.relaunch[data-broken] .relaunch-new img { transform: none; }
+.relaunch-words { position: absolute; left: clamp(1.5rem, 4.4cqw, 6rem); top: 50%; translate: 0 -50%; width: min(41cqw, 86cqh); }
+.relaunch-words h2 { margin: 0; font-family: "Arial Rounded MT Bold", "Nunito", "Varela Round", var(--font-geist-sans, system-ui), sans-serif; font-size: min(6.9cqw, 14cqh); font-weight: 800; line-height: .92; letter-spacing: -.05em; text-wrap: balance; outline: none; }
+.relaunch-words p { margin: 1.5em 0 1.7em; max-width: 34ch; font-size: clamp(1.05rem, 1.35cqw, 1.5rem); font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.relaunch-do { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+.relaunch-do a, .relaunch-throw { display: inline-flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: 0 1.75rem; border: 0; border-radius: 99px; background: var(--cherry); color: var(--ivory); font: inherit; font-size: 1.125rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.relaunch-do button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; cursor: pointer; }
+.relaunch :is(a, button):focus-visible { outline: 3px solid var(--ivory); outline-offset: 4px; }
+@media (hover: hover) { .relaunch-do a:hover { background: #6d0a30; } .relaunch-do button:hover { text-decoration-thickness: 3px; } .relaunch-throw:hover { background: #ff7fb0; } }
+
+/* The screenshot keeps its own shape and loses what doesn't fit off the right and the bottom, like a browser window would. */
+.relaunch-old { position: absolute; left: 0; top: 0; width: max(100%, 160cqh); height: max(100%, 62.5cqw); cursor: pointer; }
+.relaunch-old picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+.relaunch-old[data-lifted] picture { visibility: hidden; }
+.relaunch[data-broken] .relaunch-old { pointer-events: none; }
+.relaunch-glass { position: absolute !important; inset: 0; z-index: 1; pointer-events: none; background: none !important; }
+.relaunch-ball { position: absolute; z-index: 2; left: 0; top: 0; width: 13cqh; height: 13cqh; margin: -6.5cqh; opacity: 0; pointer-events: none; filter: drop-shadow(0 1.6cqh 1.4cqh rgb(0 0 0 / .45)); will-change: transform; }
+.relaunch-ball[data-held] { opacity: 1; }
+@media (hover: hover) { .relaunch:not([data-broken]):not([data-calm]) .relaunch-old:has(.relaunch-ball[data-held]) { cursor: none; } }
+.relaunch-pieces, .relaunch-pieces i { position: absolute; inset: 0; pointer-events: none; }
+.relaunch-pieces i { background-size: 100% 100%; transition: transform 1.1s cubic-bezier(.5,0,.8,.4); }
+.relaunch-throw { position: absolute; z-index: 3; left: 50%; bottom: clamp(1.5rem, 5cqh, 3.5rem); translate: -50% 0; background: var(--pink); color: var(--cherry); box-shadow: 0 0 0 5px var(--cherry), 0 14px 30px rgb(0 0 40 / .5); white-space: nowrap; }
+.relaunch-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 1/1) { .relaunch-new img { object-position: 45% 50%; } .relaunch-words h2 { font-size: 6cqw; } .relaunch-words p { max-width: 30ch; } }
+@media (max-aspect-ratio: 1/1) {
+  .relaunch { min-height: 40rem; }
+  .relaunch-new img { object-position: 50% 43%; transform-origin: 50% 62%; }
+  .relaunch-words { inset: 0 1.5rem; width: auto; translate: none; padding: 2.25rem 0 1.75rem; display: flex; flex-direction: column; }
+  .relaunch-words h2 { font-size: min(17cqw, 10cqh); }
+  .relaunch-words p { margin: 1.1rem 0 0; font-size: clamp(1.0625rem, 2.6cqw, 1.5rem); }
+  .relaunch-do { margin-top: auto; flex-direction: column; align-items: stretch; text-align: center; gap: .5rem; }
+  .relaunch-old { width: max(100%, 46.27cqh); height: max(100%, 216.13cqw); }
+  .relaunch-ball { width: 24cqw; height: 24cqw; margin: -12cqw; }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 40rem) { .relaunch-words { inset: 0 3rem; padding: 3.5rem 0 3rem; } .relaunch-do { flex-direction: row; justify-content: space-between; } }
+@media (prefers-reduced-motion: reduce) {
+  .relaunch-new img { transform: none; transition: none; }
+  .relaunch-old picture img { transition: opacity .35s; } .relaunch-old[data-lifted] picture { visibility: visible; } .relaunch-old[data-lifted] picture img { opacity: 0; }
+}
