@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { OpticianScene } from "@/scenes/optician/OpticianScene";
+import { OpticianSection } from "@outcraft/sections/optician";
 
 export const metadata: Metadata = { title: "Optician", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function OpticianPage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <OpticianScene />
+      <OpticianSection />
     </>
   );
 }

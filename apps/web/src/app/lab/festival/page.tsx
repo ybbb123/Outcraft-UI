@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FestivalScene } from "@/scenes/festival/FestivalScene";
+import { FestivalSection } from "@outcraft/sections/festival";
 
 export const metadata: Metadata = { title: "Festival", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function FestivalPage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <FestivalScene />
+      <FestivalSection />
     </>
   );
 }

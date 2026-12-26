@@ -2,6 +2,7 @@
 import { liquidCursorReveal } from "@outcraft/originals/liquid-cursor-reveal";
 import { OriginalCanvas } from "@outcraft/react";
 import { useEffect, useRef, useState } from "react";
+import "../base.css";
 import "./watch.css";
 
 /** How the pictures were rendered, in dial radii: the frame is 6.4 tall and 0.47 as wide, the film 2.08 across. */
@@ -26,7 +27,7 @@ function useTime(hands: React.RefObject<HTMLDivElement | null>) {
   }, [hands]);
 }
 
-export function WatchScene({ files = "/assets/scenes/watch" }: { files?: string }) {
+export function WatchSection({ files = "/outcraft/watch" }: { files?: string }) {
   const stage = useRef<HTMLDivElement>(null), hands = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ size: 1, x: 0.5, y: 0.5 });
   const [film, setFilm] = useState(false);
@@ -68,9 +69,10 @@ export function WatchScene({ files = "/assets/scenes/watch" }: { files?: string 
 
   useEffect(() => {
     const to = open ? 1 : 0;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setFlood(to); return; }
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, last = performance.now();
     const step = (now: number) => {
+      if (calm) return setFlood(to);
       const by = (now - last) / (open ? 1300 : 800);
       last = now;
       setFlood(f => (open ? Math.min(1, f + by * (0.35 + 1.3 * f)) : Math.max(0, f - by * (0.5 + f))));
@@ -82,7 +84,7 @@ export function WatchScene({ files = "/assets/scenes/watch" }: { files?: string 
   }, [open]);
 
   return (
-    <section className="watch" data-flooded={(flood > 0.55 && !plain) || undefined} aria-labelledby="watch-title">
+    <section className="outcraft-section watch-section" data-flooded={(flood > 0.55 && !plain) || undefined} aria-labelledby="watch-title">
       <div className="watch-stage" ref={stage}>
         <img className="watch-photo" src={`${files}/top.webp`} alt="A steel watch with a plain white dial and a black strap" width={1804} height={3840} />
         <OriginalCanvas

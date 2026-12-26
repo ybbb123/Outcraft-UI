@@ -27,7 +27,7 @@ export function OriginalCanvas<S extends Schema>(props: OriginalProps<S>) {
   const host = useRef<HTMLDivElement>(null);
   const controller = useRef<Controller<S> | null>(null);
   const latest = useRef({ params, onError, onReady });
-  latest.current = { params, onError, onReady };
+  useEffect(() => { latest.current = { params, onError, onReady }; });
 
   useImperativeHandle(controllerRef, () => controller.current!, []);
 

@@ -4,7 +4,7 @@ const noWebGL = (page: Page) => page.addInitScript(() => {
   const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, type: string, ...rest: unknown[]) => unknown;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) { return /webgl/.test(type) ? null : real.call(this, type, ...rest); } as never;
 });
-const built = (page: Page) => expect(page.locator('.build[data-phase="done"]')).toBeVisible({ timeout: 20_000 });
+const built = (page: Page) => expect(page.locator('.build-section[data-phase="done"]')).toBeVisible({ timeout: 20_000 });
 
 test.describe("house", () => {
   for (const [name, setup] of [["with WebGL", async () => {}], ["without WebGL", noWebGL]] as const)
@@ -24,11 +24,11 @@ test.describe("house", () => {
 
 test.describe("build", () => {
   const check = async (page: Page) => {
-    await page.goto("/lab/build");
+    await page.goto("/lab/live-build");
     await built(page);
     await expect(page.locator(".build-log")).not.toContainText("…");
     await page.getByRole("button", { name: "A newspaper" }).click();
-    await expect(page.locator('.build[data-style="newspaper"][data-phase="building"]')).toBeVisible();
+    await expect(page.locator('.build-section[data-style="newspaper"][data-phase="building"]')).toBeVisible();
     await built(page);
     for (const part of await page.locator("[data-oc-part]").all()) await expect(part).toBeVisible();
     await expect(page.getByText("You asked at")).toBeVisible();
@@ -37,8 +37,8 @@ test.describe("build", () => {
   test("does the same with reduced motion", async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); await check(page); });
   test("does the same without WebGL", async ({ page }) => { await noWebGL(page); await check(page); });
   test("finishes itself if the animation stops", async ({ page }) => {
-    await page.goto("/lab/build");
-    await expect(page.locator('.build[data-phase="building"]')).toBeVisible();
+    await page.goto("/lab/live-build");
+    await expect(page.locator('.build-section[data-phase="building"]')).toBeVisible();
     await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
     await built(page);
     for (const part of await page.locator("[data-oc-part]").all()) await expect(part).toBeVisible();
@@ -46,7 +46,7 @@ test.describe("build", () => {
 });
 
 test.describe("bass", () => {
-  const now = (page: Page) => page.evaluate(() => Number(getComputedStyle(document.querySelector(".bass")!).getPropertyValue("--power")));
+  const now = (page: Page) => page.evaluate(() => Number(getComputedStyle(document.querySelector(".bass-section")!).getPropertyValue("--power")));
   for (const [name, setup] of [["with WebGL", async () => {}], ["without WebGL", noWebGL]] as const)
     test(`the liquid follows the bass and lies flat without it, ${name}`, async ({ page }) => {
       await setup(page);
@@ -118,7 +118,7 @@ test.describe("relaunch", () => {
 });
 
 test.describe("festival", () => {
-  const storm = (page: Page) => page.evaluate(() => Number(getComputedStyle(document.querySelector(".festival")!).getPropertyValue("--storm")));
+  const storm = (page: Page) => page.evaluate(() => Number(getComputedStyle(document.querySelector(".festival-section")!).getPropertyValue("--storm")));
   const check = async (page: Page) => {
     await page.goto("/lab/festival");
     const wind = page.getByRole("slider", { name: "Turn up the wind" });

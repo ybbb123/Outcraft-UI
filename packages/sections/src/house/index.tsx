@@ -2,6 +2,7 @@
 import { thermalLens } from "@outcraft/originals/thermal-lens";
 import { OriginalCanvas } from "@outcraft/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import "../base.css";
 import "./house.css";
 
 /**
@@ -21,7 +22,7 @@ const SCALE = { coldest: -20, hottest: 40, rangeFrom: -12, rangeTo: 27 };
 
 type Reading = { x: number; y: number; celsius: number; by: "visitor" | "aim" | "tour" };
 
-export function HouseScene({ files = "/assets/scenes/house" }: { files?: string }) {
+export function HouseSection({ files = "/outcraft/house" }: { files?: string }) {
   const stage = useRef<HTMLDivElement>(null), photo = useRef<HTMLImageElement>(null);
   const [frame, setFrame] = useState<"wide" | "tall" | null>(null);
   const [ready, setReady] = useState(false);
@@ -65,7 +66,7 @@ export function HouseScene({ files = "/assets/scenes/house" }: { files?: string 
   const last = LEAKS.find(l => l.id === found.filter(id => id !== "cat").at(-1));
 
   return (
-    <section className="house" data-all={all || undefined} aria-labelledby="house-title">
+    <section className="outcraft-section house-section" data-all={all || undefined} aria-labelledby="house-title">
       <div className="house-stage" ref={stage}>
         <picture>
           <source media="(max-aspect-ratio: 1/1)" srcSet={`${files}/tall.webp`} />

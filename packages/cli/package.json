@@ -1,7 +1,7 @@
 {
   "name": "outcraft",
-  "version": "0.1.2",
-  "description": "Interfaces worth stopping for. Add interactive effects and accessible React components to your project as source you own.",
+  "version": "0.2.0",
+  "description": "Interfaces worth stopping for. Add finished website sections, interactive effects and accessible React components to your project as source you own.",
   "type": "module",
   "license": "MIT",
   "bin": { "outcraft": "bin/outcraft.mjs" },

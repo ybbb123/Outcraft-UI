@@ -1,6 +1,8 @@
 // Reads the Outcraft registry over HTTP(S) or from a local folder, and resolves
 // an install set: the requested items plus everything they require, in an order
-// where requirements come first.
+// where requirements come first. Pictures and sound are fetched separately, and
+// only accepted when their size and hash are the ones the registry promised.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +18,9 @@ export const SYNONYMS = {
   "chat-input": "prompt-input", composer: "prompt-input", chat: "message-thread",
 };
 export const canonical = name => SYNONYMS[String(name).toLowerCase()] ?? name;
+
+export const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+const BIGGEST = 50 * 1024 * 1024;
 
 export const DEFAULT_REGISTRY = "https://outcraft-ui.vercel.app/r";
 
@@ -42,8 +47,32 @@ export function createRegistry(base = DEFAULT_REGISTRY, cwd = process.cwd()) {
     return load;
   }
 
+  /** One picture's bytes, checked. `asset.url` is relative to the registry folder. */
+  async function bytes(asset) {
+    if (!/^[0-9a-f]{64}$/.test(asset.sha256 ?? "") || !(asset.bytes > 0 && asset.bytes <= BIGGEST)) throw new Error(`The registry describes ${asset.path} badly, so it was not downloaded.`);
+    let data;
+    if (local) data = await readFile(resolve(local, asset.url));
+    else {
+      const root = new URL(`${base.replace(/\/$/, "")}/`), url = new URL(asset.url, root);
+      if (url.origin !== root.origin) throw new Error(`${asset.path} points at another site (${url.origin}), so it was not downloaded.`);
+      for (let attempt = 1; !data; attempt++) {
+        try {
+          const response = await fetch(url, { headers: { "user-agent": "outcraft-cli" }, signal: AbortSignal.timeout(120_000) });
+          if (!response.ok) throw Object.assign(new Error(`the registry answered ${response.status}`), { final: response.status < 500 });
+          data = Buffer.from(await response.arrayBuffer());
+        } catch (error) {
+          if (attempt < 3 && !error.final) continue;
+          throw new Error(`Couldn’t download ${asset.path}: ${error.name === "TimeoutError" ? "it took too long" : error.cause?.code ?? error.message}. Nothing was written; run the command again.`);
+        }
+      }
+    }
+    if (data.length !== asset.bytes || sha256(data) !== asset.sha256) throw new Error(`${asset.path} arrived damaged or out of date. Nothing was written; run the command again in a few minutes.`);
+    return data;
+  }
+
   return {
     base: local ?? base,
+    bytes,
     index: async () => {
       const index = await json("index");
       if (!index) throw new Error(`No index.json at ${local ?? base}. Is --registry right?`);
@@ -58,7 +87,7 @@ export function createRegistry(base = DEFAULT_REGISTRY, cwd = process.cwd()) {
         if (visiting.has(name)) throw new Error(`Circular requirement: ${[...visiting, name].join(" → ")}`);
         visiting.add(name);
         const item = await json(name);
-        if (!item) throw new Error(from ? `${from} requires "${name}", which the registry does not have.` : await unknown(name));
+        if (!Array.isArray(item?.files)) throw new Error(from ? `${from} requires "${name}", which the registry does not have.` : await unknown(name));
         for (const dep of item.requires ?? []) await visit(dep, name);
         visiting.delete(name);
         seen.add(name);
@@ -71,7 +100,7 @@ export function createRegistry(base = DEFAULT_REGISTRY, cwd = process.cwd()) {
 
   async function unknown(name) {
     const index = await json("index").catch(() => null);
-    const names = index?.items?.filter(i => i.kind === "original" || i.kind === "kit").map(i => i.name) ?? [];
+    const names = index?.items?.filter(i => ["section", "original", "kit"].includes(i.kind)).map(i => i.name) ?? [];
     const near = names.map(n => [n, distance(n, name)]).filter(([, d]) => d <= Math.max(2, name.length / 3)).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([n]) => n);
     return `There is no "${name}" in the registry.${near.length ? ` Did you mean ${near.join(", ")}?` : ""} Run \`npx outcraft list\` to see everything.`;
   }

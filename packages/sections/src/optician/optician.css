@@ -1,38 +1,38 @@
 /* One idea: the page is an eye chart and you can't read it. The only sharp things are the glasses and the buttons. */
-.optician {
+.optician-section {
   --paper: #fbfbf8; --ink: #0c0c0b;
   position: relative; height: 100svh; min-height: 36rem; overflow: hidden; container-type: size;
   background: var(--paper); color: var(--ink);
 }
 .optician-stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.optician[data-on] .optician-stage { cursor: default; }
+.optician-section[data-on] .optician-stage { cursor: default; }
 .optician-chart { position: absolute; inset: 0; width: 100%; height: 100%; }
 .optician-glass { position: absolute !important; inset: 0; transition: opacity .2s; }
 .optician-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .optician-bar { position: absolute; z-index: 1; inset: auto 0 0; height: max(84px, 11.5cqh); padding: 0 3.4cqw; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; pointer-events: none; }
 .optician-bar > * { pointer-events: auto; }
-.optician button, .optician a { font: inherit; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; color: inherit; cursor: pointer; }
+.optician-section button, .optician-section a { font: inherit; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; color: inherit; cursor: pointer; }
 .optician-wear { justify-self: start; min-width: 9.6rem; min-height: 3.25rem; padding: 0 1.6rem; border: 0; border-radius: 99px; background: var(--ink); color: var(--paper) !important; }
 .optician-pairs { display: flex; gap: .25rem; }
 .optician-pairs button { width: 4.6rem; height: 3.25rem; padding: 0; border: 0; border-radius: 99px; background: none; display: grid; place-items: center; }
 .optician-pairs svg { width: 3.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .optician-pairs [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
-.optician a { justify-self: end; padding: .9rem 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
-.optician button:focus-visible, .optician a:focus-visible { outline: 3px solid #0b57ff; outline-offset: 3px; }
-@media (hover: hover) { .optician-wear:hover { background: #ff4a2e; color: var(--ink) !important; } .optician-pairs button:hover { background: rgb(12 12 11 / .08); } .optician a:hover { text-decoration-color: #ff4a2e; } }
+.optician-section a { justify-self: end; padding: .9rem 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.optician-section button:focus-visible, .optician-section a:focus-visible { outline: 3px solid #0b57ff; outline-offset: 3px; }
+@media (hover: hover) { .optician-wear:hover { background: #ff4a2e; color: var(--ink) !important; } .optician-pairs button:hover { background: rgb(12 12 11 / .08); } .optician-section a:hover { text-decoration-color: #ff4a2e; } }
 
-.optician[data-plain] { --half: min(37cqh, 47cqw); --x: 65cqw; --y: 50cqh; }
-.optician[data-plain] .optician-chart { filter: blur(min(1.5cqh, 11px)); transition: filter .5s; }
-.optician[data-plain][data-on] .optician-chart { filter: none; }
+.optician-section[data-plain] { --half: min(37cqh, 47cqw); --x: 65cqw; --y: 50cqh; }
+.optician-section[data-plain] .optician-chart { filter: blur(min(1.5cqh, 11px)); transition: filter .5s; }
+.optician-section[data-plain][data-on] .optician-chart { filter: none; }
 .optician-sharp { position: absolute; inset: 0; width: 100%; height: 100%; mask: radial-gradient(circle calc(var(--half) * .35), #000 99%, #0000) calc(var(--x) - 50cqw - var(--half) * .5) calc(var(--y) - 50cqh) no-repeat, radial-gradient(circle calc(var(--half) * .35), #000 99%, #0000) calc(var(--x) - 50cqw + var(--half) * .5) calc(var(--y) - 50cqh) no-repeat; }
-.optician[data-on] .optician-sharp { mask: none; }
+.optician-section[data-on] .optician-sharp { mask: none; }
 .optician-frame { position: absolute; left: var(--x); top: var(--y); width: calc(var(--half) * 2.6); translate: -50% -50%; fill: none; stroke: var(--ink); stroke-width: 1.6; }
-.optician[data-on] .optician-frame { display: none; }
+.optician-section[data-on] .optician-frame { display: none; }
 
 @media (max-aspect-ratio: 1/1) {
-  .optician[data-plain] { --x: 50cqw; --y: 58cqh; }
-  .optician { min-height: 40rem; }
+  .optician-section[data-plain] { --x: 50cqw; --y: 58cqh; }
+  .optician-section { min-height: 40rem; }
   .optician-bar { height: max(150px, min(170px, 17cqh)); padding: .25rem 6cqw 1rem; grid-template-columns: 1fr auto; align-content: center; gap: .5rem 0; }
   .optician-pairs { grid-row: 1; grid-column: 1 / -1; justify-content: space-between; } .optician-pairs button { width: 31%; }
 }
-@media (prefers-reduced-motion: reduce) { .optician * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .optician-section * { transition: none !important; } }

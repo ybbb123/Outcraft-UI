@@ -4,6 +4,7 @@ import { opticalGlass } from "@outcraft/originals/optical-glass";
 import { OriginalCanvas } from "@outcraft/react";
 import { useEffect, useRef, useState } from "react";
 import { drawChart, WORDS, type Words } from "./chart";
+import "../base.css";
 import "./optician.css";
 
 /** Three pairs to try. A second colour gives tortoiseshell. */
@@ -13,7 +14,7 @@ const PAIRS = [
   { id: "cat-eye", name: "Cat-eye, in blue", frameA: "#0b2a8f", frameB: "#2f62ff", icon: "M4.500 5.500q8 1 14 2.500q1.500 9-5 9.500q-7 0-9-12ZM39.500 5.500q-8 1-14 2.500q-1.500 9 5 9.500q7 0 9-12ZM18.500 10q3.500-1.500 7 0" },
 ] as const;
 
-export function OpticianScene({ words = WORDS }: { words?: Words; files?: string }) {
+export function OpticianSection({ words = WORDS }: { words?: Words }) {
   const stage = useRef<HTMLDivElement>(null), chart = useRef<HTMLCanvasElement>(null), glass = useRef<Controller<typeof opticalGlass.schema> | null>(null);
   const [page, setPage] = useState<{ image: string; tall: boolean } | null>(null);
   const [plain, setPlain] = useState(false);                 // no WebGL
@@ -50,10 +51,11 @@ export function OpticianScene({ words = WORDS }: { words?: Words; files?: string
   const amount = page?.tall ? 0.3 : 0.46;
   useEffect(() => {
     if (!ready || plain) return;
-    if (blurred || matchMedia("(prefers-reduced-motion: reduce)").matches) { glass.current?.set({ blur: amount }); setBlurred(true); return; }
+    if (blurred) { glass.current?.set({ blur: amount }); return; }
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0; const from = performance.now() + 500;
     const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - from) / 1500));
+      const t = calm ? 1 : Math.min(1, Math.max(0, (now - from) / 1500));
       glass.current?.set({ blur: amount * t * t * (3 - 2 * t) });
       if (t < 1) raf = requestAnimationFrame(step); else setBlurred(true);
     };
@@ -72,7 +74,7 @@ export function OpticianScene({ words = WORDS }: { words?: Words; files?: string
   };
 
   return (
-    <section className="optician" aria-labelledby="optician-title" data-on={on || undefined} data-plain={plain || undefined}>
+    <section className="outcraft-section optician-section" aria-labelledby="optician-title" data-on={on || undefined} data-plain={plain || undefined}>
       <div className="optician-words">
         <h2 id="optician-title">Better with, or without?</h2>
         <p>Letters sharper on red? You may be short-sighted. Sharper on green? You may be long-sighted.</p>

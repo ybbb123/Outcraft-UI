@@ -5,7 +5,7 @@ A mechanical watch seen from straight above, for the Liquid Cursor Reveal sectio
   hour, minute, second.webp   the hands, each pointing at 12, centred on their pivot
   frames/*.png  the movement running, cropped to the dial opening: a seamless 4 second loop at 30 fps
 Usage: blender -b -P assets-src/watch/render.py -- <outdir> [preview|stills] [top] [hidden] [hands] [frames] [f=<n>]
-Then: python assets-src/watch/film.py <outdir> apps/web/public/assets/scenes/watch  (joins the frames into movement.mp4)
+Then: python assets-src/watch/film.py <outdir> apps/web/public/outcraft/watch  (joins the frames into movement.mp4)
 Everything is procedural and ours. Units: the dial opening has radius 1; +Z looks at the camera.
 """
 import bpy, math, os, random, sys

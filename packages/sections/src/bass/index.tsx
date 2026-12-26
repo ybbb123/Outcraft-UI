@@ -4,6 +4,7 @@ import { ferrofluid } from "@outcraft/originals/ferrofluid";
 import { OriginalCanvas } from "@outcraft/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createSound, type Sound } from "./sound";
+import "../base.css";
 import "./bass.css";
 
 /** One bar at 76 beats a minute. The file has a spare bar at each end. */
@@ -13,13 +14,13 @@ const NOTES = [32.7, 34.65, 38.89, 43.65, 51.91, 58.27, 65.41];
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 const nameOf = (hertz: number) => { const n = Math.round(12 * Math.log2(hertz / 440) + 69); return `${NAMES[((n % 12) + 12) % 12]}${Math.floor(n / 12) - 1}`; };
 
-export function BassScene({ music = "/assets/scenes/bass/loop.mp3" }: { music?: string }) {
+export function BassSection({ music = "/outcraft/bass/loop.mp3" }: { music?: string }) {
   const root = useRef<HTMLElement>(null), liquid = useRef<Controller<typeof ferrofluid.schema> | null>(null), sound = useRef<Sound | null>(null);
   const number = useRef<HTMLElement>(null), says = useRef<HTMLElement>(null);
   const [playing, setPlaying] = useState(false), [bass, setBass] = useState(true), [begun, setBegun] = useState(false), [failed, setFailed] = useState(false);
   const [plain, setPlain] = useState(false);            // no WebGL
   const live = useRef({ playing, bass });
-  live.current = { playing, bass };
+  useEffect(() => { live.current = { playing, bass }; }, [playing, bass]);
 
   // Browsers only allow sound after a press, so nothing is made until then.
   const ready = () => { setBegun(true); return (sound.current ??= createSound(music, BAR, BAR * 9)); };
@@ -63,7 +64,7 @@ export function BassScene({ music = "/assets/scenes/bass/loop.mp3" }: { music?: 
   const let_go = () => { if (held.current) { held.current = false; sound.current?.release(); } };
 
   return (
-    <section className="bass" ref={root} data-plain={plain || undefined} aria-labelledby="bass-title">
+    <section className="outcraft-section bass-section" ref={root} data-plain={plain || undefined} aria-labelledby="bass-title">
       <div
         className="bass-stage"
         onPointerDown={e => { if (e.button) return; held.current = true; ready().press(pitch(e)); }}

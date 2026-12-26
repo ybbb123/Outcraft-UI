@@ -1,0 +1,14 @@
+{
+  "name": "@outcraft/sections",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": ["**/*.css"],
+  "description": "Outcraft Sections: finished website sections, each designed around one effect.",
+  "exports": {
+    "./meta": "./src/meta.ts",
+    "./*": "./src/*/index.tsx"
+  },
+  "peerDependencies": { "react": ">=18", "react-dom": ">=18" },
+  "dependencies": { "@outcraft/core": "*", "@outcraft/originals": "*", "@outcraft/react": "*" }
+}

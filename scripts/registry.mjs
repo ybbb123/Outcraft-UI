@@ -6,14 +6,18 @@
 //   apps/web/public/r/schema.json         JSON Schema for items
 //   apps/web/public/r/originals.json      Originals catalogue (schemas, presets, guidance, sizes)
 //   apps/web/public/r/kit.json            Kit catalogue (keyboard maps, a11y notes, examples, sizes)
+//   apps/web/public/r/sections.json       Sections catalogue (idea, when not to use it, picture instructions)
 //   apps/web/public/r/preset.schema.json  JSON Schema for exported presets
 //   apps/web/public/llms.txt              LLM-readable index
 //   apps/web/public/r/theme.json          Kit design tokens (light, dark, scale)
-//   packages/mcp/data/{originals,kit,items,theme}.json  bundled for the MCP server
+//   packages/mcp/data/{sections,originals,kit,items,theme}.json  bundled for the MCP server
 //
 // Item files keep their source imports (`@outcraft/core`, `../select`). The CLI
 // rewrites `@outcraft/<runtime>` to the user's lib alias when it writes them.
+// Pictures are listed with a size, a hash and an address relative to this folder;
+// the CLI downloads them into the project's public folder.
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
@@ -23,6 +27,7 @@ import { gzipSync } from "node:zlib";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "apps/web/public/r");
 const SITE = process.env.OUTCRAFT_SITE_URL ?? "https://outcraft-ui.vercel.app";
+const REPO = "https://github.com/ybbb123/Outcraft-UI";
 const VERSION = JSON.parse(await readFile(join(root, "packages/cli/package.json"), "utf8")).version;
 const tmp = join(root, "node_modules/.cache/outcraft");
 const RUNTIME = {
@@ -83,8 +88,67 @@ function kitImports(files, self) {
   return [...found];
 }
 
-function item({ name, kind, title, description, requires = [], files, meta = {} }) {
-  return { $schema: `${SITE}/r/schema.json`, name, kind, title, description, version: VERSION, requires, dependencies: {}, files, meta };
+function item({ name, kind, title, description, requires = [], files, assets, meta = {} }) {
+  return { $schema: `${SITE}/r/schema.json`, name, kind, title, description, version: VERSION, requires, dependencies: {}, files, ...(assets?.length ? { assets } : {}), meta };
+}
+
+/** A section's pictures and sound, which must be exactly the ones its catalogue entry describes. */
+async function assetsOf(s) {
+  const dir = join(root, "apps/web/public/outcraft", s.slug);
+  const have = existsSync(dir) ? (await readdir(dir)).filter(f => !f.startsWith(".")).sort() : [];
+  const listed = s.pictures.map(p => p.file).sort();
+  if (have.join() !== listed.join()) throw new Error(`${s.slug}: the catalogue lists [${listed}] but ${relative(root, dir)} holds [${have}]`);
+  return Promise.all(s.pictures.map(async p => {
+    const bytes = await readFile(join(dir, p.file));
+    return { path: `outcraft/${s.slug}/${p.file}`, url: `../outcraft/${s.slug}/${p.file}`, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+  }));
+}
+
+const sectionUsage = s => `import { ${s.component} } from "@/components/outcraft/sections/${s.slug}";\n\n<${s.component} />`;
+
+/** The README that lands beside each section: what it is for, and how to make it yours. */
+function sectionReadme(s) {
+  const list = lines => lines.map(l => `- ${l}`).join("\n"), media = s.pictures.some(p => p.file.endsWith(".mp3")) ? "sound" : "pictures";
+  return `# ${s.name}
+
+**${s.headline}**
+
+${s.idea}
+
+## Use it for
+
+${list(s.use)}
+
+## Don’t use it when
+
+${list(s.avoid)}
+
+## What the visitor does
+
+- **By hand:** ${s.gesture}.
+- **The button that does the same job:** ${s.button}.
+- **Reduced motion, or no WebGL:** ${s.without}
+
+Give it the full width of the page. It sets its own height, colours and type.
+
+## Change the words
+
+They are in ${s.words}.
+
+## Make your own ${media}
+
+${s.make.map((m, i) => `${i + 1}. ${m}`).join("\n")}
+${s.pictures.length ? `
+Put yours in \`public/outcraft/${s.slug}/\` under the same names, or anywhere else and pass the address: \`${s.slug === "bass" ? `<${s.component} music="/your/loop.mp3" />` : `<${s.component} files="/your/folder" />`}\`. If your site lives under a sub-path, pass the address with that path in front.
+
+| File | Size of ours | What it shows |
+| --- | --- | --- |
+${s.pictures.map(p => `| ${p.file} | ${p.size} | ${p.shows} |`).join("\n")}
+` : ""}${s.source ? `
+The scripts that made ours: ${REPO}/tree/main/assets-src/${s.source}
+` : ""}
+Ours are original work under the MIT licence, like the code, and free to keep. The names and places in them are made up.
+`;
 }
 
 function originalWrapper(o) {
@@ -106,21 +170,32 @@ function originalUsage(o) {
   return `import { ${name} } from "@/components/outcraft/${o.slug}";\n\n<div style={{ position: "relative", height: "100svh" }}>\n  <${name}${preset ? ` preset="${preset}"` : ""} />\n</div>`;
 }
 
-function llms(originals, kitCatalogue) {
+function llms(sections, originals, kitCatalogue) {
   const lines = [
     "# Outcraft UI",
     "",
-    "> Outcraft is two things that install as source you own: Originals, real-time GPU effects (particles, fluids, glass, ferrofluid, kinetic type, transitions) that coding agents cannot write from scratch, and Kit, premium accessible React components with spring motion and zero runtime dependencies, including components for AI apps.",
+    "> Outcraft is three things that install as source you own: Sections, finished website sections each designed around one effect, with their own layout, words, pictures and phone version; Originals, real-time GPU effects (particles, fluids, glass, ferrofluid, kinetic type, transitions) that coding agents cannot write from scratch, and Kit, premium accessible React components with spring motion and zero runtime dependencies, including components for AI apps.",
     "",
-    "Install anything with `npx outcraft@latest add <name>` (run `npx outcraft@latest init` once first). Originals land in `components/outcraft/<slug>`, Kit components in `components/outcraft/kit/<name>`, the shared runtime in `lib/outcraft`. Originals fill their parent: give the parent a size, and keep real text in the DOM because canvases are decorative and aria-hidden. Kit components are themed by `--oc-*` CSS custom properties; set `data-oc-theme=\"dark\"` on an ancestor for dark mode.",
+    "Install anything with `npx outcraft@latest add <name>` (run `npx outcraft@latest init` once first). Sections land in `components/outcraft/sections/<name>` with a README on making them yours, and their pictures in `public/outcraft/<name>`. Originals land in `components/outcraft/<slug>`, Kit components in `components/outcraft/kit/<name>`, the shared runtime in `lib/outcraft`. Originals fill their parent: give the parent a size, and keep real text in the DOM because canvases are decorative and aria-hidden. Kit components are themed by `--oc-*` CSS custom properties; set `data-oc-theme=\"dark\"` on an ancestor for dark mode.",
     "",
-    `MCP server (streamable HTTP): ${SITE}/mcp. Start with compose (a page brief becomes a section plan with the Original and Kit components for each section and one install command) or suggest (one goal). Then get_item for any item's schema, guidance or keyboard map, get_preset for ready params, get_theme to turn a brand colour into Kit tokens, and add to receive the exact files the CLI would write when you cannot run a shell. Also list_originals, get_original, list_kit, get_kit_component, suggest_originals, and the archive tools search_components, get_component, get_install_plan, list_libraries.`,
+    `MCP server (streamable HTTP): ${SITE}/mcp. Start with compose (a page brief becomes a section plan with the Original and Kit components for each section and one install command) or suggest (one goal). Then list_sections for the finished sections, get_item for any item's schema, guidance or keyboard map, get_preset for ready params, get_theme to turn a brand colour into Kit tokens, and add to receive the exact files the CLI would write when you cannot run a shell. Also list_originals, get_original, list_kit, get_kit_component, suggest_originals, and the archive tools search_components, get_component, get_install_plan, list_libraries.`,
     "",
     "Originals marked DOM-driven (Agentic Build, Page Fly-through, Paper Fold) animate the real elements you put inside them and then hand them back, so text stays selectable and links work. With no children they show a built-in demo.",
     "",
-    "## Originals",
+    "## Sections",
     "",
   ];
+  for (const s of sections) {
+    lines.push(`### ${s.name} (\`${s.slug}\`): ${s.headline}`, "", s.idea, "",
+      `- Use for: ${s.use.join("; ")}`,
+      `- Avoid when: ${s.avoid.join("; ")}`,
+      `- The visitor: ${s.gesture}. Button that does the same job: ${s.button}.`,
+      `- Reduced motion or no WebGL: ${s.without}`,
+      `- Built around: ${s.effect}. ${s.pictures.length ? `${s.pictures.length} file${s.pictures.length > 1 ? "s" : ""} of pictures or sound, ${kb(s.size.pictures)}` : "No pictures"}`,
+      `- Install: \`${s.install}\``,
+      "");
+  }
+  lines.push("## Originals", "");
   for (const o of originals) {
     lines.push(`### ${o.name} (\`${o.slug}\`)`, "", `${o.tagline} ${o.description}`, "",
       `- Use for: ${o.guidance.use.join("; ")}`,
@@ -142,6 +217,7 @@ function llms(originals, kitCatalogue) {
       "", "```tsx", k.example, "```", "");
   }
   lines.push("## Optional", "",
+    `- [Sections catalogue](${SITE}/r/sections.json): idea, when not to use it, and how to make the pictures`,
     `- [Originals catalogue](${SITE}/r/originals.json): schemas, presets, guidance and measured sizes`,
     `- [Kit catalogue](${SITE}/r/kit.json): keyboard maps, accessibility notes, examples and measured sizes`,
     `- [Kit theme tokens](${SITE}/r/theme.json): light, dark and scale custom properties`,
@@ -181,7 +257,7 @@ const itemSchema = {
   required: ["name", "kind", "version", "files"],
   properties: {
     name: { type: "string", pattern: "^[a-z0-9-]+$" },
-    kind: { enum: ["original", "kit", "runtime", "theme"] },
+    kind: { enum: ["section", "original", "kit", "runtime", "theme"] },
     title: { type: "string" },
     description: { type: "string" },
     version: { type: "string" },
@@ -198,6 +274,18 @@ const itemSchema = {
         },
       },
     },
+    assets: {
+      type: "array", description: "Pictures, film and sound, downloaded into the project's public folder.",
+      items: {
+        type: "object", required: ["path", "url", "bytes", "sha256"],
+        properties: {
+          path: { type: "string", description: "Relative to the public folder chosen in outcraft.json." },
+          url: { type: "string", description: "Relative to the registry folder." },
+          bytes: { type: "integer" },
+          sha256: { type: "string", pattern: "^[0-9a-f]{64}$" },
+        },
+      },
+    },
     meta: { type: "object" },
   },
 };
@@ -209,9 +297,10 @@ async function main() {
   const index = [];
   const bundled = {};
   const write = async it => {
+    if (bundled[it.name]) throw new Error(`Two registry items are called "${it.name}".`);
     bundled[it.name] = it;
     await writeFile(join(out, `${it.name}.json`), JSON.stringify(it, null, 2));
-    index.push({ name: it.name, kind: it.kind, title: it.title, description: it.description, requires: it.requires, ...(it.meta.category ? { category: it.meta.category } : {}) });
+    index.push({ name: it.name, kind: it.kind, title: it.title, description: it.description, requires: it.requires, ...(it.meta.category ? { category: it.meta.category } : {}), ...(it.meta.headline ? { headline: it.meta.headline } : {}) });
   };
 
   // ── Runtime ──
@@ -254,6 +343,29 @@ async function main() {
     }));
   }
 
+  // ── Sections ──
+  const { sections } = await bundle(join(root, "packages/sections/src/meta.ts"));
+  const sectionsSrc = join(root, "packages/sections/src");
+  const sectionBase = await filesIn(sectionsSrc, "sections", "components");
+  const sectionsCatalogue = [];
+  for (const s of sections) {
+    const dir = join(sectionsSrc, s.slug), assets = await assetsOf(s);
+    if (!originalsCatalogue.some(o => o.slug === s.effect)) throw new Error(`${s.slug} is built around "${s.effect}", which is not an Original`);
+    // The installed effect sits two folders up: components/outcraft/<effect>/engine.ts.
+    const own = (await filesIn(dir, `sections/${s.slug}`, "components"))
+      .map(f => ({ ...f, content: f.content.replaceAll(`"@outcraft/originals/${s.effect}"`, `"../../${s.effect}/engine"`) }));
+    const js = await gzipSize(join(dir, "index.tsx"), ["@outcraft/*", "react", "react/*", "react-dom"]);
+    const css = await cssGzip(own.filter(f => f.path.endsWith(".css")).map(f => join(sectionsSrc, f.path.replace(/^sections\//, ""))));
+    const size = { js, css, total: js + css, effect: originalsCatalogue.find(o => o.slug === s.effect).size.gzip, pictures: assets.reduce((n, a) => n + a.bytes, 0) };
+    const entry = { ...s, install: installCommand(s.slug), usage: sectionUsage(s), size };
+    sectionsCatalogue.push(entry);
+    await write(item({
+      name: s.slug, kind: "section", title: s.name, description: `${s.headline} ${s.idea}`, requires: [s.effect], assets,
+      files: [...own, { path: `sections/${s.slug}/README.md`, root: "components", content: sectionReadme(s) }, ...sectionBase],
+      meta: { category: "section", headline: s.headline, effect: s.effect, use: s.use, avoid: s.avoid, size, usage: entry.usage, readme: `sections/${s.slug}/README.md` },
+    }));
+  }
+
   // ── Kit ──
   const { kit } = await bundle(join(root, "packages/kit/src/meta.ts"));
   const kitSrc = join(root, "packages/kit/src");
@@ -285,6 +397,7 @@ async function main() {
   // ── Catalogues and indexes ──
   await writeFile(join(out, "index.json"), JSON.stringify({ name: "outcraft", homepage: SITE, version: VERSION, items: index }, null, 2));
   await writeFile(join(out, "schema.json"), JSON.stringify(itemSchema, null, 2));
+  await writeFile(join(out, "sections.json"), JSON.stringify({ version: 1, site: SITE, sections: sectionsCatalogue }, null, 2));
   await writeFile(join(out, "originals.json"), JSON.stringify({ version: 1, site: SITE, runtime: { gzip: originalsRuntime, coreGzip: runtimeSizes.core }, originals: originalsCatalogue }, null, 2));
   await writeFile(join(out, "kit.json"), JSON.stringify({ version: 1, site: SITE, runtime: { kitCoreGzip: runtimeSizes["kit-core"], motionGzip: runtimeSizes.motion }, kit: kitCatalogue }, null, 2));
   await writeFile(join(out, "preset.schema.json"), JSON.stringify({
@@ -297,15 +410,16 @@ async function main() {
       framework: { enum: ["next", "vite", "react-router", "react", "unknown"] },
       paths: {
         type: "object", required: ["components", "lib"],
-        properties: { components: { type: "string", description: "Folder for Originals and Kit components." }, lib: { type: "string", description: "Folder for the shared runtime." } },
+        properties: { components: { type: "string", description: "Folder for Sections, Originals and Kit components." }, lib: { type: "string", description: "Folder for the shared runtime." }, public: { type: "string", description: "Folder your site serves files from, for the sections' pictures. Default: public." } },
       },
       aliases: { type: "object", properties: { components: { type: "string" }, lib: { type: "string" } }, description: "Import aliases, such as @/lib/outcraft. Empty for relative imports." },
       rsc: { type: "boolean", description: "Keep \"use client\" directives (Next.js App Router)." },
       registry: { type: "string", description: "Registry base URL or folder. Defaults to the public registry." },
     },
   }, null, 2));
-  await writeFile(join(root, "apps/web/public/llms.txt"), llms(originalsCatalogue, kitCatalogue));
+  await writeFile(join(root, "apps/web/public/llms.txt"), llms(sectionsCatalogue, originalsCatalogue, kitCatalogue));
   await mkdir(join(root, "packages/mcp/data"), { recursive: true });
+  await writeFile(join(root, "packages/mcp/data/sections.json"), JSON.stringify({ version: 1, site: SITE, sections: sectionsCatalogue }));
   await writeFile(join(root, "packages/mcp/data/originals.json"), JSON.stringify({ version: 1, site: SITE, originals: originalsCatalogue }));
   await writeFile(join(root, "packages/mcp/data/kit.json"), JSON.stringify({ version: 1, site: SITE, kit: kitCatalogue }));
   // Every item with its files, so the MCP `add` tool answers offline with exactly what the CLI would write.
@@ -315,6 +429,7 @@ async function main() {
   await writeFile(join(root, "packages/mcp/data/theme.json"), JSON.stringify(theme));
 
   console.log(`runtime: ${Object.entries(runtimeSizes).map(([k, v]) => `${k} ${kb(v)}`).join(", ")} (gzip)`);
+  for (const s of sectionsCatalogue) console.log(`section  ${s.slug.padEnd(18)} ${kb(s.size.total)} + effect ${kb(s.size.effect)}, pictures ${kb(s.size.pictures)}`);
   for (const o of originalsCatalogue) console.log(`original ${o.slug.padEnd(18)} ${kb(o.size.gzip)}${o.size.withinBudget ? "" : "  OVER BUDGET"}`);
   for (const k of kitCatalogue) console.log(`kit      ${k.slug.padEnd(18)} ${kb(k.size.total)} (js ${kb(k.size.js)} + css ${kb(k.size.css)})${k.size.withinBudget ? "" : "  OVER BUDGET"}`);
   console.log(`${index.length} items → ${relative(root, out)}/`);

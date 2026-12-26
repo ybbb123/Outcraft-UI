@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WatchScene } from "@/scenes/watch/WatchScene";
+import { WatchSection } from "@outcraft/sections/watch";
 
 export const metadata: Metadata = { title: "Watch", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function WatchPage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <WatchScene />
+      <WatchSection />
     </>
   );
 }

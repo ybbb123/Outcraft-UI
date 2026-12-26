@@ -1,35 +1,36 @@
-// outcraft: add Originals and Kit components to a project as source you own.
+// outcraft: add Sections, Originals and Kit components to a project as source you own.
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { CONFIG, detect, loadConfig, target, transform } from "./project.mjs";
-import { DEFAULT_REGISTRY, canonical, createRegistry } from "./registry.mjs";
+import { DEFAULT_REGISTRY, canonical, createRegistry, sha256 } from "./registry.mjs";
 
-const VERSION = "0.1.2";
+const VERSION = "0.2.0";
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = code => s => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const c = { dim: paint(2), bold: paint(1), blue: paint(34), green: paint(32), yellow: paint(33), red: paint(31) };
 
 const HELP = `
-  ${c.bold("outcraft")} ${c.dim(VERSION)}  Originals and Kit, as source you own.
+  ${c.bold("outcraft")} ${c.dim(VERSION)}  Sections, Originals and Kit, as source you own.
 
   ${c.bold("Usage")}
     npx outcraft init                    Set up outcraft.json for this project
     npx outcraft add <name…>             Add items and everything they need
-    npx outcraft list [originals|kit]    Show what you can add
+    npx outcraft list [sections|originals|kit]  Show what you can add
     npx outcraft diff [name…]            Compare your copies with the registry
-    npx outcraft update <name…>          Replace your copies with the registry's
+    npx outcraft update <name…>          Replace your copies with the registry's (keeps your own pictures)
     npx outcraft preset <original> [preset]  Print a preset's params
 
   ${c.bold("Options")}
     --registry <url|path>   Registry to read (default ${DEFAULT_REGISTRY})
     --cwd <path>            Project folder (default: current folder)
-    --overwrite             Replace files that differ (add)
+    --overwrite             Replace files that differ, your own pictures included
     --yes, -y               Accept defaults without asking
     --dry-run               Show what would change, write nothing
 
   ${c.bold("Examples")}
+    npx outcraft add relaunch            ${c.dim("# a finished section, with its pictures")}
     npx outcraft add select command
     npx outcraft add fluid-canvas
     npx outcraft add kit                 ${c.dim("# the whole Kit")}
@@ -63,8 +64,8 @@ export async function main(argv, io = { log: console.log }) {
   const ctx = { cwd, flags, registry, config, io };
   switch (command) {
     case "init": return init(ctx);
-    case "add": return add(ctx, rest);
-    case "update": return add({ ...ctx, flags: { ...flags, overwrite: true } }, rest);
+    case "add": return add({ ...ctx, flags: { ...flags, pictures: !!flags.overwrite } }, rest);
+    case "update": return add({ ...ctx, flags: { ...flags, overwrite: true, pictures: !!flags.overwrite } }, rest);
     case "list": case "ls": return list(ctx, rest[0]);
     case "diff": return diff(ctx, rest);
     case "preset": return preset(ctx, rest);
@@ -88,9 +89,10 @@ async function init({ cwd, flags, io, config: existing }) {
   io.log(`
   ${c.green("✓")} Wrote ${CONFIG} for ${c.bold(found.framework)}
     components → ${config.paths.components}
-    runtime    → ${config.paths.lib}${config.aliases.lib ? `\n    imports    → ${config.aliases.lib}` : c.dim("\n    no path alias found; imports will be relative")}
+    runtime    → ${config.paths.lib}
+    pictures   → ${config.paths.public}${config.aliases.lib ? `\n    imports    → ${config.aliases.lib}` : c.dim("\n    no path alias found; imports will be relative")}
 
-  Next: ${c.blue("npx outcraft add select")}  or  ${c.blue("npx outcraft list")}
+  Next: ${c.blue("npx outcraft add relaunch")}  or  ${c.blue("npx outcraft list")}
 `);
   return 0;
 }
@@ -116,6 +118,12 @@ async function plan(ctx, names) {
       const current = existsSync(dest) ? await readFile(dest, "utf8") : null;
       writes.push({ item: item.name, dest, content, state: current === null ? "new" : current === content ? "same" : "changed" });
     }
+    // Pictures are compared by hash, so nothing is downloaded until it is needed.
+    for (const asset of item.assets ?? []) {
+      const dest = target(ctx.cwd, config, { ...asset, root: "public" });
+      const current = existsSync(dest) ? sha256(await readFile(dest)) : null;
+      writes.push({ item: item.name, dest, asset, state: current === null ? "new" : current === asset.sha256 ? "same" : "changed" });
+    }
   }
   return { config, items, writes };
 }
@@ -127,42 +135,55 @@ async function add(ctx, names) {
   const written = [], kept = [];
   for (const w of writes) {
     if (w.state === "same") continue;
-    if (w.state === "changed" && !flags.overwrite) { kept.push(w); continue; }
-    if (!flags.dryRun) { await mkdir(dirname(w.dest), { recursive: true }); await writeFile(w.dest, w.content); }
-    written.push(w);
+    (w.state === "changed" && !(w.asset ? flags.pictures : flags.overwrite) ? kept : written).push(w);
   }
+  // Every picture is in hand before the first file is written, so a lost connection leaves the project as it was.
+  const wanted = written.filter(w => w.asset);
+  if (wanted.length && !flags.dryRun) {
+    io.log(c.dim(`  Downloading ${size(wanted)}…`));
+    const queue = [...wanted];
+    await Promise.all(Array.from({ length: 4 }, async () => { for (let w; (w = queue.shift());) w.content = await ctx.registry.bytes(w.asset); }));
+  }
+  if (!flags.dryRun) for (const w of written) { await mkdir(dirname(w.dest), { recursive: true }); await writeFile(w.dest, w.content); }
   const requested = new Set(names.map(canonical));
   io.log("");
   for (const item of items) {
-    const files = written.filter(w => w.item === item.name);
+    const files = written.filter(w => w.item === item.name), code = files.filter(w => !w.asset), media = files.filter(w => w.asset);
+    const said = [code.length ? `${code.length} file${code.length > 1 ? "s" : ""}` : "", media.length ? size(media) : ""].filter(Boolean).join(", ");
     const mark = files.length ? c.green("✓") : c.dim("·");
     const label = requested.has(item.name) ? c.bold(item.title ?? item.name) : c.dim(item.title ?? item.name);
-    io.log(`  ${mark} ${label}${files.length ? c.dim(`  ${files.length} file${files.length > 1 ? "s" : ""}`) : c.dim("  up to date")}`);
+    io.log(`  ${mark} ${label}${files.length ? c.dim(`  ${said}`) : c.dim("  up to date")}`);
   }
   if (kept.length) {
     io.log(c.yellow(`\n  Kept ${kept.length} file${kept.length > 1 ? "s" : ""} you changed:`));
     for (const w of kept) io.log(`    ${relative(cwd, w.dest)}`);
-    io.log(c.dim("  Run `npx outcraft diff` to compare, or add --overwrite to replace them."));
+    io.log(c.dim(kept.every(w => w.asset) ? "  Add --overwrite to put ours back." : "  Run `npx outcraft diff` to compare, or add --overwrite to replace them."));
   }
   if (flags.dryRun) io.log(c.dim("\n  Dry run: nothing was written."));
   const usage = items.filter(i => requested.has(i.name)).map(i => i.meta?.usage ?? i.meta?.example).filter(Boolean).map(u => usageFor(u, config));
   if (usage.length && !flags.dryRun) io.log(`\n  ${c.bold("Use it")}\n${usage.map(u => u.split("\n").map(l => `    ${c.blue(l)}`).join("\n")).join("\n\n")}`);
-  if (written.some(w => w.content.includes("OUTCRAFT_ASSET_BASE"))) io.log(c.dim("\n  The built-in pictures load from the Outcraft site. Pass your own images, or host copies and set globalThis.OUTCRAFT_ASSET_BASE."));
+  if (items.some(i => i.kind === "section")) {
+    const react = (await detect(cwd).catch(() => null))?.react, major = Number(/^\D{0,2}(\d+)/.exec(react ?? "")?.[1] ?? 18);
+    if (!react || major < 18) io.log(c.yellow(`\n  ${react ? `This project has React ${major}.` : "React was not found in package.json."} Sections need React 18 or later.`));
+  }
+  const readmes = items.filter(i => requested.has(i.name) && i.meta?.readme);
+  if (readmes.length && !flags.dryRun) io.log(`\n  ${c.bold("Make it yours")}\n${readmes.map(i => `    ${relative(cwd, target(cwd, config, { path: i.meta.readme, root: "components" }))}`).join("\n")}`);
+  if (items.some(i => requested.has(i.name) && i.kind !== "section") && written.some(w => !w.asset && w.content.includes("OUTCRAFT_ASSET_BASE"))) io.log(c.dim("\n  The built-in pictures load from the Outcraft site. Pass your own images, or host copies and set globalThis.OUTCRAFT_ASSET_BASE."));
   io.log("");
   return 0;
 }
 
 async function list({ registry, io }, filter) {
   const index = await registry.index();
-  const kinds = filter === "originals" ? ["original"] : filter === "kit" ? ["kit"] : ["original", "kit"];
+  const kinds = { sections: ["section"], originals: ["original"], kit: ["kit"] }[filter] ?? ["section", "original", "kit"];
   for (const kind of kinds) {
     const items = index.items.filter(i => i.kind === kind && i.name !== "kit");
     if (!items.length) continue;
-    io.log(`\n  ${c.bold(kind === "original" ? "Originals" : "Kit")}  ${c.dim(String(items.length))}`);
+    io.log(`\n  ${c.bold({ section: "Sections", original: "Originals", kit: "Kit" }[kind])}  ${c.dim(String(items.length))}`);
     const groups = Map.groupBy ? Map.groupBy(items, i => i.category ?? "") : new Map([["", items]]);
     for (const [category, group] of groups) {
       if (kind === "kit" && category) io.log(c.dim(`   ${category}`));
-      for (const i of group) io.log(`    ${i.name.padEnd(18)} ${c.dim(firstSentence(i.description))}`);
+      for (const i of group) io.log(`    ${i.name.padEnd(18)} ${c.dim(i.headline ?? firstSentence(i.description))}`);
     }
   }
   io.log(`\n  ${c.dim("Add one with")} npx outcraft add <name>\n`);
@@ -174,24 +195,30 @@ const firstSentence = s => { const t = (s ?? "").split(/(?<=\.)\s/)[0]; return t
 async function diff(ctx, names) {
   const config = await needConfig(ctx);
   if (!names.length) {
-    // Everything the user has installed: top-level folders under components and kit.
+    // Everything the user has installed: folders under components, components/kit and components/sections.
     const index = await ctx.registry.index();
     names = index.items.filter(i => i.kind !== "runtime" && i.name !== "kit" && i.name !== "kit-base")
-      .filter(i => existsSync(join(ctx.cwd, config.paths.components, i.kind === "kit" ? `kit/${i.name}` : i.name))).map(i => i.name);
+      .filter(i => existsSync(join(ctx.cwd, config.paths.components, ({ kit: "kit/", section: "sections/" }[i.kind] ?? "") + i.name))).map(i => i.name);
     if (!names.length) { ctx.io.log("\n  Nothing from Outcraft is installed here yet.\n"); return 0; }
   }
   const { writes } = await plan(ctx, names);
   const changed = writes.filter(w => w.state !== "same");
   if (!changed.length) { ctx.io.log(`\n  ${c.green("✓")} Your copies match the registry.\n`); return 0; }
   for (const w of changed) {
-    ctx.io.log(`\n  ${w.state === "new" ? c.green("+ missing") : c.yellow("~ differs")}  ${relative(ctx.cwd, w.dest)}`);
-    if (w.state === "changed") {
+    ctx.io.log(`\n  ${w.state === "new" ? c.green("+ missing") : c.yellow("~ differs")}  ${relative(ctx.cwd, w.dest)}${w.asset && w.state === "changed" ? c.dim("  your own picture") : ""}`);
+    if (w.state === "changed" && !w.asset) {
       const mine = (await readFile(w.dest, "utf8")).split("\n"), theirs = w.content.split("\n");
       for (const line of lineDiff(mine, theirs).slice(0, 40)) ctx.io.log(`    ${line}`);
     }
   }
-  ctx.io.log(c.dim("\n  `npx outcraft update <name>` takes the registry's version.\n"));
+  ctx.io.log(c.dim("\n  `npx outcraft update <name>` takes the registry's version. Your own pictures stay unless you add --overwrite.\n"));
   return 0;
+}
+
+/** "6 pictures, 1.6 MB" */
+function size(writes) {
+  const n = writes.length, sound = writes.every(w => /\.(mp3|wav|ogg)$/.test(w.dest)), bytes = writes.reduce((s, w) => s + w.asset.bytes, 0);
+  return `${n} ${sound ? "sound" : "picture"}${n > 1 ? "s" : ""}, ${bytes < 1_000_000 ? `${Math.ceil(bytes / 1000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`}`;
 }
 
 /** Small LCS diff, enough to show what changed in one component file. */

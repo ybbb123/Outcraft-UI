@@ -2,6 +2,7 @@
 import { shatter } from "@outcraft/originals/shatter";
 import { OriginalCanvas } from "@outcraft/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import "../base.css";
 import "./relaunch.css";
 
 /**
@@ -11,7 +12,7 @@ import "./relaunch.css";
 const GLASS = { after: "clear", mode: "manual", shards: 46, thickness: 2.4, force: 1.05, spin: 0.85, hang: 0.8, gravity: 1, gloss: 0.9, shadow: 0.85, edge: "#a9f0d8" } as const;
 const THROW = 300; // ms from your hand to the glass
 
-export function RelaunchScene({ files = "/assets/scenes/relaunch" }: { files?: string }) {
+export function RelaunchSection({ files = "/outcraft/relaunch" }: { files?: string }) {
   const stage = useRef<HTMLDivElement>(null), ball = useRef<HTMLImageElement>(null), title = useRef<HTMLHeadingElement>(null), throwIt = useRef<HTMLButtonElement>(null);
   const [frame, setFrame] = useState<"wide" | "tall" | null>(null);
   const [still, setStill] = useState(false);       // reduced motion
@@ -77,8 +78,8 @@ export function RelaunchScene({ files = "/assets/scenes/relaunch" }: { files?: s
   const calm = plain || still;
 
   return (
-    <section className="relaunch" data-broken={broken || undefined} data-calm={still || undefined} aria-labelledby="relaunch-title">
-      <div className="relaunch-new" inert={!broken}>
+    <section className="outcraft-section relaunch-section" data-broken={broken || undefined} data-calm={still || undefined} aria-labelledby="relaunch-title">
+      <div className="relaunch-new" ref={el => { if (el) el.inert = !broken; }}>
         <picture>
           <source media="(max-aspect-ratio: 1/1)" srcSet={`${files}/tall.webp`} />
           <img src={`${files}/wide.webp`} alt="A dark red bowling ball bursting through ten white pins in a pink room. The pins fly out in every direction." />

@@ -35,7 +35,7 @@ describe("mcp", () => {
   it("keeps every legacy tool and adds the Originals and Kit tools", async () => {
     const { tools } = await client.listTools();
     const names = tools.map(t => t.name).sort();
-    expect(names).toEqual(["add", "compose", "get_component", "get_install_plan", "get_item", "get_kit_component", "get_original", "get_preset", "get_theme", "list_kit", "list_libraries", "list_originals", "search_components", "suggest", "suggest_originals"]);
+    expect(names).toEqual(["add", "compose", "get_component", "get_install_plan", "get_item", "get_kit_component", "get_original", "get_preset", "get_theme", "list_kit", "list_libraries", "list_originals", "list_sections", "search_components", "suggest", "suggest_originals"]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
   });
 
@@ -78,6 +78,36 @@ describe("kit tools", () => {
     expect(sc.install).toBe("npx outcraft@latest add select");
     expect(sc.keyboard.length).toBeGreaterThan(3);
     expect((await call("list_kit", { category: "ai" })).structuredContent.kit).toHaveLength(12);
+  });
+});
+
+describe("section tools", () => {
+  it("lists the eight sections with what each is for and when not to use it", async () => {
+    const { sections } = (await call("list_sections")).structuredContent;
+    expect(sections).toHaveLength(8);
+    for (const s of sections) { expect(s.avoid.length).toBeGreaterThan(0); expect(s.install).toBe(`npx outcraft@latest add ${s.slug}`); }
+  });
+
+  it("offers a section only where its subject fits", async () => {
+    const first = async (intent: string) => (await call("suggest", { intent })).structuredContent.sections[0]?.slug;
+    expect(await first("wireless speaker launch page")).toBe("bass");
+    expect(await first("glasses shop homepage")).toBe("optician");
+    expect(await first("we rebranded and need an announcement")).toBe("relaunch");
+    expect(await first("calm fintech landing page")).toBeUndefined();
+    const page = (await call("compose", { brief: "landing page for a music festival" })).structuredContent;
+    expect(page.finishedSections[0]).toMatchObject({ slug: "festival", install: "npx outcraft@latest add festival" });
+  });
+
+  it("returns a section's code, where its pictures are and where they go", async () => {
+    const sc = (await call("add", { names: ["watch"], framework: "vite", alias: "" })).structuredContent;
+    expect(sc.files.find((f: any) => f.path === "src/components/outcraft/sections/watch/index.tsx").content).toContain('from "../../../../lib/outcraft/react"');
+    expect(sc.downloads).toHaveLength(6);
+    expect(sc.downloads[0]).toMatchObject({ path: "public/outcraft/watch/top.webp", url: "https://outcraft-ui.vercel.app/outcraft/watch/top.webp" });
+    expect(sc.notes[0]).toContain("downloads");
+    expect((await call("add", { names: ["select"] })).structuredContent.downloads).toBeUndefined();
+    const item = (await call("get_item", { name: "watch" })).structuredContent;
+    expect(item.make.length).toBeGreaterThan(2);
+    expect(item.pictures[0].shows).toContain("watch");
   });
 });
 

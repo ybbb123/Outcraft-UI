@@ -3,7 +3,8 @@ import { agenticBuild } from "@outcraft/originals/agentic-build";
 import { OriginalCanvas } from "@outcraft/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import "./build.css";
+import "../base.css";
+import "./live-build.css";
 
 /** One set of words, five designs. Each is a block of CSS in build.css; add your own there and name it here. */
 const STYLES = [
@@ -22,20 +23,19 @@ type Piece = keyof typeof PIECES;
 const CREW = ["Nova", "Atlas", "Echo", "Kite", "Juno"];
 
 const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB");
+const rightNow = () => Date.now();
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function BuildScene() {
+export function LiveBuildSection() {
   const section = useRef<HTMLElement>(null), sheet = useRef<HTMLDivElement>(null), refocus = useRef(false), effect = useRef<{ dispose(): void } | null>(null);
   const [style, setStyle] = useState<Style>("first");
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<"waiting" | "building" | "done">("waiting");
   const [hurry, setHurry] = useState(false);
-  const [began, setBegan] = useState(0);
+  const [began, setBegan] = useState(0);           // the browser knows when this visit started, so the first time on the page is true
+  const [simple, setSimple] = useState(false);     // built without motion
   const [now, setNow] = useState(0);
   const [log, setLog] = useState<Partial<Record<Piece, { by: string; at: string }>>>({});
-
-  // The browser knows when this visit started, so the first time on the page is true.
-  useEffect(() => setBegan(performance.timeOrigin), []);
 
   useEffect(() => {
     const el = section.current!;
@@ -43,7 +43,7 @@ export function BuildScene() {
     const building = () => {
       left = new Map();
       for (const part of el.querySelectorAll<HTMLElement>("[data-piece]")) left.set(part.dataset.piece as Piece, (left.get(part.dataset.piece as Piece) ?? 0) + 1);
-      setLog({}); setPhase("building"); setNow(Date.now());
+      setBegan(b => b || performance.timeOrigin); setLog({}); setPhase("building"); setNow(Date.now());
       sheet.current!.hidden = true;
     };
     const piece = (e: Event) => {
@@ -69,7 +69,7 @@ export function BuildScene() {
     const parts = [...section.current!.querySelectorAll<HTMLElement>("[data-oc-part]")];
     const show = (id?: string) => parts.forEach(part => { if (!id || part.dataset.piece === id || part.querySelector(`[data-piece="${id}"]`)) part.style.visibility = ""; });
     parts.forEach(part => { part.style.visibility = "hidden"; });
-    setLog({}); setPhase("building"); setNow(Date.now());
+    setSimple(true); setBegan(b => b || performance.timeOrigin); setLog({}); setPhase("building"); setNow(Date.now());
     const ids = Object.keys(PIECES) as Piece[];
     steps.current = ids.map((id, i) => setTimeout(() => {
       show(id);
@@ -100,7 +100,7 @@ export function BuildScene() {
 
   const ask = async (next: Style, from: HTMLElement) => {
     if (phase !== "done") return;
-    setBegan(Date.now()); setHurry(false);
+    setBegan(rightNow()); setHurry(false);
     if (still() || section.current!.dataset.plain) { flushSync(() => { setStyle(next); setRun(r => r + 1); }); quietly(); return; }
     refocus.current = from.matches(":focus-visible");
     // A new sheet of paper is dragged out from the button that asked for it.
@@ -116,7 +116,7 @@ export function BuildScene() {
 
   const time = (t: number) => (t ? clock(t) : "00:00:00");
   return (
-    <section className="build" ref={section} data-style={style} data-phase={phase} aria-labelledby="build-title">
+    <section className="outcraft-section build-section" ref={section} data-style={style} data-phase={phase} aria-labelledby="build-title">
       <OriginalCanvas
         original={agenticBuild}
         params={{ agents: CREW.length, names: CREW.join(", "), loop: false, hud: false, speed: hurry ? 3 : 0.9, build: run }}
@@ -143,9 +143,9 @@ export function BuildScene() {
         </div>
       </OriginalCanvas>
       <div className="build-sheet" ref={sheet} hidden aria-hidden="true"><i /><i /><i /><i /></div>
-      {phase === "building" && !steps.current.length ? <button type="button" className="build-hurry" disabled={hurry} onClick={() => setHurry(true)}>{hurry ? "Hurrying" : "Hurry up"}</button> : null}
+      {phase === "building" && !simple ? <button type="button" className="build-hurry" disabled={hurry} onClick={() => setHurry(true)}>{hurry ? "Hurrying" : "Hurry up"}</button> : null}
       <p className="build-said" role="status">{phase === "building" ? "The page is being built." : phase === "done" && run ? `Finished: ${STYLES.find(s => s.id === style)!.ask}.` : ""}</p>
-      <noscript><style>{".build .build-page { visibility: visible !important }"}</style></noscript>
+      <noscript><style>{".build-section .build-page { visibility: visible !important }"}</style></noscript>
     </section>
   );
 }

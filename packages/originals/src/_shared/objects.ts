@@ -181,9 +181,16 @@ function parseObj(text: string): Mesh {
   return { positions: new Float32Array(verts), indices: tris.length ? new Uint32Array(tris) : null };
 }
 
+/** The parts of a glTF file this reader uses. */
+interface Gltf {
+  accessors: Array<{ bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string }>;
+  bufferViews: Array<{ byteOffset?: number; byteStride?: number }>;
+  meshes?: Array<{ primitives?: Array<{ attributes?: { POSITION?: number }; indices?: number }> }>;
+}
+
 function parseGlb(buffer: ArrayBuffer): Mesh {
   const view = new DataView(buffer);
-  let offset = 12, json: any = null, bin: ArrayBuffer | null = null;
+  let offset = 12, json: Gltf | null = null, bin: ArrayBuffer | null = null;
   while (offset < view.byteLength) {
     const length = view.getUint32(offset, true), type = view.getUint32(offset + 4, true);
     const start = offset + 8;
@@ -194,14 +201,14 @@ function parseGlb(buffer: ArrayBuffer): Mesh {
   if (!json || !bin) throw new Error("GLB without JSON or BIN chunk");
   const positions: number[] = [], indices: number[] = [];
   const read = (accessorIndex: number) => {
-    const acc = json.accessors[accessorIndex], bv = json.bufferViews[acc.bufferView ?? 0];
+    const acc = json!.accessors[accessorIndex]!, bv = json!.bufferViews[acc.bufferView ?? 0]!;
     const comps = ({ SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 } as Record<string, number>)[acc.type] ?? 1;
-    const ctor = ({ 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array } as Record<number, any>)[acc.componentType];
+    const ctor = ({ 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array } as Record<number, typeof Float32Array | typeof Uint32Array | typeof Uint16Array | typeof Uint8Array>)[acc.componentType] ?? Float32Array;
     const stride = bv.byteStride ?? 0, base = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
     const out: number[] = [];
     if (!stride || stride === comps * ctor.BYTES_PER_ELEMENT) {
       const arr = new ctor(bin!, base, acc.count * comps);
-      for (let i = 0; i < arr.length; i++) out.push(arr[i]);
+      for (let i = 0; i < arr.length; i++) out.push(arr[i]!);
     } else {
       const dv = new DataView(bin!);
       for (let i = 0; i < acc.count; i++) for (let c = 0; c < comps; c++) out.push(dv.getFloat32(base + i * stride + c * 4, true));

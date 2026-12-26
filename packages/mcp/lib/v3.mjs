@@ -1,4 +1,4 @@
-// MCP v3: one index over Originals, Kit, runtime and theme, plus the tools that
+// MCP v3: one index over Sections, Originals, Kit, runtime and theme, plus the tools that
 // turn a goal into code: suggest, get_item, get_theme, add and compose.
 // Everything here is generated data (scripts/registry.mjs), so answers always
 // match the registry the CLI installs from.
@@ -6,6 +6,7 @@ import itemsData from "../data/items.json" with { type: "json" };
 import themeData from "../data/theme.json" with { type: "json" };
 import { getOriginal, originals, site, suggestOriginals } from "./originals.mjs";
 import { findKit, getKitComponent, kit } from "./kit.mjs";
+import { findSections, getSection } from "./sections.mjs";
 
 export const items = itemsData.items;
 export const theme = themeData;
@@ -15,11 +16,12 @@ const installCommand = names => `npx outcraft@latest add ${names.join(" ")}`;
 
 // ── suggest ──────────────────────────────────────────────────────────────
 
-/** Best Originals and Kit components for one goal, side by side. */
+/** Sections that fit one goal, then the best Originals and Kit components, side by side. */
 export function suggest(intent, { kind = "any", limit = 3, maxCost } = {}) {
   const out = { intent };
-  if (kind !== "kit") out.originals = suggestOriginals(intent, { limit, maxCost });
-  if (kind !== "original") out.kit = findKit(intent, limit).map(k => ({ ...k, kind: "kit" }));
+  if (kind === "any" || kind === "section") out.sections = findSections(intent, limit);
+  if (kind === "any" || kind === "original") out.originals = suggestOriginals(intent, { limit, maxCost });
+  if (kind === "any" || kind === "kit") out.kit = findKit(intent, limit).map(k => ({ ...k, kind: "kit" }));
   return out;
 }
 
@@ -56,10 +58,10 @@ export function resolve(names) {
 }
 
 function unknown(name) {
-  const near = itemNames.filter(n => items[n].kind === "original" || items[n].kind === "kit")
+  const near = itemNames.filter(n => ["section", "original", "kit"].includes(items[n].kind))
     .map(n => [n, distance(n, name)]).filter(([, d]) => d <= Math.max(2, name.length / 3))
     .sort((a, b) => a[1] - b[1]).slice(0, 3).map(([n]) => n);
-  return `There is no "${name}" in the registry.${near.length ? ` Did you mean ${near.join(", ")}?` : ""} Call suggest or list_originals / list_kit.`;
+  return `There is no "${name}" in the registry.${near.length ? ` Did you mean ${near.join(", ")}?` : ""} Call suggest or list_sections / list_originals / list_kit.`;
 }
 
 function distance(a, b) {
@@ -75,6 +77,13 @@ function distance(a, b) {
   return row[b.length];
 }
 
+/** A section's pictures: where each comes from, where it goes, and what it shows. */
+function pictures(item, folder) {
+  const about = new Map((getSection(item.name)?.pictures ?? []).map(p => [p.file, p]));
+  return (item.assets ?? []).map(a => ({ path: posixJoin(folder, a.path), url: new URL(a.url, `${site}/r/`).href, bytes: a.bytes, sha256: a.sha256, ...about.get(a.path.split("/").pop()) }))
+    .map(({ file, ...rest }) => rest);
+}
+
 /** One item of any kind, with what installing it brings along. */
 export function getItem(name) {
   name = canonical(name);
@@ -85,6 +94,7 @@ export function getItem(name) {
     name, kind: item.kind, title: item.title, description: item.description, install: installCommand([name]),
     installs: plan.map(i => i.name), files: plan.flatMap(i => i.files.map(f => `${f.root}/${f.path}`)),
   };
+  if (item.kind === "section") return { ...base, ...getSection(name), pictures: pictures(item, "public") };
   if (item.kind === "original") return { ...base, ...getOriginal(name) };
   if (item.kind === "kit" && getKitComponent(name)) return { ...base, ...getKitComponent(name) };
   return { ...base, meta: item.meta };
@@ -161,7 +171,7 @@ export function projectConfig({ framework = "next", src = true, alias = "@" } = 
   return {
     $schema: `${site}/r/config.schema.json`,
     framework,
-    paths: { components: at("components/outcraft"), lib: at("lib/outcraft") },
+    paths: { components: at("components/outcraft"), lib: at("lib/outcraft"), public: "public" },
     aliases: alias ? { lib: `${alias}/lib/outcraft`, components: `${alias}/components/outcraft` } : {},
     ...(framework === "next" ? { rsc: true } : {}),
   };
@@ -209,6 +219,7 @@ export function add(names, { framework = "next", src = true, alias = "@", skip =
     }
   }
   const top = names.map(n => items[n]).filter(Boolean);
+  const downloads = plan.filter(i => !skipped.has(i.name)).flatMap(i => pictures(i, config.paths.public).map(({ size, shows, ...p }) => ({ ...p, item: i.name })));
   return {
     command: installCommand(names),
     config: { path: "outcraft.json", content: JSON.stringify(config, null, 2) },
@@ -216,9 +227,12 @@ export function add(names, { framework = "next", src = true, alias = "@", skip =
     skipped: [...skipped].filter(n => plan.some(i => i.name === n)),
     npmDependencies: {},
     files,
-    usage: top.map(i => i.kind === "original" ? getOriginal(i.name)?.usage : getKitComponent(i.name)?.example).filter(Boolean),
+    ...(downloads.length ? { downloads } : {}),
+    usage: top.map(i => i.kind === "section" ? getSection(i.name)?.usage : i.kind === "original" ? getOriginal(i.name)?.usage : getKitComponent(i.name)?.example).filter(Boolean),
     notes: [
-      "Writing these files is exactly what the CLI does; nothing else needs installing (Outcraft items have no npm dependencies besides react).",
+      ...(downloads.length ? ["`downloads` are pictures, film and sound this answer can't carry. Fetch each url and save the bytes at its path, or the section will be blank. For example: curl --create-dirs -fo <path> <url>"] : []),
+      ...(top.some(i => i.kind === "section") ? ["A section is a finished design: render it across the full page width and don't wrap it in a card. Its README.md says how to change the words and make your own pictures."] : []),
+      `Writing these files${downloads.length ? " and saving the downloads" : ""} is exactly what the CLI does; nothing else needs installing (Outcraft items have no npm dependencies besides react).`,
       ...(top.some(i => i.kind === "kit") ? [`Import ${config.paths.components}/kit/base.css once (for example in your root layout) for the Kit tokens.`] : []),
       ...(top.some(i => i.kind === "original") ? ["Originals fill their parent: give the parent a size and position: relative. Keep real text in the DOM."] : []),
       "Pass skip: [names] for runtime items the project already has (core, gl, motion, react, kit-core, kit-base) to get only new files.",
@@ -306,8 +320,10 @@ export function compose(brief, { sections, maxOriginals = 3, maxCost = "high" } 
     sections: plan,
     install: installCommand(install),
     items: install,
+    finishedSections: findSections(brief, 2),
     theme: "Call get_theme with the brand's accent colour for a matching Kit theme.",
     rules: [
+      "finishedSections are whole designs that suit this brief, if any do. Read `avoid` first; if one fits, use it as that section instead of building one, leave out that section's own Original, and give it the full page width. Use at most one per page.",
       "At most one high-cost Original on screen at a time; the others pause off-screen automatically.",
       "Originals are decorative and aria-hidden: every headline, label and link stays real DOM text.",
       "Every Original has a reduced-motion state and a static fallback; nothing extra is needed for accessibility or no-WebGL devices.",

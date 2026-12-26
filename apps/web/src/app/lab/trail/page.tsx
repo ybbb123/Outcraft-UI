@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TrailScene } from "@/scenes/trail/TrailScene";
+import { TrailSection } from "@outcraft/sections/trail";
 
 export const metadata: Metadata = { title: "Trail", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function TrailPage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <TrailScene />
+      <TrailSection />
     </>
   );
 }

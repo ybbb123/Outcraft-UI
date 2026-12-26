@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HouseScene } from "@/scenes/house/HouseScene";
+import { HouseSection } from "@outcraft/sections/house";
 
 export const metadata: Metadata = { title: "House", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function HousePage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <HouseScene />
+      <HouseSection />
     </>
   );
 }

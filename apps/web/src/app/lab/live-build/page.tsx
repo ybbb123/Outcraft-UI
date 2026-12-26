@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BuildScene } from "@/scenes/build/BuildScene";
+import { LiveBuildSection } from "@outcraft/sections/live-build";
 
 export const metadata: Metadata = { title: "Build", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function BuildPage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <BuildScene />
+      <LiveBuildSection />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { currentInstallationPlan, getComponent, remoteRegistry, summary } from "./registry.mjs";
 import { getOriginal, getPreset, listOriginals, originals, site, suggestOriginals } from "./originals.mjs";
 import { findKit, getKitComponent, kit, listKit } from "./kit.mjs";
+import { listSections } from "./sections.mjs";
 import { add, compose, getItem, getTheme, itemNames, roles, suggest } from "./v3.mjs";
 
 const short = z.string().trim().max(100);
@@ -19,8 +20,9 @@ const itemName = z.string().trim().regex(/^[a-z0-9-]+$/).max(60);
 const framework = z.enum(["next", "vite", "react-router", "react"]);
 
 export function createMcpServer(load = remoteRegistry()) {
-  const server = new McpServer({ name: "outcraft-ui", title: "Outcraft UI", version: "3.0.0" }, {
+  const server = new McpServer({ name: "outcraft-ui", title: "Outcraft UI", version: "3.1.0" }, {
     instructions: [
+      "Outcraft Sections are finished website sections, each designed around one effect that proves its headline, with their own layout, words, pictures, phone version and no-WebGL version. Each suits one kind of business or moment: read `avoid` before using one, then replace its words and pictures with the user's own, following its README.",
       "Outcraft Originals are production GPU components (particles, fluids, glass, ferrofluid, kinetic type, transitions) installed as source with the outcraft CLI (npx outcraft add <slug>). Outcraft Kit is a set of accessible React components (select, combobox, menu, command palette, dialog, toast and more, plus AI-app components such as prompt input, streaming text and tool-call cards) installed the same way.",
       "Start with compose for a whole page brief (it returns a section plan with the Original and Kit components for each section), or suggest for one goal. get_item gives any item's schema, guidance, keyboard map and install; get_preset resolves ready params; get_theme turns a brand colour into Kit tokens.",
       "To install, run the returned `npx outcraft@latest add` command, or call add and write the returned files when you cannot run a shell. Render Originals inside a sized container and keep real text in the DOM.",
@@ -30,7 +32,7 @@ export function createMcpServer(load = remoteRegistry()) {
 
   server.registerTool("compose", {
     title: "Compose a page",
-    description: "Turn a page brief (for example 'landing page for an AI code-review tool, calm and premium' or 'photographer portfolio') into a section plan: each section's job, the Outcraft Original that suits it (or none, deliberately), the Kit components it is built from, and one install command for everything. Keeps to one high-cost effect per page.",
+    description: "Turn a page brief (for example 'landing page for an AI code-review tool, calm and premium' or 'photographer portfolio') into a section plan: each section's job, the Outcraft Original that suits it (or none, deliberately), the Kit components it is built from, and one install command for everything, plus any finished Outcraft Section that suits the brief. Keeps to one high-cost effect per page.",
     annotations: readOnly,
     inputSchema: {
       brief: z.string().trim().min(2).max(800),
@@ -41,12 +43,12 @@ export function createMcpServer(load = remoteRegistry()) {
   }, async ({ brief, ...options }) => result(compose(brief, options)));
 
   server.registerTool("suggest", {
-    title: "Suggest Originals and Kit components",
-    description: "Rank Outcraft Originals (GPU effects) and Kit components (accessible React UI) for one goal, such as 'hero that feels like the product is being built live' or 'dropdown with search'. Returns each match with a reason, preset or example, and install command.",
+    title: "Suggest Sections, Originals and Kit components",
+    description: "Find Outcraft Sections (finished sections for one subject, such as an optician or a relaunch), and rank Originals (GPU effects) and Kit components (accessible React UI) for one goal, such as 'hero that feels like the product is being built live' or 'dropdown with search'. Returns each match with a reason, preset or example, and install command.",
     annotations: readOnly,
     inputSchema: {
       intent: z.string().trim().min(2).max(400),
-      kind: z.enum(["any", "original", "kit"]).optional(),
+      kind: z.enum(["any", "section", "original", "kit"]).optional(),
       limit: z.number().int().min(1).max(8).optional(),
       maxCost: z.enum(["low", "medium", "high"]).optional(),
     },
@@ -54,7 +56,7 @@ export function createMcpServer(load = remoteRegistry()) {
 
   server.registerTool("get_item", {
     title: "Get any item",
-    description: "Get one registry item by name (an Original, Kit component, runtime package or theme): full schema or props, presets, guidance, keyboard map, accessibility notes, usage, what installing it brings along, and the install command.",
+    description: "Get one registry item by name (a Section, Original, Kit component, runtime package or theme): full schema or props, a Section's idea and picture instructions, presets, guidance, keyboard map, accessibility notes, usage, what installing it brings along, and the install command.",
     annotations: readOnly,
     inputSchema: { name: itemName },
   }, async ({ name }) => {
@@ -78,7 +80,7 @@ export function createMcpServer(load = remoteRegistry()) {
 
   server.registerTool("add", {
     title: "Get files to add",
-    description: "Return the exact files `npx outcraft add <names>` would write (paths for the project and imports already rewritten), plus outcraft.json, so you can install by writing files when you cannot run a shell. Nothing is written by this tool.",
+    description: "Return the exact files `npx outcraft add <names>` would write (paths for the project and imports already rewritten), plus outcraft.json, so you can install by writing files when you cannot run a shell. Sections also return `downloads`: pictures to save from their address. Nothing is written by this tool.",
     annotations: readOnly,
     inputSchema: {
       names: z.array(itemName).min(1).max(12),
@@ -91,6 +93,13 @@ export function createMcpServer(load = remoteRegistry()) {
     const out = add(names, options);
     return out.error ? failure(out.error) : result(out);
   });
+
+  server.registerTool("list_sections", {
+    title: "List Sections",
+    description: "List every finished Outcraft Section with its headline, the idea behind it, what it suits, when not to use it, the effect it is built around, how many pictures it needs and its install command.",
+    annotations: readOnly,
+    inputSchema: {},
+  }, async () => result({ site, sections: listSections() }));
 
   server.registerTool("suggest_originals", {
     title: "Suggest Originals",

@@ -1,11 +1,11 @@
 /* One idea: the page is the map, with the summit at the top and the car park at the bottom. Tip it back and the paper rises into the mountain. */
-.trail {
+.trail-section {
   --ink: #10313a; --red: #e0103a; --paper: #fffef8; --long: 2.4;
   position: relative; container-type: inline-size; overflow: clip; isolation: isolate; color: var(--ink);
   background: #dfe9f2;
   font: 500 16px/1.5 "Gill Sans", "Gill Sans Nova", "Gill Sans MT", "Trebuchet MS", sans-serif;
 }
-.trail :is(h1, h2, p, ol) { margin: 0; padding: 0; }
+.trail-section :is(h1, h2, p, ol) { margin: 0; padding: 0; }
 .trail-host { position: relative; z-index: 1; }
 .trail-page { position: relative; height: calc(100cqw * var(--long)); }
 .trail-map { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -18,8 +18,8 @@
 
 /* Set like the lettering on the map itself: ink, with the paper cleared around it. */
 .trail-head { position: absolute; left: 4cqw; top: 3.2cqw; width: 84cqw; }
-.trail h1, .trail-sky b { font-size: 11.4cqw; line-height: .86; font-weight: 700; letter-spacing: -.035em; }
-.trail h1 { max-width: 7em; -webkit-text-stroke: .07em var(--paper); paint-order: stroke fill; }
+.trail-section h1, .trail-sky b { font-size: 11.4cqw; line-height: .86; font-weight: 700; letter-spacing: -.035em; }
+.trail-section h1 { max-width: 7em; -webkit-text-stroke: .07em var(--paper); paint-order: stroke fill; }
 .trail-head p { margin-top: 2cqw; width: 19em; max-width: 100%; font-size: clamp(1.05rem, 1.55cqw, 1.7rem); line-height: 1.35; padding: .7em .9em .8em; background: var(--paper); border: 1.5px solid var(--ink); }
 
 .trail-stops { list-style: none; }
@@ -34,7 +34,7 @@
 /* The last card stands above its spot, clear of the bar. */
 .trail-stops li:last-child div { transform: translateY(calc(-100% + 1.6rem)); }
 .trail-stops li:last-child div::after { top: auto; bottom: 1.6rem; }
-.trail h2 { font-size: clamp(1.2rem, 1.75cqw, 2rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; }
+.trail-section h2 { font-size: clamp(1.2rem, 1.75cqw, 2rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; }
 .trail-stops span { white-space: nowrap; font-size: clamp(1rem, 1.25cqw, 1.4rem); }
 .trail-stops p { grid-column: 1 / -1; margin-top: .45rem; font-size: clamp(1rem, 1.2cqw, 1.35rem); line-height: 1.4; }
 .trail-stops a { grid-column: 1 / -1; justify-self: start; margin-top: .6rem; padding: .3rem 0; color: var(--ink); font-weight: 700; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 5px; }
@@ -43,46 +43,46 @@
 .trail-sky { background: linear-gradient(#4f93c4, #a9cde3 26%, #e6eef0 48%, #f6efe2); position: sticky; top: 0; z-index: 0; height: 100vh; height: 100svh; margin-bottom: -100vh; margin-bottom: -100svh; display: grid; justify-items: center; overflow: clip; }
 .trail-sky i { font-style: normal; }
 .trail-sky b { margin-top: 2.6svh; font-size: min(9.6cqw, 18svh); white-space: nowrap; color: #fff; opacity: 0; transform: translateY(12svh); transition: opacity .3s, transform .3s; }
-.trail[data-open="true"] .trail-sky b { opacity: 1; transform: none; transition: opacity 1.2s .9s, transform 1.8s .9s cubic-bezier(.2, .7, .2, 1); }
+.trail-section[data-open="true"] .trail-sky b { opacity: 1; transform: none; transition: opacity 1.2s .9s, transform 1.8s .9s cubic-bezier(.2, .7, .2, 1); }
 
 .trail-bar { position: sticky; bottom: 0; z-index: 3; width: max-content; margin: -5.6rem auto 0; padding-bottom: 1.6rem; display: flex; align-items: stretch; }
 .trail-bar p { min-width: 13.5rem; padding: .5rem 1.1rem; background: var(--paper); border: 1.5px solid var(--ink); border-right: 0; display: grid; align-content: center; line-height: 1.15; }
 .trail-bar b { font-size: 1.55rem; font-variant-numeric: tabular-nums; }
 .trail-bar button { min-height: 4rem; min-width: 11.5rem; padding: 0 1.5rem; border: 0; background: var(--red); color: #fff; font: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1; cursor: pointer; transition: background .2s; }
 .trail-bar button:hover { background: #b80a2d; }
-.trail :is(a, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.trail-section :is(a, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 /* The signs the mountain grows. */
-.trail .oc-sign { padding: .35rem .6rem .4rem; border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 500 .95rem/1.1 "Gill Sans", "Gill Sans Nova", "Gill Sans MT", "Trebuchet MS", sans-serif; }
-.trail .oc-sign:hover { background: var(--ink); color: var(--paper); }
-.trail [data-oc-overlay] { color: var(--ink) !important; }
+.trail-section .oc-sign { padding: .35rem .6rem .4rem; border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 500 .95rem/1.1 "Gill Sans", "Gill Sans Nova", "Gill Sans MT", "Trebuchet MS", sans-serif; }
+.trail-section .oc-sign:hover { background: var(--ink); color: var(--paper); }
+.trail-section [data-oc-overlay] { color: var(--ink) !important; }
 
 .trail-view { position: fixed; inset: 0; z-index: 2; background: #dfe9f2; }
 .trail-view img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
 
 @media (max-aspect-ratio: 1/1) {
-  .trail { --long: 7; }
+  .trail-section { --long: 7; }
   .trail-head { left: 5cqw; top: 6cqw; width: 90cqw; }
-  .trail h1 { font-size: 20.5cqw; }
+  .trail-section h1 { font-size: 20.5cqw; }
   .trail-head p { margin-top: 5cqw; width: auto; }
   .trail-stops div, .trail-stops [data-side] div { left: 5cqw; right: 5cqw; width: auto; transform: translateY(2.2rem); }
   .trail-stops div::after, .trail-stops [data-side] div::after { left: calc((45 + var(--x) * var(--long) * 100) * 1cqw - 1.5px); right: auto; top: calc(-2.2rem + 8px); width: 1.5px; height: calc(2.2rem - 9px); }
   .trail-stops li:last-child div { transform: translateY(calc(-100% - 2.2rem)); }
   .trail-stops li:last-child div::after { top: 100%; bottom: auto; }
-  .trail h2 { font-size: clamp(1.2rem, 3.2cqw, 2.4rem); }
-  .trail :is(.trail-head, .trail-stops) p { font-size: clamp(1rem, 2.4cqw, 1.7rem); }
+  .trail-section h2 { font-size: clamp(1.2rem, 3.2cqw, 2.4rem); }
+  .trail-section :is(.trail-head, .trail-stops) p { font-size: clamp(1rem, 2.4cqw, 1.7rem); }
   .trail-sky b { text-align: center; font-size: min(15.4cqw, 10svh); margin-top: 2svh; }
   .trail-sky i { display: block; }
   .trail-bar { width: min(90cqw, 30rem); margin: -5rem auto 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   .trail-bar p { min-width: 0; flex: 1; padding: .4rem .8rem; }
   .trail-bar button { min-width: 0; padding: 0 1.1rem; font-size: 1.1rem; }
-  .trail .oc-sign { font-size: .8rem; padding: .25rem .4rem .3rem; }
+  .trail-section .oc-sign { font-size: .8rem; padding: .25rem .4rem .3rem; }
 }
 @media (max-height: 480px) {
   .trail-bar { padding-bottom: .6rem; margin-top: -3.6rem; }
   .trail-bar p { padding: .2rem .8rem; }
   .trail-bar b { font-size: 1.2rem; }
   .trail-bar button { min-height: 3rem; }
-  .trail .oc-sign { padding: .1rem .35rem .15rem; font-size: .75rem; }
+  .trail-section .oc-sign { padding: .1rem .35rem .15rem; font-size: .75rem; }
 }
-@media (prefers-reduced-motion: reduce) { .trail *, .trail *::after { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .trail-section *, .trail-section *::after { transition: none !important; } }

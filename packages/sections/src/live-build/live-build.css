@@ -1,0 +1,140 @@
+/* One idea: the same words, designed again from nothing. This block is structure; each design below only sets its own look. */
+.build-section { --sans: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); --mono: var(--font-geist-mono, ui-monospace, Menlo, monospace); --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  position: relative; container-type: inline-size; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+.build-page { box-sizing: border-box; min-height: 100svh; display: grid; visibility: hidden; font-size: clamp(.95rem, 1.15cqw, 1.3rem); line-height: 1.4; animation: build-show 0s 6s forwards; }
+.build-section:not([data-phase="waiting"]) .build-page { visibility: visible; animation: none; }
+@keyframes build-show { to { visibility: visible; } }   /* if the script never arrives, the words still do */
+.build-section :is(h2, h3, p, dl, dd, ol) { margin: 0; padding: 0; }
+.build-section h2 { grid-area: head; text-wrap: balance; }
+.build-section h2 span { white-space: nowrap; }
+.build-lead { grid-area: lead; text-wrap: pretty; }
+.build-times { grid-area: times; }
+.build-times dd { font-variant-numeric: tabular-nums; }
+.build-ask { grid-area: ask; }
+.build-ask h3 { font: inherit; }
+.build-section button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 2.75rem; }
+.build-section button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.build-log { grid-area: log; list-style: none; font-variant-numeric: tabular-nums; }
+.build-log li { display: grid; grid-template-columns: 1fr 3.6em auto; gap: 1em; }
+.build-log b { font-weight: inherit; }
+.build-sheet { position: absolute; z-index: 5; box-sizing: border-box; background: var(--paper); border: 1.5px solid #315bff; }
+.build-sheet i { position: absolute; width: 7px; height: 7px; margin: -4.5px; background: #fff; border: 1.5px solid #315bff; }
+.build-sheet i:nth-child(1) { left: 0; top: 0; } .build-sheet i:nth-child(2) { right: 0; top: 0; } .build-sheet i:nth-child(3) { left: 0; bottom: 0; } .build-sheet i:nth-child(4) { right: 0; bottom: 0; }
+.build-section .build-hurry { position: fixed; z-index: 6; right: 1rem; bottom: 1rem; padding: 0 1.1rem; border-radius: 99px; background: #16161a; color: #fff; font: 500 .9rem/1 var(--sans); box-shadow: 0 0 0 1px rgb(255 255 255 / .22); }
+.build-section .build-hurry:disabled { opacity: .7; cursor: default; }
+.build-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* 1. The first one: one flat green, everything hung from a single line. */
+.build-section, .build-sheet[data-style="first"] { --paper: #b9efc9; --ink: #06301f; }
+.build-section[data-style="first"] .build-page { padding: clamp(1.4rem, 2.6cqw, 3.2rem); gap: 0 2.6cqw; grid-template: "head head head" 1fr "lead times log" auto "ask ask log" auto / 1.15fr 1fr 1.25fr; }
+.build-section[data-style="first"] h2 { max-width: 11ch; font-size: min(10.6cqw, 19svh); font-weight: 700; line-height: .86; letter-spacing: -.065em; }
+.build-section[data-style="first"] .build-lead { padding-top: 1.1em; border-top: 2px solid; font-size: 1.12em; line-height: 1.32; }
+.build-section[data-style="first"] .build-times { padding-top: 1.1em; border-top: 2px solid; display: grid; gap: .7em; align-content: start; }
+.build-section[data-style="first"] .build-times dd { font-size: 2.3em; font-weight: 600; line-height: 1; letter-spacing: -.04em; }
+.build-section[data-style="first"] .build-log { padding-top: 1.1em; border-top: 2px solid; }
+.build-section[data-style="first"] .build-log li { padding: .36em 0; border-bottom: 1px solid rgb(6 48 31 / .25); }
+.build-section[data-style="first"] .build-log li:first-child { padding-top: 0; }
+.build-section[data-style="first"] .build-ask { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding-top: 1.8em; }
+.build-section[data-style="first"] .build-ask h3 { margin-right: .5em; font-weight: 600; }
+.build-section[data-style="first"] .build-ask button { padding: 0 1.05em; border-radius: 99px; background: rgb(6 48 31 / .1); }
+.build-section[data-style="first"] .build-ask button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* 2. Louder: the headline takes the room and the rest stands in a black strip. */
+.build-section[data-style="louder"], .build-sheet[data-style="louder"] { --paper: #ffe500; --ink: #0b0b0b; }
+.build-section[data-style="louder"] .build-page { grid-template: "head head head head" 1fr "times lead ask log" auto / 1.05fr 1fr 1fr 1.35fr; }
+.build-section[data-style="louder"] .build-page::before { content: ""; grid-area: 2 / 1 / -1 / -1; background: var(--ink); }
+.build-section[data-style="louder"] .build-page > :not(h2) { color: var(--paper); padding: 1.6em 1.8em 1.9em; }
+.build-section[data-style="louder"] h2 { align-self: center; padding: .05em .16em .08em; font-size: min(13.4cqw, 17.5svh); font-weight: 900; line-height: .79; letter-spacing: -.075em; text-transform: uppercase; }
+.build-section[data-style="louder"] .build-times { display: grid; gap: .8em; align-content: start; font-weight: 700; }
+.build-section[data-style="louder"] .build-times dd { font-size: 2.7em; font-weight: 900; line-height: .95; letter-spacing: -.06em; }
+.build-section[data-style="louder"] .build-lead { font-size: 1.15em; font-weight: 700; line-height: 1.2; }
+.build-section[data-style="louder"] .build-ask { display: grid; align-content: start; justify-items: start; font-weight: 700; }
+.build-section[data-style="louder"] .build-ask button { min-height: 0; padding: .06em .25em; margin-left: -.25em; font-size: 1.5em; font-weight: 900; line-height: 1.12; letter-spacing: -.045em; }
+.build-section[data-style="louder"] .build-ask button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.build-section[data-style="louder"] .build-log { font-weight: 600; }
+.build-section[data-style="louder"] .build-log li { padding: .22em 0; }
+.build-section[data-style="louder"] button:focus-visible { outline-color: var(--paper); }
+
+/* 3. Calmer: less of everything, and room around it. */
+.build-section[data-style="calmer"], .build-sheet[data-style="calmer"] { --paper: #e8e9f0; --ink: #44495c; }
+.build-section[data-style="calmer"] .build-page { padding: 12svh 1.5rem 7svh; grid-template: "head" auto "lead" auto "times" auto "ask" 1fr "log" auto / min(34rem, 100%); justify-content: center; font-size: 1rem; line-height: 1.6; }
+.build-section[data-style="calmer"] h2 { font-size: clamp(1.9rem, 3.1cqw, 3.2rem); font-weight: 300; line-height: 1.22; letter-spacing: -.025em; }
+.build-section[data-style="calmer"] .build-lead { padding-top: 1.5em; }
+.build-section[data-style="calmer"] .build-times { display: flex; gap: 3.2em; padding-top: 2.4em; }
+.build-section[data-style="calmer"] .build-times dd { font-weight: 300; font-size: 1.5em; }
+.build-section[data-style="calmer"] .build-ask { display: flex; flex-wrap: wrap; align-content: start; gap: 0 1.6em; padding-top: 2.4em; }
+.build-section[data-style="calmer"] .build-ask h3 { width: 100%; }
+.build-section[data-style="calmer"] .build-ask button { padding: 0; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: .4em; }
+.build-section[data-style="calmer"] .build-ask button[aria-pressed="true"] { text-decoration-color: currentColor; }
+.build-section[data-style="calmer"] .build-log { padding-top: 2em; font-size: .9em; line-height: 1.9; }
+
+/* 4. A newspaper: rules, columns and a drop cap. */
+.build-section[data-style="newspaper"], .build-sheet[data-style="newspaper"] { --paper: #eeece5; --ink: #191817; }
+.build-section[data-style="newspaper"] .build-page { padding: clamp(1.2rem, 2.2cqw, 2.6rem) clamp(1.2rem, 3.4cqw, 4.5rem) clamp(1.4rem, 2.6cqw, 3rem); font-family: var(--serif); font-size: clamp(1rem, 1.22cqw, 1.4rem); grid-template: "times times times" auto "head head head" 1fr "lead log ask" auto / 1.15fr 1.2fr 1fr; }
+.build-section[data-style="newspaper"] .build-times { display: flex; justify-content: space-between; padding: .5em 0; border-top: 5px solid; border-bottom: 1px solid; }
+.build-section[data-style="newspaper"] .build-times div { display: flex; gap: .4em; }
+.build-section[data-style="newspaper"] h2 { align-self: center; text-align: center; padding: .16em 0 .2em; font-size: min(9.6cqw, 20svh); font-weight: 700; line-height: .92; letter-spacing: -.04em; }
+.build-section[data-style="newspaper"] .build-lead { padding: 1.1em 1.6em 0 0; border-top: 1px solid; font-size: 1.22em; line-height: 1.34; }
+.build-section[data-style="newspaper"] .build-lead::first-letter { float: left; margin: .06em .08em 0 0; font-size: 3.5em; font-weight: 700; line-height: .76; }
+.build-section[data-style="newspaper"] .build-log { padding: 1.2em 1.6em 0; border-top: 1px solid; border-inline: 1px solid; }
+.build-section[data-style="newspaper"] .build-log li { padding: .3em 0; border-bottom: 1px dotted; }
+.build-section[data-style="newspaper"] .build-ask { padding: 1.2em 0 0 1.6em; border-top: 1px solid; display: grid; justify-items: start; align-content: start; }
+.build-section[data-style="newspaper"] .build-ask h3 { font-weight: 700; }
+.build-section[data-style="newspaper"] .build-ask button { min-height: 0; padding: .18em 0; font-style: italic; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.build-section[data-style="newspaper"] .build-ask button[aria-pressed="true"] { font-style: normal; font-weight: 700; text-decoration: none; }
+
+/* 5. After dark: a clock radio. The time is the light in the room. */
+.build-section[data-style="dark"], .build-sheet[data-style="dark"] { --paper: #0d0705; --ink: #ff5a36; }
+.build-section[data-style="dark"] .build-page { padding: clamp(1.4rem, 3.4cqw, 4.5rem); gap: 0 5cqw; font-family: var(--mono); grid-template: "times times" 1fr "head log" auto "lead ask" auto / 1fr 1fr; color: #d9826b; }
+.build-section[data-style="dark"] .build-times { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.build-section[data-style="dark"] .build-times div:first-child { display: flex; gap: 1ch; padding-top: 1em; }
+.build-section[data-style="dark"] .build-times [data-clock] dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.build-section[data-style="dark"] .build-times [data-clock] dd { color: var(--ink); font-size: min(19.2cqw, 44svh); font-weight: 500; line-height: .84; letter-spacing: -.075em; margin-left: -.05em; text-shadow: 0 0 .06em rgb(255 90 54 / .55), 0 0 .4em rgb(255 60 20 / .32); }
+.build-section[data-style="dark"] h2 { color: var(--ink); font-size: min(3.5cqw, 6.4svh); font-weight: 500; line-height: 1.08; letter-spacing: -.055em; }
+.build-section[data-style="dark"] .build-lead { padding-top: 1.4em; max-width: 46ch; }
+.build-section[data-style="dark"] .build-log li { padding: .24em 0; }
+.build-section[data-style="dark"] .build-ask { display: flex; flex-wrap: wrap; align-content: start; gap: .1em 1.8ch; padding-top: 1.4em; }
+.build-section[data-style="dark"] .build-ask h3 { width: 100%; }
+.build-section[data-style="dark"] .build-ask button { min-height: 2.2em; padding: 0; }
+.build-section[data-style="dark"] .build-ask button[aria-pressed="true"] { color: var(--ink); text-shadow: 0 0 .6em rgb(255 60 20 / .7); }
+
+@media (hover: hover) {
+  .build-section[data-style="first"] .build-ask button:not([aria-pressed="true"]):hover { background: rgb(6 48 31 / .2); }
+  .build-section[data-style="louder"] .build-ask button:not([aria-pressed="true"]):hover { background: rgb(255 229 0 / .25); }
+  .build-section[data-style="calmer"] .build-ask button:hover { text-decoration-color: currentColor; }
+  .build-section[data-style="newspaper"] .build-ask button:hover { text-decoration-thickness: 2px; }
+  .build-section[data-style="dark"] .build-ask button:hover { color: var(--ink); }
+}
+
+/* Phones and narrow columns: one column, each design keeping its own order. */
+@container (max-width: 52rem) {
+  .build-section .build-page { font-size: 1rem; }
+  .build-section .build-ask button { min-height: 2.75rem !important; }
+  .build-section[data-style="first"] .build-page { padding: 1.4rem 1.25rem 1.6rem; grid-template: "head" 1fr "lead" auto "ask" auto "times" auto "log" auto / 100%; }
+  .build-section[data-style="first"] h2 { font-size: min(17.8cqw, 15svh); padding-bottom: .3em; }
+  .build-section[data-style="first"] .build-times { display: flex; gap: 2.2em; margin-top: 1.6em; }
+  .build-section[data-style="first"] .build-times dd { font-size: 1.9em; }
+  .build-section[data-style="first"] .build-log { margin-top: 1.4em; border-top: 0; padding-top: 0; }
+  .build-section[data-style="first"] .build-ask h3 { width: 100%; }
+  .build-section[data-style="louder"] .build-page { grid-template: "head" 1fr "ask" auto "times" auto "lead" auto "log" auto / 100%; }
+  .build-section[data-style="louder"] .build-page > :not(h2) { padding: 1.3rem 1.25rem; }
+  .build-section[data-style="louder"] .build-page > :not(h2) + :not(h2) { padding-top: .2rem; }
+  .build-section[data-style="louder"] .build-page > .build-ask { padding-top: 1.3rem; }
+  .build-section[data-style="louder"] h2 { font-size: min(20cqw, 16.5svh); }
+  .build-section[data-style="louder"] h2 span { white-space: normal; }
+  .build-section[data-style="louder"] .build-times { display: flex; gap: 1.6em; }
+  .build-section[data-style="louder"] .build-times dd { font-size: 2.1em; }
+  .build-section[data-style="louder"] .build-ask button { font-size: 1.6em; }
+  .build-section[data-style="calmer"] .build-page { padding-top: 9svh; }
+  .build-section[data-style="newspaper"] .build-page { grid-template: "times" auto "head" auto "lead" auto "ask" auto "log" auto / 100%; }
+  .build-section[data-style="newspaper"] .build-times { font-size: .86em; }
+  .build-section[data-style="newspaper"] h2 { font-size: 15.4cqw; padding: .32em 0 .36em; }
+  .build-section[data-style="newspaper"] .build-lead { padding-right: 0; }
+  .build-section[data-style="newspaper"] .build-ask { margin-top: 1.3em; padding-left: 0; grid-template-columns: 1fr 1fr; }
+  .build-section[data-style="newspaper"] .build-ask h3 { grid-column: 1 / -1; }
+  .build-section[data-style="newspaper"] .build-log { margin-top: 1.2em; padding-inline: 0; border-inline: 0; }
+  .build-section[data-style="dark"] .build-page { grid-template: "times" auto "head" 1fr "lead" auto "ask" auto "log" auto / 100%; }
+  .build-section[data-style="dark"] .build-times [data-clock] dd { font-size: 21.2cqw; }
+  .build-section[data-style="dark"] h2 { align-self: end; padding-top: 1.2em; font-size: 9.6cqw; }
+  .build-section[data-style="dark"] .build-log { padding-top: 1.6em; font-size: .88em; }
+}

@@ -30,7 +30,7 @@
   },
   "headers": [
     {
-      "source": "/assets/(.*)",
+      "source": "/(assets|outcraft)/(.*)",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",

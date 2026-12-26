@@ -3,6 +3,7 @@ import type { Controller } from "@outcraft/core";
 import { clothBanner } from "@outcraft/originals/cloth-banner";
 import { OriginalCanvas } from "@outcraft/react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import "../base.css";
 import "./festival.css";
 
 /** The Beaufort scale, as the festival sees it. The number is the slider's value. */
@@ -28,14 +29,14 @@ const CLOUDS = [[1, 4, 6, 40, 1], [2, 46, 23, 24, 0.7], [3, 78, 3, 46, 1.15], [2
 const between = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const windAt = (force: number) => force < 3 ? force * 0.13 : 0.39 + (force - 3) * 0.24;
 
-export function FestivalScene({ files = "/assets/scenes/festival" }: { files?: string }) {
+export function FestivalSection({ files = "/outcraft/festival" }: { files?: string }) {
   const root = useRef<HTMLElement>(null), rain = useRef<HTMLCanvasElement>(null), tent = useRef<HTMLImageElement>(null), strips = useRef<HTMLDivElement>(null);
   const cloth = useRef<Controller<typeof clothBanner.schema> | null>(null), wanted = useRef(START);
   const [force, setForce] = useState(START);
   const [frame, setFrame] = useState<{ shape: "wide" | "tall"; size: number; place: [number, number] } | null>(null);
   const [still, setStill] = useState(false), [plain, setPlain] = useState(false);
   const name = useId(), whole = Math.round(force), [title, note] = FORCES[whole]!;
-  wanted.current = force;
+  useEffect(() => { wanted.current = force; }, [force]);
 
   // The pole stands between the words and the right edge, or on the left of an upright screen. The flag takes what is left.
   useEffect(() => {
@@ -131,7 +132,7 @@ export function FestivalScene({ files = "/assets/scenes/festival" }: { files?: s
   };
 
   return (
-    <section className="festival" ref={root} aria-labelledby={`${name}-title`}>
+    <section className="outcraft-section festival-section" ref={root} aria-labelledby={`${name}-title`}>
       <div className="festival-sky" aria-hidden="true">
         <div className="festival-clouds">{CLOUDS.map(([picture, left, top, width], i) => <img key={i} className="festival-cloud" src={`${files}/cloud-${picture}.webp`} alt="" style={{ top: `${top}%`, width: `calc(${width}cqw * var(--puff, 1))`, transform: `translateX(${left}cqw)` }} />)}</div>
         <div className="festival-storm" style={{ backgroundImage: `url(${files}/storm.webp)` }} />

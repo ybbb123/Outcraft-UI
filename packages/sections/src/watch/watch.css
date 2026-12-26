@@ -1,5 +1,5 @@
 /* One idea: everything outside the watch is colourless, and the only colour is what the liquid uncovers. */
-.watch {
+.watch-section {
   --ground: #e3e6e8; --ink: #17181a; --ruby: #b3092c; --leather: #29292a;
   position: relative; height: 100svh; min-height: 34rem; overflow: hidden; container-type: size;
   background: var(--ground); color: var(--ink);
@@ -22,8 +22,8 @@
 .watch-words button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @container (max-aspect-ratio: 1/1) { .watch-words button { background: #fff; color: var(--ink); } }
 @media (hover: hover) { .watch-words button:hover { background: var(--ruby); color: #fff; } }
-.watch[data-flooded] .watch-words { color: #fff; }
-.watch[data-flooded] .watch-words button { background: #fff; color: var(--ruby); }
+.watch-section[data-flooded] .watch-words { color: #fff; }
+.watch-section[data-flooded] .watch-words button { background: #fff; color: var(--ruby); }
 
 /* Upright screens: the strap runs down into the panel that holds the words. */
 @container (max-aspect-ratio: 1/1) {
@@ -32,5 +32,5 @@
   .watch-words h2 { font-size: clamp(2rem, 10.5cqw, 5rem); }
   .watch-words p { margin: 0; font-size: 1rem; color: #c9cbcd; }
 }
-@media (prefers-reduced-motion: reduce) { .watch *, .watch { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .watch-section *, .watch-section { transition: none !important; } }
 .watch-hands .watch-movement { position: absolute; left: -2%; top: -2%; width: 104%; height: 104%; translate: none; }

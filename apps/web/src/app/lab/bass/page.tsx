@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BassScene } from "@/scenes/bass/BassScene";
+import { BassSection } from "@outcraft/sections/bass";
 
 export const metadata: Metadata = { title: "Bass", robots: { index: false } };
 
@@ -8,7 +8,7 @@ export default function BassPage() {
   return (
     <>
       <style>{"body > :not(main):not(script):not(style) { display: none !important }"}</style>
-      <BassScene />
+      <BassSection />
     </>
   );
 }

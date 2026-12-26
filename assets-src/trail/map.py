@@ -4,8 +4,8 @@ The trail's mountain, as a printed map and as a shape. Everything is made up: no
   land.webp                       the same map with the country either side of the page, for the 3D view
   heights.webp                    how high the ground is: red is the coarse part, green the fine part (lossless)
   light.webp                      where a low morning sun falls, with real cast shadows; mid grey changes nothing
-  route.json                      the path as an SVG path and its stops, in page units (x from the middle, y down, 1 = page height)
-The pictures go in public/assets/scenes/trail, route.json next to TrailScene.tsx.
+  route.ts                        the path as an SVG path and its stops, in page units (x from the middle, y down, 1 = page height)
+The pictures go in apps/web/public/outcraft/trail, route.ts in packages/sections/src/trail.
   view-wide.jpg / view-tall.jpg   not made here: screenshots of the tipped page (1600x1000 and 390x844) with .trail-bar hidden, for browsers without WebGL
 Usage: python assets-src/trail/map.py <outdir> [preview]     (needs numpy and pillow; about two minutes)
 To make your own: replace `shape()` with any height map, move STOPS, and keep PAGE and LAND in step with the scene's.
@@ -145,7 +145,8 @@ metres = np.hypot(np.hypot(*np.diff(ROUTE, axis=0).T) * 6200, np.diff(RH)).sum()
 stops = {}
 for n, p in STOPS.items():
     i = int(np.argmin(np.hypot(ROUTE[:, 0] - p[0], ROUTE[:, 1] - p[1]))); stops[n] = dict(x=round(float(ROUTE[i, 0]), 4), y=round(float(ROUTE[i, 1]), 4), along=round(i / 419, 3), metres=int(round(RH[i])))
-json.dump(dict(path="M" + "L".join(f"{x * 1000:.1f} {y * 1000:.1f}" for x, y in ROUTE), heights=[int(v) for v in RH[::7]], stops=stops, km=round(metres / 1000, 1)), open(f"{out}/route.json", "w"))
+ts = json.dumps(dict(path="M" + "L".join(f"{x * 1000:.1f} {y * 1000:.1f}" for x, y in ROUTE), heights=[int(v) for v in RH[::7]], stops=stops, km=round(metres / 1000, 1)), separators=(",", ":"))
+open(f"{out}/route.ts", "w").write("/** Written by assets-src/trail/map.py: the path in page units, its height at even steps, and the stops. */\nexport const ROUTE = " + ts + ";\n")
 print(json.dumps(stops), round(metres / 1000, 1), "km")
 
 rain = flow(M); streams = np.clip((np.log(rain + 1) - 4.6) / 2.6, 0, 1) * (M < 1700)

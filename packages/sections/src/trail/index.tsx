@@ -3,10 +3,11 @@ import type { Controller } from "@outcraft/core";
 import { pageFlythrough } from "@outcraft/originals/page-flythrough";
 import { OriginalCanvas } from "@outcraft/react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import ROUTE from "./route.json";
+import { ROUTE } from "./route";
+import "../base.css";
 import "./trail.css";
 
-/** From the summit down, as they lie on the page. Positions and heights come from `route.json`, which the map's script writes. */
+/** From the summit down, as they lie on the page. Positions and heights come from `route.ts`, which the map's script writes. */
 const STOPS = [
   { id: "top", name: "The Great Aunt", text: "Sign the visitors’ book. It’s in the biscuit tin, under the big stone.", side: "right" },
   { id: "elbow", name: "The Elbow", text: "Hands out of pockets. It’s the only place on the hill you’ll need them.", side: "left" },
@@ -21,7 +22,7 @@ const CLIMB = at("top").metres - at("park").metres;
 /** The page and the country round it, in page heights. Keep in step with LAND in `assets-src/trail/map.py`. */
 const LAND = { landTall: 1.56, landTop: 0.3, relief: 0.35 } as const;
 
-export function TrailScene({ files = "/assets/scenes/trail" }: { files?: string }) {
+export function TrailSection({ files = "/outcraft/trail" }: { files?: string }) {
   const root = useRef<HTMLElement>(null), here = useRef<SVGGElement>(null), height = useRef<HTMLElement>(null), place = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false), [plain, setPlain] = useState(false);
   const flight = useRef(0);
@@ -83,7 +84,7 @@ export function TrailScene({ files = "/assets/scenes/trail" }: { files?: string 
   };
 
   return (
-    <section ref={root} className="trail" data-open={open} data-plain={plain} aria-labelledby="trail-title">
+    <section ref={root} className="outcraft-section trail-section" data-open={open} data-plain={plain} aria-labelledby="trail-title">
       <div className="trail-sky" aria-hidden="true"><b>See the <i>whole climb.</i></b></div>
       <OriginalCanvas original={pageFlythrough} params={params} className="trail-host" maxDpr={1.75} onReady={(c: Controller<typeof pageFlythrough.schema>) => setPlain(c.fallback)}>
         <div className="trail-page">

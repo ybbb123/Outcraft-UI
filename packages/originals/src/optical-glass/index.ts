@@ -182,7 +182,7 @@ export const opticalGlass = defineOriginal({
     let params: Params = initial;
     let program: Program | null = null, glasses: Program | null = null, defocus: Program | null = null;
     let soft: RenderTarget | null = null, sharp: RenderTarget | null = null, softDirty = true, softened = -1;
-    let scene: Texture = gl.texture({ mipmaps: false, flipY: true });
+    const scene: Texture = gl.texture({ mipmaps: false, flipY: true });
     let width = 1, height = 1, sceneDirty = true, imageEl: HTMLImageElement | null = null, imageSrc = "";
     const res = new Float32Array(2), lens = new Float32Array(2), orbit = new Float32Array(4), sceneScale = new Float32Array([1, 1]);
     const sx = new Spring(0, { stiffness: 90, damping: 15 }), sy = new Spring(0, { stiffness: 90, damping: 15 });
