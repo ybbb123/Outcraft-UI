@@ -38,7 +38,28 @@ class Runtime {
   private readonly scaleListeners = new Set<() => void>();
   private shared: { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; users: number } | null = null;
   private tierCache: Quality | null = null;
-  readonly images = new Map<string, Promise<HTMLImageElement>>();
+  private readonly images = new Map<string, Promise<HTMLImageElement>>();
+
+  /**
+   * One download per address, however many effects ask for it. It lives here and not in the effect because
+   * a cached picture's handlers would otherwise keep every effect that ever loaded one alive.
+   */
+  loadImage(src: string): Promise<HTMLImageElement> {
+    const known = this.images.get(src);
+    if (known) return known;
+    const promise = new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.decoding = "async";
+      img.onload = () => { img.onload = img.onerror = null; if (once) this.images.delete(src); resolve(img); };
+      img.onerror = () => { img.onload = img.onerror = null; this.images.delete(src); reject(new Error(`Failed to load image ${src}`)); };
+      img.src = src;
+    });
+    // Pictures made on the page (blob:, data:) are used once; a failed one may work next time.
+    const once = /^(blob|data):/.test(src);
+    this.images.set(src, promise);
+    return promise;
+  }
 
   add(task: Task) {
     this.tasks.add(task);

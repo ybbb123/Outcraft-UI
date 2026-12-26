@@ -157,21 +157,7 @@ export function mount<S extends Schema>(element: HTMLElement, original: Original
       needsFrame = true;
       runtime.wake();
     },
-    loadImage(src) {
-      let promise = runtime.images.get(src);
-      if (!promise) {
-        promise = new Promise((resolveImage, reject) => {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.decoding = "async";
-          img.onload = () => resolveImage(img);
-          img.onerror = () => reject(new Error(`Failed to load image ${src}`));
-          img.src = src;
-        });
-        runtime.images.set(src, promise);
-      }
-      return promise;
-    },
+    loadImage: src => runtime.loadImage(src),
   };
 
   function init(): boolean {

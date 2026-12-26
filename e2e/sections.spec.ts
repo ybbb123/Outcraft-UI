@@ -50,6 +50,8 @@ test.describe("bass", () => {
   for (const [name, setup] of [["with WebGL", async () => {}], ["without WebGL", noWebGL]] as const)
     test(`the liquid follows the bass and lies flat without it, ${name}`, async ({ page }) => {
       await setup(page);
+      // Small, because test browsers draw the liquid without a graphics chip.
+      await page.setViewportSize({ width: 480, height: 420 });
       await page.goto("/lab/bass");
       await page.waitForTimeout(500);
       expect(await now(page)).toBeLessThan(0.05);
