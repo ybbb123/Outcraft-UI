@@ -145,3 +145,43 @@ test.describe("festival", () => {
   test("does the same with reduced motion", async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); await check(page); });
   test("does the same without WebGL", async ({ page }) => { await noWebGL(page); await check(page); await expect(page.locator(".festival-paper")).toBeVisible(); });
 });
+
+test.describe("trail", () => {
+  const tip = (page: Page) => page.getByRole("button", { name: "Tip the map back" });
+  const flat = (page: Page) => page.getByRole("button", { name: "Lay the map flat" });
+  const check = async (page: Page) => {
+    await page.goto("/lab/trail");
+    await expect(page.getByRole("heading", { name: "See the whole climb." })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await tip(page).focus();
+    await page.keyboard.press("Enter");
+    // Tipping walks you down to the car park, and every stop grows a sign.
+    await expect.poll(() => page.evaluate(() => Math.round(document.documentElement.scrollHeight - innerHeight - scrollY)), { timeout: 8000 }).toBeLessThan(3);
+    const hut = page.getByRole("button", { name: /Halfway Hut/ });
+    await expect(hut).toBeVisible({ timeout: 12_000 });
+    await expect(page.getByRole("link", { name: "Book a bunk, £28" })).toBeHidden();
+    // A sign lays the map flat at its own stop.
+    await hut.focus();
+    await page.keyboard.press("Enter");
+    await expect(tip(page)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Book a bunk, £28" })).toBeInViewport({ timeout: 8000 });
+    await expect(page.locator(".trail-map")).toBeVisible();
+  };
+  test("the map tips up into the mountain and a sign takes you back, by keyboard", async ({ page }) => check(page));
+  test("does the same with reduced motion", async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); await check(page); });
+  test("shows a picture of the mountain without WebGL", async ({ page }) => {
+    await noWebGL(page);
+    await page.goto("/lab/trail");
+    await tip(page).click();
+    await expect(page.getByRole("img", { name: /The whole mountain/ })).toBeVisible();
+    await flat(page).click();
+    await expect(page.getByRole("img", { name: /The whole mountain/ })).toHaveCount(0);
+  });
+  test("shows the picture too if the heights can't load", async ({ page }) => {
+    await page.route("**/heights.webp", r => r.abort());
+    await page.goto("/lab/trail");
+    await page.waitForLoadState("networkidle");
+    await tip(page).click();
+    await expect(page.getByRole("img", { name: /The whole mountain/ })).toBeVisible();
+  });
+});

@@ -59,3 +59,18 @@ test("fly-through without motion switches at once", async ({ page }) => {
   await page.waitForTimeout(120);
   await expect(page.locator("[data-outcraft-content] h2").first()).toHaveCSS("transform", /matrix3d/);
 });
+
+test("a finger passing over the home page preview doesn't turn it into a scroll box; a tap does", async ({ page }) => {
+  await page.goto("/");
+  const host = page.locator("[data-outcraft-host]", { hasText: "Things for a table" });
+  await host.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1000);
+  const traps = () => host.evaluate(h => /auto|scroll/.test(getComputedStyle(h).overflowY));
+  const finger = (type: string) => host.evaluate((h, t) => { h.querySelector("[data-outcraft-content] > *")!.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerType: "touch", isPrimary: true })); }, type);
+  expect(await traps()).toBe(false);
+  await finger("pointerdown");
+  await page.waitForTimeout(400);
+  expect(await traps()).toBe(false);
+  await host.evaluate(h => h.querySelector("[data-outcraft-content] > *")!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect.poll(traps).toBe(true);
+});
