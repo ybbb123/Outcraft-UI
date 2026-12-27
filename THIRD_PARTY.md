@@ -9,6 +9,7 @@ None of the Originals, Kit or CLI source is copied from another project. If that
 ## Used on the website only
 
 - **Lenis** by darkroom.engineering, MIT licence: smooth scrolling. Installed from npm; no Original, Kit component or CLI install includes it.
+- **Puppeteer** (`puppeteer-core`) by Google, Apache-2.0 licence: takes the page picture for `/try`, on the server. Installed from npm.
 
 ## Pictures
 

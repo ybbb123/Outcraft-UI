@@ -9,6 +9,8 @@ const schema = {
   text: p.text("OUTCRAFT\\nSUMMER 27", { label: "Text", group: "Print", maxLength: 40 }),
   image: p.image("", { label: "Image", group: "Print" }),
   hang: p.select("banner", ["banner", "flag", "sheet"] as const, { label: "Hang", group: "Cloth", description: "banner: pinned along the top. flag: on a pole at the left. sheet: held at four corners." }),
+  size: p.number(1, { min: 0.4, max: 1.6, step: 0.01, label: "Size", group: "Cloth" }),
+  place: p.vec2([0.5, 0.5], { min: 0, max: 1, label: "Place", group: "Cloth", description: "Where the middle of the flat cloth sits, from the left and from the top." }),
   wind: p.number(0.5, { min: 0, max: 2, step: 0.01, label: "Wind", group: "Air" }),
   gusts: p.number(0.6, { min: 0, max: 1.5, step: 0.01, label: "Gusts", group: "Air" }),
   weight: p.number(1, { min: 0.3, max: 2.5, step: 0.01, label: "Weight", group: "Cloth", description: "Heavier cloth hangs straighter and swings slower." }),
@@ -22,6 +24,7 @@ const schema = {
   glow: p.number(0.8, { min: 0, max: 1.5, step: 0.01, label: "Translucency", group: "Look", description: "Sunlight showing through the cloth." }),
   shadow: p.number(0.7, { min: 0, max: 1, step: 0.01, label: "Wall shadow", group: "Look" }),
   background: p.color("#efe6d8", { label: "Wall", group: "Look" }),
+  backdrop: p.select("wall", ["wall", "none"] as const, { label: "Backdrop", group: "Look", description: "wall: a plaster wall that catches the shadow. none: open air, so your own page shows behind the cloth." }),
 };
 type Params = ParamsOf<typeof schema>;
 
@@ -83,13 +86,14 @@ void main() {
   if (side < 0.0) col *= 0.8;
   col *= uLight;
   col = mix(col, 1.0 - exp(-col * 1.35), smoothstep(0.6, 1.4, max(col.r, max(col.g, col.b))));
-  o = vec4(sqrt(col), 1.0);
+  float a = clamp(hem / max(fwidth(hem), 1e-5) + 0.25, 0.0, 1.0);
+  o = vec4(sqrt(col) * a, a);
 }`;
 
 const FLAT = `${HEADER} out vec4 o; void main() { o = vec4(1.0); }`;
 const WALL = `${HEADER}${HASH}${NOISE}
 in vec2 vUv; out vec4 o;
-uniform sampler2D uSoft; uniform vec3 uBg, uRod; uniform float uAspect, uShadow, uHang, uPx; uniform vec4 uBox;
+uniform sampler2D uSoft; uniform vec3 uBg, uRod; uniform float uAspect, uShadow, uHang, uPx, uBare; uniform vec4 uBox;
 float rodAt(vec2 p, vec2 a, vec2 b, float r) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return length(p - a - d * t) - r; }
 void main() {
   vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
@@ -109,6 +113,7 @@ void main() {
   vec3 col = wall * mix(vec3(1.0), vec3(0.46, 0.50, 0.62), s);
   float a = clamp(0.5 - d / uPx, 0.0, 1.0), ny = clamp(across, -1.0, 1.0);
   vec3 rod = uRod * uRod * (0.35 + 0.9 * max(ny * 0.65 + sqrt(1.0 - ny * ny) * 0.7, 0.0)) + pow(max(1.0 - abs(ny - 0.45), 0.0), 14.0) * 0.8;
+  if (uBare > 0.5) { o = vec4(sqrt(rod) * a, a); return; }
   col = mix(col, rod, a);
   o = vec4(sqrt(col) + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
@@ -120,7 +125,7 @@ export const clothBanner = defineOriginal({
   description:
     "A sewn banner in full sun. It hangs from a brass rod, a flag pole or four cords, catches gusts on whichever fold faces the wind, and gives way under your hand. Sunlight rakes across the weave, glows through the folds that turn away, and throws the cloth's real shadow on the wall behind.",
   medium: "Verlet cloth · wind on surface normals · translucent weave shading · projected shadow",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["tactile", "festive", "warm", "editorial"],
     capability: ["simulation", "image", "typography", "3d"],
@@ -135,6 +140,7 @@ export const clothBanner = defineOriginal({
     sheet: { hang: "sheet", wind: 0.5, push: 2, cloth: "#fbf7ee", ink: "#1b3bff", background: "#d9e4dc", glow: 1.1 },
     silk: { weight: 0.45, stiffness: 0.35, sheen: 1.3, wind: 0.6, drape: 0.85, cloth: "#ff7fb0", ink: "#7a0f2e", background: "#ffe3ea" },
     canvas: { weight: 2, stiffness: 0.95, sheen: 0.08, wind: 0.45, drape: 0.2, cloth: "#f4ecda", ink: "#14352a", background: "#c9d6c4" },
+    "open air": { hang: "flag", backdrop: "none", wind: 1, weight: 0.8, cloth: "#ffcf1a", ink: "#0c2350" },
     night: { cloth: "#2f49ff", ink: "#f3f0ff", background: "#17171f", light: 1.3, shadow: 0.5 },
   },
   reducedMotion: "static",
@@ -143,7 +149,7 @@ export const clothBanner = defineOriginal({
     summary: "A printed cloth banner, flag or sheet simulated in wind; the cursor pushes the fabric.",
     use: ["Event, festival and sports pages", "Campaign and fashion heroes", "A playful announcement"],
     avoid: ["Text that must be read while it moves (keep prints bold and short)", "Tiny containers"],
-    notes: ["image: any CORS-enabled image becomes the print.", "The simulation is a 60×40 grid on the CPU.", "Reduced motion: the cloth settles and stays still."],
+    notes: ["image: any CORS-enabled image becomes the print.", "The simulation is a 60×40 grid on the CPU.", "backdrop: none leaves the canvas empty around the cloth. Give the page behind it a sky.", "A flag with wind: 0 hangs limp against its pole; from about 0.3 it flies.", "Reduced motion: the cloth settles in a steady wind and stays still."],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
@@ -172,34 +178,43 @@ export const clothBanner = defineOriginal({
       { location: 1, data: uvs, size: 2 },
       { location: 2, data: shade, size: 4, dynamic: true },
     ], index.length, raw.TRIANGLES, index);
-    let aspect = 1, w = 1, h = 1, hangKey = "", t = 0;
-    const springs: [number, number, number, number][] = [];
+    let aspect = 1, w = 1, h = 1, hangKey = "", t = 0, flow = 0, cx = 0, cy = 0;
+    // Springs as flat arrays: which two knots, how far apart they rest, and how much of the pull each takes.
+    let links = 0;
+    const ends = new Uint16Array(N * 12), long = new Float32Array(N * 6), pullA = new Float32Array(N * 6), pullB = new Float32Array(N * 6);
     let hvx = 0, hvy = 0, settled = 0, carry = 0;
 
+    const topOf = () => cy + (params.hang === "sheet" ? h / 2 : params.place[1] === 0.5 ? Math.min(0.42, h / 2 + 0.03) : h / 2);
     function layout() {
-      const key = `${params.hang}|${aspect.toFixed(3)}|${params.drape}|${params.stiffness}|${subj.aspect.toFixed(3)}`;
+      const key = `${params.hang}|${aspect.toFixed(3)}|${params.drape}|${params.stiffness}|${subj.aspect.toFixed(3)}|${params.size}|${params.place}|${ctx.reducedMotion ? params.wind : ""}`;
       if (key === hangKey) return;
       hangKey = key;
       if (ctx.reducedMotion) settled = 0;
       // Cloth sized to the frame, keeping the print's aspect.
       const sa = subj.aspect || 1.5;
-      const fit = params.hang === "flag" ? 0.68 : 0.8;
+      const fit = (params.hang === "flag" ? 0.68 : 0.8) * params.size;
       w = Math.min(aspect * fit, fit * sa); h = w / sa;
-      const x0 = -w / 2, y0 = params.hang === "sheet" ? h / 2 : Math.min(0.42, h / 2 + 0.03);
+      cx = (params.place[0] - 0.5) * aspect; cy = 0.5 - params.place[1];
+      const x0 = cx - w / 2, y0 = topOf();
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
         const i = y * COLS + x;
         rest[i * 3] = x0 + (x / (COLS - 1)) * w; rest[i * 3 + 1] = y0 - (y / (ROWS - 1)) * h; rest[i * 3 + 2] = 0;
         // Gather the held edge a little: the spare cloth has to go somewhere, so it falls in folds.
         const u = x / (COLS - 1), v = y / (ROWS - 1), slack = params.drape * 0.05;
-        const gx = rest[i * 3]! * (1 - (params.hang === "flag" ? 0 : slack)), gy = params.hang === "flag" ? (rest[i * 3 + 1]! - y0 + h / 2) * (1 - slack) + y0 - h / 2 : rest[i * 3 + 1]!;
+        const gx = cx + (rest[i * 3]! - cx) * (1 - (params.hang === "flag" ? 0 : slack)), gy = params.hang === "flag" ? (rest[i * 3 + 1]! - y0 + h / 2) * (1 - slack) + y0 - h / 2 : rest[i * 3 + 1]!;
         const gz = params.drape * (params.hang === "flag" ? Math.sin(v * 15) * 0.006 : Math.sin(u * 30 + Math.sin(u * 9) * 1.5) * (params.hang === "banner" ? 0.004 + v * 0.02 : 0.01));
         P.set([gx, gy, gz], i * 3); prev.set([gx, gy, gz], i * 3);
         pinned[i] = params.hang === "banner" ? (y === 0 ? 1 : 0)
           : params.hang === "flag" ? (x === 0 ? 1 : 0)
           : ((x === 0 || x === COLS - 1) && (y === 0 || y === ROWS - 1) ? 1 : 0);
       }
-      springs.length = 0;
-      const link = (a: number, b: number, give = 1) => springs.push([a, b, Math.hypot(rest[a * 3]! - rest[b * 3]!, rest[a * 3 + 1]! - rest[b * 3 + 1]!), give]);
+      links = 0;
+      const link = (a: number, b: number, give = 1) => {
+        const fa = pinned[a] ? 0 : 1, fb = pinned[b] ? 0 : 1, sum = fa + fb;
+        if (!sum) return;
+        ends[links * 2] = a * 3; ends[links * 2 + 1] = b * 3; long[links] = Math.hypot(rest[a * 3]! - rest[b * 3]!, rest[a * 3 + 1]! - rest[b * 3 + 1]!);
+        pullA[links] = give * fa / sum; pullB[links] = give * fb / sum; links++;
+      };
       const bend = 0.04 + params.stiffness * 0.22;
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
         const i = y * COLS + x;
@@ -214,17 +229,20 @@ export const clothBanner = defineOriginal({
     function simulate(dt: number, px: number, py: number, pin: number, pvx: number, pvy: number) {
       const g = -1.1, damping = 0.992, flag = params.hang === "flag", W = params.wind, m = 1 / params.weight;
       const gust = 1 + params.gusts * (0.55 * Math.sin(t * 0.83) * Math.sin(t * 0.37 + 1) + 0.3 * Math.sin(t * 1.9 + 0.4));
+      // A flag's ripples run along it with the wind, and a gale holds it out: only light air lets it fold.
+      const blow = flag ? Math.max(gust, 0.45) : gust, ripple = 1.5 / (1 + W * 0.75), hold = 0.55 + 0.15 * Math.min(W, 2);
+      flow += dt * (0.8 + W * 1.3);
       const far = Math.exp(-dt * 30);
       hvx = hvx * far + pvx * (1 - far); hvy = hvy * far + pvy * (1 - far);
       for (let i = 0; i < N; i++) {
         if (pinned[i]) continue;
         const k = i * 3, x = P[k]!, y = P[k + 1]!, z = P[k + 2]!, vx = x - prev[k]!, vy = y - prev[k + 1]!, vz = z - prev[k + 2]!;
         // Air: a breeze with slow swells and smaller eddies riding along it. It only pushes on the face it meets.
-        const eddy = Math.sin(x * 4.2 - t * 2.1 + Math.sin(y * 3 + t * 0.7)) * 0.6 + Math.sin(x * 9.5 + y * 6 - t * 4.4) * 0.28;
-        const ux = (flag ? 2.6 : 0.16) * W * gust, uy = eddy * 0.18 * W, uz = (flag ? eddy * 1.5 : 0.3 * gust - 0.12 + eddy * (0.35 + params.gusts)) * W;
+        const eddy = flag ? Math.sin(x * 7 - flow * 4.6 + Math.sin(y * 4 + flow * 0.8) * 0.9) * 0.62 + Math.sin(x * 15 + y * 5 - flow * 9.5) * 0.3 : Math.sin(x * 4.2 - t * 2.1 + Math.sin(y * 3 + t * 0.7)) * 0.6 + Math.sin(x * 9.5 + y * 6 - t * 4.4) * 0.28;
+        const ux = (flag ? 2.6 : 0.16) * W * blow, uy = eddy * 0.18 * W, uz = (flag ? eddy * ripple : 0.3 * gust - 0.12 + eddy * (0.35 + params.gusts)) * W;
         const nx = normals[k]!, ny = normals[k + 1]!, nz = normals[k + 2]!;
         const face = (ux - vx * 50) * nx + (uy - vy * 50) * ny + (uz - vz * 50) * nz;
-        let ax = nx * face * 2.6 * m + (flag ? ux * 0.55 * m : 0), ay = g + ny * face * 2.6 * m, az = nz * face * 2.6 * m;
+        let ax = nx * face * 2.6 * m + (flag ? ux * hold * m : 0), ay = g + ny * face * 2.6 * m, az = nz * face * 2.6 * m;
         if (pin > 0) {
           // A hand on the cloth: it presses in, and drags the cloth the way it moves.
           const dx = x - px, dy = y - py, f = params.push * pin * Math.exp(-(dx * dx + dy * dy) / 0.014) * m;
@@ -235,14 +253,12 @@ export const clothBanner = defineOriginal({
       }
       const iters = Math.round(5 + params.stiffness * 7);
       for (let it = 0; it < iters; it++) {
-        for (const [a, b, len, give] of springs) {
-          const ka = a * 3, kb = b * 3;
-          const dx = P[kb]! - P[ka]!, dy = P[kb + 1]! - P[ka + 1]!, dz = P[kb + 2]! - P[ka + 2]!;
-          const d = Math.hypot(dx, dy, dz) || 1e-6;
-          const diff = ((d - len) / d) * 0.5 * give;
-          const wa = pinned[a] ? 0 : 1, wb = pinned[b] ? 0 : 1, sum = wa + wb || 1;
-          P[ka] = P[ka]! + dx * diff * (wa / sum) * 2; P[ka + 1] = P[ka + 1]! + dy * diff * (wa / sum) * 2; P[ka + 2] = P[ka + 2]! + dz * diff * (wa / sum) * 2;
-          P[kb] = P[kb]! - dx * diff * (wb / sum) * 2; P[kb + 1] = P[kb + 1]! - dy * diff * (wb / sum) * 2; P[kb + 2] = P[kb + 2]! - dz * diff * (wb / sum) * 2;
+        for (let i = 0; i < links; i++) {
+          const a = ends[i * 2]!, b = ends[i * 2 + 1]!;
+          const dx = P[b]! - P[a]!, dy = P[b + 1]! - P[a + 1]!, dz = P[b + 2]! - P[a + 2]!;
+          const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, off = 1 - long[i]! / d, fa = off * pullA[i]!, fb = off * pullB[i]!;
+          P[a] = P[a]! + dx * fa; P[a + 1] = P[a + 1]! + dy * fa; P[a + 2] = P[a + 2]! + dz * fa;
+          P[b] = P[b]! - dx * fb; P[b + 1] = P[b + 1]! - dy * fb; P[b + 2] = P[b + 2]! - dz * fb;
         }
       }
     }
@@ -270,8 +286,22 @@ export const clothBanner = defineOriginal({
       geometry.write(0, P); geometry.write(2, shade);
     }
 
+    // Cloth folds over itself, so its squares are drawn from the furthest to the nearest.
+    const quads = index.length / 6, SLOTS = 128, slot = new Uint8Array(quads), starts = new Uint16Array(SLOTS + 1), sorted = new Uint16Array(index.length);
+    function order() {
+      let lo = 1e9, hi = -1e9;
+      for (let i = 2; i < P.length; i += 3) { if (P[i]! < lo) lo = P[i]!; if (P[i]! > hi) hi = P[i]!; }
+      const k = (SLOTS - 1) / Math.max(hi - lo, 1e-6);
+      starts.fill(0);
+      for (let q = 0; q < quads; q++) { const s = slot[q] = Math.floor(((P[index[q * 6]! * 3 + 2]! + P[index[q * 6 + 5]! * 3 + 2]!) / 2 - lo) * k); starts[s + 1] = starts[s + 1]! + 1; }
+      for (let s = 0; s < SLOTS; s++) starts[s + 1] = starts[s + 1]! + starts[s]!;
+      for (let q = 0; q < quads; q++) { const at = starts[slot[q]!]!; starts[slot[q]!] = at + 1; for (let j = 0; j < 6; j++) sorted[at * 6 + j] = index[q * 6 + j]!; }
+      raw.bindVertexArray(geometry.vao); raw.bufferSubData(raw.ELEMENT_ARRAY_BUFFER, 0, sorted); raw.bindVertexArray(null);
+    }
+
     return {
-      resize(cw, chh) { aspect = cw / chh; layout(); },
+      // Sharpness changes round the size a little; that must not hang the cloth afresh.
+      resize(cw, chh) { if (Math.abs(cw / chh / aspect - 1) > 0.01) aspect = cw / chh; layout(); },
       update(next, changed) {
         params = next;
         if (changed.some(k => k === "image" || k === "subject" || k === "text" || k === "cloth" || k === "ink")) sync();
@@ -283,32 +313,34 @@ export const clothBanner = defineOriginal({
         const dt = Math.min(frame.delta, 1 / 30);
         t += dt;
         const px = (pt.x - 0.5) * aspect, py = pt.y - 0.5;
-        // Reduced motion: let it settle under gravity alone, then hold still.
         // Fixed steps from real time, so the wind blows alike on every display.
         carry = Math.min(carry + dt, 1 / 30);
         const due = Math.floor(carry * 120 + 1e-3);
         carry = Math.max(0, carry - due / 120);
-        const sub = ctx.reducedMotion ? (settled++ < 1 ? 160 : 0) : settled++ < 1 ? 90 : due;
-        const wind = params.wind;
-        if (ctx.reducedMotion) params = { ...params, wind: 0, gusts: 0 };
+        const sub = ctx.reducedMotion ? (settled++ < 1 ? 300 : 0) : settled++ < 1 ? 90 : due;
+        // Reduced motion: it settles in a steady wind (a banner in none), then holds still.
+        const kept = params;
+        if (ctx.reducedMotion) params = { ...params, wind: params.hang === "flag" ? params.wind : 0, gusts: 0 };
         for (let i = 0; i < sub; i++) simulate(1 / 120, px, py, !ctx.reducedMotion && pt.inside ? 1 : 0, pt.vx * aspect, pt.vy);
-        if (ctx.reducedMotion) params = { ...params, wind };
-        upload();
+        params = kept;
+        upload(); order();
         const bg = rgb(params.background), hang = params.hang === "banner" ? 0 : params.hang === "flag" ? 1 : 2;
+        const bare = params.backdrop === "none";
         raw.disable(raw.CULL_FACE);
-        if (params.shadow > 0) {
+        if (params.shadow > 0 && !bare) {
           shift[0] = 0.55; shift[1] = -0.6; shift[2] = 0.085;
           soft.render(aspect, () => { flat.use().uniforms({ uAspect: aspect, uShift: shift }); geometry.draw(); });
         }
         shift.fill(0); cloth[0] = w; cloth[1] = h;
-        const top = params.hang === "sheet" ? h / 2 : Math.min(0.42, h / 2 + 0.03);
-        box[0] = -w / 2; box[1] = top; box[2] = w; box[3] = h;
-        if (params.hang === "banner") { box[0] *= 1 - params.drape * 0.05; box[2] *= 1 - params.drape * 0.05; }
+        box[2] = params.hang === "banner" ? w * (1 - params.drape * 0.05) : w; box[0] = cx - box[2] / 2; box[1] = topOf(); box[3] = h;
         ctx.output();
-        wall.use().uniforms({ uSoft: soft.texture, uBg: bg, uRod: ROD, uAspect: aspect, uShadow: params.shadow, uHang: hang, uPx: 1 / frame.height, uBox: box });
+        if (bare) gl.clear();
+        wall.use().uniforms({ uSoft: soft.texture, uBg: bg, uRod: ROD, uAspect: aspect, uShadow: params.shadow, uHang: hang, uPx: 1 / frame.height, uBox: box, uBare: bare ? 1 : 0 });
         gl.fullscreen();
         program.use().uniforms({ uTex: subj.texture, uAspect: aspect, uShift: shift, uSheen: params.sheen, uGlow: params.glow, uLight: params.light, uHang: hang, uCloth: cloth, uBg: bg });
+        raw.enable(raw.BLEND); raw.blendFunc(raw.ONE, raw.ONE_MINUS_SRC_ALPHA);
         geometry.draw();
+        raw.disable(raw.BLEND);
       },
       dispose() { geometry.dispose(); },
     };

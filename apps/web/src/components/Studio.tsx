@@ -5,6 +5,7 @@ import { decodeParams, defaults, diff, encodeParams, type Controller, type Param
 import { getOriginal } from "@outcraft/originals";
 import { Select } from "@outcraft/kit";
 import { OriginalCanvas } from "@outcraft/react";
+import { sectionHref, sections } from "@/lib/sections";
 import { COST_DETAIL, componentName, installCommand, SITE_URL } from "@/lib/site";
 import { CopyButton, useCopy } from "./CopyButton";
 import { Icon } from "./Icon";
@@ -16,6 +17,7 @@ const titleCase = (s: string) => ACRONYMS.has(s) ? s.toUpperCase() : s.replace(/
 
 export function Studio({ slug }: { slug: string }) {
   const original = getOriginal(slug)!;
+  const home = sections.find(s => s.effect === slug);
   const schema = original.schema as Schema;
   const [values, setValues] = useState<Values>(() => defaults(schema));
   const [preset, setPreset] = useState<string | null>(Object.keys(original.presets)[0] ?? null);
@@ -114,7 +116,7 @@ export function Studio({ slug }: { slug: string }) {
       <aside className="panel" aria-label="Controls">
         <div className="panel__head">
           <h1>{original.name}</h1>
-          <p>{original.tagline} <Link href="/originals" style={{ color: "var(--stone)" }}>All Originals</Link></p>
+          <p>{original.tagline} {home ? <Link href={sectionHref(home.slug)} style={{ color: "var(--stone)" }}>See it in a finished section</Link> : <Link href="/sections" style={{ color: "var(--stone)" }}>See the finished sections</Link>}</p>
           <div className="pills" role="group" aria-label="Presets" style={{ marginTop: 6 }}>
             {Object.keys(original.presets).map(name => (
               <button key={name} type="button" className="pill" aria-pressed={preset === name} onClick={() => applyPreset(name)}>{titleCase(name)}</button>

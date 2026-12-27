@@ -28,7 +28,7 @@ export default function KitIndex() {
       <header className="page-head wrap">
         <h1>The Kit</h1>
         <div className="page-head__aside">
-          <p>{total} components built to the same standard as the Originals. Everything on this page is live: open the menus, type, drag.</p>
+          <p>{total} everyday components. The Kit has retired from the catalogue, so nothing new is coming, but everything here still works and still installs. Outcraft now makes <Link href="/sections">finished sections</Link>.</p>
           <div className="page-head__actions">
             <CopyChip light text="npx outcraft@latest add kit" label="Copy install command for the whole Kit">npx outcraft add kit</CopyChip>
             <Link className="btn btn--sm btn--ghost" href="/kit/remix">Remix the theme <Icon name="arrow" /></Link>

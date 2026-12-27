@@ -10,6 +10,7 @@ const schema = {
   drag: p.number(0.5, { min: 0, max: 1, step: 0.01, label: "Viscosity", group: "Field", description: "How far the pool trails behind the magnet." }),
   pulse: p.number(0, { min: 0, max: 160, step: 1, unit: "bpm", label: "Pulse", group: "Field", description: "Rhythmic surges, in beats per minute. 0 disables." }),
   roam: p.boolean(true, { label: "Roaming magnet", group: "Field", description: "The magnet wanders on its own while the pointer is away." }),
+  reach: p.number(1, { min: 0, max: 1, step: 0.01, label: "Reach", group: "Field", description: "How far from the middle the pointer can pull the pool. Lower it to keep the pool clear of your text." }),
   background: p.color("#d9d7d2", { label: "Surface", group: "Light" }),
   key: p.color("#ffffff", { label: "Key light", group: "Light" }),
   rimA: p.color("#ffffff", { label: "Left strip", group: "Light" }),
@@ -232,7 +233,7 @@ export const ferrofluid = defineOriginal({
   description:
     "A puddle of ferrofluid under studio light. Your pointer is the magnet: the pool swells and slides after it, and once the field passes the real liquid's threshold a hexagonal crown of spikes breaks out, fanning along the field lines. Softboxes, neighbouring spikes and the table itself show up in the reflections. Click to send a surge through the crown.",
   medium: "WebGL2 · raymarched liquid · Rosensweig threshold · softbox reflections",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["dark", "luxurious", "uncanny", "cinematic", "tactile"],
     capability: ["raymarching", "3d", "shader", "physics"],
@@ -307,7 +308,7 @@ export const ferrofluid = defineOriginal({
         let tx = 0, tz = 0, target = 0.9;
         const hit = ptr.inside && ptr.idle < 4 ? pointerToPlane(ptr.x, ptr.y) : null;
         const limit = Math.min(2.2, 1.25 * (width / height));
-        if (hit) { tx = Math.max(-limit, Math.min(limit, hit[0])); tz = Math.max(-1.6, Math.min(1.3, hit[1])); target = ptr.down ? 1.3 : 1; }
+        if (hit) { tx = Math.max(-limit, Math.min(limit, hit[0])) * params.reach; tz = Math.max(-1.6, Math.min(1.3, hit[1])) * params.reach; target = ptr.down ? 1.3 : 1; }
         else if (params.roam) {
           tx = Math.sin(t * 0.41) * Math.min(0.5, limit * 0.4); tz = Math.sin(t * 0.29 + 1.4) * 0.25;
           target = 0.94 + 0.16 * Math.sin(t * 0.7);

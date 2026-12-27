@@ -2,17 +2,19 @@
 
 What is planned, in rough order. Nothing here is promised by a date.
 
-## Next: Kit, larger components
+## Next
 
-These need more than the 4 KB budget allows and get their own design pass:
+- **Try it with just an address**: [/try](https://outcraft-ui.vercel.app/try) works on a screenshot you choose. Next, type the address and it takes the picture for you.
 
-- **Date picker and calendar**: range selection, locale-aware weeks, keyboard grid navigation, time input.
-- **Data table**: sorting, column resizing, row selection, virtualised rows, sticky headers, keyboard cell navigation.
-- **Charts**: line, bar, area and sparkline, drawn with the same tokens and springs, accessible as data tables.
+## More sections, when the idea is good enough
 
-## Later
+A section ships only if its headline stops working when you take the effect away. These have an idea that might pass:
 
-- More DOM-driven Originals built on the `core` DOM bridge (the three shipped so far: Agentic Build, Page Fly-through, Paper Fold).
+- **A cabin to rent**: click the view and winter opens from that point (Portal Transition).
+- **An ink maker**: write with it before you buy it (Ink Bleed Type).
+- **A science museum**: a galaxy that becomes a shell that becomes DNA (Particle Morph).
 
-- A Figma library generated from the same tokens.
-- Vue and Svelte adapters for the Originals (they already run without React through `mount()`).
+## Not planned
+
+- More everyday components. The Kit keeps working, but it is finished.
+- Effects without a section to live in.

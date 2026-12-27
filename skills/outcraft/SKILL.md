@@ -1,94 +1,91 @@
 ---
 name: outcraft
-description: Add Outcraft Originals (real-time GPU and DOM effects such as particle morphing, fluid, glass, ferrofluid, cursor swarms that build the page, 3D fly-throughs, spiral galleries, dot-matrix reveals, shatter, cloth and paper folds) and Outcraft Kit components (accessible React select, combobox, menu, command palette, dialog, sheet, toast and AI-app parts such as prompt input, streaming text and tool-call cards) to a React or TypeScript project. Use when the user wants a showpiece effect, a page planned around effects, or a polished, accessible UI control, instead of hand-writing one.
+description: Add a finished, memorable website section to a React project and make it the user's own. Each Outcraft section is designed around one real-time effect that proves its headline (a watch dial you wipe to see the movement, a heat camera over a house, a page that agents build live, magnetic liquid that shows bass, glasses that bring a page into focus, an old site you smash to reach the new one, a line-up on a flag in the wind, a mountain trail map that tips into 3D). Use when the user wants a hero or landing page section people remember, is relaunching a site, or wants one of these effects, instead of hand-writing one.
 ---
 
-# Outcraft Originals
+# Outcraft sections
 
-Outcraft Originals are production GPU components installed as source you own with the `outcraft` CLI. Each one is defined by a typed schema: every prop has a type, range and default, and named presets cover the common looks. Do not hand-write an imitation of one; install it.
+A section is finished: layout, words, colours, pictures, phone version and one effect. The effect proves the headline. Your job is to pick the right one, then replace the words and pictures until nothing of ours is left. Do not hand-write an imitation; install it.
 
 ## Choose
 
-If an MCP server named `outcraft-ui` is connected, use it instead of guessing:
+Work out the one thing the page has to say, as a sentence. Then match the sentence, not the subject or the colours.
 
-- A whole page ("landing page for an AI code-review tool, calm and premium"): call `compose`. It returns each section's job, the Original that suits it (or none, deliberately), the Kit components it needs and one install command.
-- One goal ("hero that feels like it is being built live", "dropdown with search"): call `suggest`.
-- Then `get_item` for the full schema, guidance or keyboard map, `get_preset` for ready params, and `get_theme` with the brand's accent colour for matching Kit tokens.
+| What they have to say | Section | Use it for | Pick another if |
+| --- | --- | --- | --- |
+| “The best part is on the inside.” | `watch` | A product whose best part is hidden inside it: a watch, an engine, a speaker, a shoe | The inside is not worth looking at, or you can’t show the real one |
+| “You can’t see the problem, but it’s costing you.” | `house` | Home insulation, heat pumps, windows, energy surveys | You can’t make a second picture that lines up with the first |
+| “Our product does the work in front of you.” | `live-build` | AI products that make or change things: site builders, coding agents, design tools | Your product doesn’t build anything; then it is only a trick |
+| “You have to feel this one.” | `bass` | Speakers, headphones, a record, a club, a sound engineer | You have no music you may use |
+| “We make things clear.” | `optician` | Opticians, glasses, contact lenses, eye tests | The words must be readable at once without touching anything |
+| “We’ve started again.” | `relaunch` | A redesign, a rebrand, a new version, a new name | The old one was good, or customers still love it |
+| “We’re on, whatever the weather.” | `festival` | Festivals, outdoor events, sports days, races | The words on the flag must always be readable: at force 0 they hang in folds |
+| “It’s a long way, and worth it.” | `trail` | A walk, a ride, a race route, a national park | The route is flat or has fewer than four stops |
 
-Without MCP, read `https://outcraft-ui.vercel.app/llms.txt` or `/r/originals.json`, or pick from this table:
+If an MCP server named `outcraft-ui` is connected, call `suggest` with the goal, then `get_item` for the full guidance. Without it, read `https://outcraft-ui.vercel.app/llms.txt`.
 
-| Need | Original | Cost |
-| --- | --- | --- |
-| Words, shapes or 3D objects formed from moving particles | `particle-morph` | high |
-| Living colour background you can paint | `fluid-canvas` | medium |
-| Glass over imagery or type: refraction, dispersion | `optical-glass` | medium |
-| A headline with physical, playful motion | `elastic-type` | low |
-| Step from one picture, slide or route to the next through a portal, ink, burn, ripple or tunnel | `portal-transition` | low |
-| A dark, premium showpiece that rises to the cursor | `ferrofluid` | high |
-| A product screenshot that resolves out of glowing dots | `dot-matrix-reveal` | low |
-| A technical backdrop of lines bending around the cursor | `warped-grid` | low |
-| An image that flows like liquid under the finger | `liquid-distortion` | medium |
-| An infrared camera held over a picture, with palettes and live readout | `thermal-lens` | low |
-| A liquid trail that reveals a second image (plaster → finished piece) | `liquid-cursor-reveal` | medium |
-| A portfolio on bending sheets winding through 3D | `spiral-gallery` | medium |
-| Cursors that build the real page live (AI and builder products) | `agentic-build` | low |
-| A normal scrolling page with a button that tips it back into a 3D fly-through, content still clickable | `page-flythrough` | medium |
-| Type written in wet ink that bleeds along paper fibres | `ink-bleed-type` | medium |
-| A picture on glass that shatters where you tap and falls away to the next, or mends (404s too) | `shatter` | low |
-| A print on real, wind-blown cloth | `cloth-banner` | low |
-| Sections that arrive folded and open crease by crease | `paper-fold` | low |
+- If none fits, say so and design the section normally. A forced effect is worse than none.
+- The test: if your headline works just as well with the effect taken away, it is the wrong section.
+- Use one on a page, two at most. If everything astonishes, nothing is remembered.
+- `trail` is a whole page with its own `h1`. The rest are sections with an `h2`.
 
 ## Install
 
 ```bash
 npx outcraft@latest init   # once: finds the framework, source folder and path alias
-npx outcraft@latest add <slug>
+npx outcraft@latest add <name>
 ```
 
-Without a shell, call the MCP `add` tool: it returns the exact files the CLI would write (paths and imports already set for the project), plus `outcraft.json`. Write them as given.
-
-This writes `components/outcraft/<slug>/` and the shared runtime in `lib/outcraft/` (about 13 KB gzipped, installed once). Imports use the project's path alias when it has one and relative paths otherwise.
-
-## Use
+This writes the section to `components/outcraft/sections/<name>/`, its effect to `components/outcraft/<effect>/`, its pictures to `public/outcraft/<name>/` and the shared runtime to `lib/outcraft/`. Without a shell, call the MCP `add` tool: it returns the same files and the address of each picture to save. Write them as given.
 
 ```tsx
-import { FluidCanvas } from "@/components/outcraft/fluid-canvas";
+import { WatchSection } from "@/components/outcraft/sections/watch";
+
+<WatchSection />
+```
+
+Give it the full width. It sets its own height, colours and type, so do not wrap it in a padded container.
+
+## Make it theirs
+
+1. Read `components/outcraft/sections/<name>/README.md`. It says where the words are and how to make every picture.
+2. Write a headline the effect can prove, in the user's own voice. Keep it about as short as ours, so the layout holds.
+3. Ask the user for the pictures the README lists. Say plainly which ones are still ours. Never invent product photos, prices or claims, and never leave our made-up names on a real site.
+4. Keep the button that does the same job as the gesture, the reduced-motion version and the no-WebGL version. They are how many people will see it.
+5. Check it at phone and desktop width, with a keyboard, and with reduced motion turned on.
+
+Pausing off screen, adaptive resolution and lost graphics contexts are handled. Do not add your own animation loops, resize observers or visibility checks around a section.
+
+## An effect on its own
+
+Only when the user is designing the section themselves. Each has a Studio at `https://outcraft-ui.vercel.app/originals/<effect>`, where changes are kept in the address; if the user shares a link with `?p=…` or `?preset=…`, use those values.
+
+| Effect | What it does |
+| --- | --- |
+| `liquid-cursor-reveal` | A liquid trail that reveals a second picture |
+| `thermal-lens` | A heat camera held over a picture |
+| `agentic-build` | Named cursors that build your real page |
+| `ferrofluid` | Black magnetic liquid that rises and spikes |
+| `optical-glass` | Glass that bends or sharpens what is behind it |
+| `shatter` | A picture that breaks where you tap it |
+| `cloth-banner` | A print on real cloth in the wind |
+| `page-flythrough` | A normal page that tips back into 3D |
+
+```tsx
+import { Ferrofluid } from "@/components/outcraft/ferrofluid";
 
 <section style={{ position: "relative", height: "100svh" }}>
-  <FluidCanvas preset="aurora" />
-  <h1>Real text stays in the DOM</h1>
+  <Ferrofluid preset="noir" />
+  <h1>Real text stays in the page</h1>
 </section>
 ```
 
-- The canvas fills its parent: the parent needs a size and usually `position: relative`.
-- Start from a `preset`, then override individual props. Only use props from the schema; values are clamped to their ranges.
-- Canvases are decorative and `aria-hidden`. Put the real headline, links and content in normal DOM elements.
-- Components are client-only and safe to import from server components.
-- Off-screen pausing, adaptive resolution, reduced motion, lost-context recovery and a no-WebGL fallback are built in. Do not add your own rAF loops, resize observers or visibility checks around them.
-- Use at most one `high` cost Original in view at a time. Several on one page share a WebGL context automatically.
-- DOM-driven Originals (`agentic-build`, `page-flythrough`, `paper-fold`) animate the real elements you pass as children and then hand them back, so text stays selectable and links work. With no children they show a built-in demo, so always pass the page's own content.
-- Bundled pictures load from the Outcraft site unless you pass your own `images`/`image`. To self-host them, copy `/assets/originals/<slug>/` (and `/assets/originals/series/`, which several share) and set `globalThis.OUTCRAFT_ASSET_BASE` before mounting.
-- For non-React code, use `mount(element, engine, { preset, params })` from `@/lib/outcraft/core`, and call `dispose()` when done.
+- The effect fills its parent: the parent needs a size and `position: relative`.
+- Start from a `preset`, then override single props. Only use props from its schema (`get_item`).
+- Canvases are hidden from screen readers. Keep headlines and links as normal elements.
+- `agentic-build` and `page-flythrough` animate the real elements you pass as children.
+- Without React, use `mount(element, engine, { preset, params })` from `@/lib/outcraft/core`, and `dispose()` when done.
 
-## Tune
+## Kit and other effects
 
-Every Original has a Studio at `https://outcraft-ui.vercel.app/originals/<slug>`. Changes are encoded in the URL; the export tab gives React code, vanilla code, preset JSON or an agent prompt. If the user shares a Studio link with `?p=…` or `?preset=…`, use those values.
-
-## Kit
-
-For ordinary UI, install a Kit component instead of writing one: they handle keyboard, focus, ARIA, positioning, reduced motion and RTL already.
-
-| Need | Kit component |
-| --- | --- |
-| Dropdown or picker | `select` (searchable: `combobox`) |
-| Actions menu, right-click menu, ⌘K | `menu`, `context-menu`, `command` |
-| Modal, side panel, floating panel, hint | `dialog`, `sheet`, `popover`, `tooltip` |
-| Notifications | `toast` (mount `<Toaster />` once) |
-| Form controls | `field`, `checkbox`, `radio`, `switch`, `slider`, `segmented`, `button` |
-| Chat or agent UI | `prompt-input`, `message-thread`, `streaming-text`, `reasoning`, `tool-call`, `citation`, `model-picker`, `agent-timeline`, `token-meter`, `drop-zone`, `voice-orb`, `suggestions` |
-
-```bash
-npx outcraft@latest add select dialog toast
-```
-
-Import from `@/components/outcraft/kit/<name>`. Theme with `--oc-*` custom properties and `data-oc-theme="light|dark|auto"` on any ancestor. With MCP, `suggest` (with `kind: "kit"`) and `get_item` return the install command, keyboard map and an example; `get_theme` turns a brand colour into a full, contrast-checked token set.
+Projects may already use Outcraft's Kit components (`components/outcraft/kit/`) or an effect not listed here. They still install, update and answer to `get_item`, so maintain them where they are. Do not suggest them for new work.

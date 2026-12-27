@@ -1,0 +1,17 @@
+/*
+ * What every Outcraft section stands on, so it looks the same in any project.
+ * Selectors here are kept as weak as a plain `h2` or `p`, so each section's own CSS always wins.
+ */
+:where(.outcraft-section) {
+  box-sizing: border-box; margin: 0; text-align: left; font-family: var(--font-geist-sans, ui-sans-serif), system-ui, -apple-system, sans-serif;
+  font-size: clamp(.95rem, .92rem + .15vw, 1.05rem); font-weight: 400; font-style: normal; line-height: 1.55; letter-spacing: normal; text-transform: none;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+:where(.outcraft-section) :is(div, section, header, footer, h1, h2, h3, p, a, b, i, span, ul, ol, li, dl, dt, dd, button, input, output, label, img, video, canvas, svg, picture, time) { box-sizing: border-box; }
+:where(.outcraft-section) :is(h1, h2, h3) { margin: 0; font-family: inherit; font-weight: 650; letter-spacing: -.03em; line-height: 1.02; color: inherit; text-align: inherit; text-transform: inherit; text-wrap: balance; }
+:where(.outcraft-section) p { margin: 0; max-width: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: inherit; text-wrap: pretty; }
+:where(.outcraft-section) :is(span, b, i, time, output) { color: inherit; letter-spacing: inherit; }
+:where(.outcraft-section) :is(ul, ol, li, dl, dt, dd) { margin: 0; padding: 0; }
+:where(.outcraft-section) :is(img, svg, canvas, video) { display: block; max-width: 100%; border-radius: 0; }
+:where(.outcraft-section) a { color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+:where(.outcraft-section) :is(button, input) { margin: 0; font: inherit; color: inherit; text-transform: none; border-radius: 0; }

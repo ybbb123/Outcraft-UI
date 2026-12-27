@@ -1,0 +1,36 @@
+/* One idea: a red room with one black thing in it, and it only stands up when there is bass. */
+.bass-section {
+  --red: #ff4a1c; --ink: #150705;
+  position: relative; height: 100svh; min-height: 36rem; overflow: hidden; container-type: size;
+  background: #b8340f; color: #fff;
+}
+.bass-stage { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.bass-stage:active { cursor: grabbing; }
+.bass-liquid { position: absolute !important; inset: 0; }
+.bass-section h2 { position: absolute; left: 3cqw; top: 2.4cqw; margin: 0; font-size: min(12.4cqw, 25cqh); font-weight: 800; line-height: .82; letter-spacing: -.065em; pointer-events: none; color: #d9cfca; mix-blend-mode: color-dodge; }
+.bass-section::after { content: ""; position: absolute; inset: auto 0 0; height: 46cqh; background: linear-gradient(transparent, rgb(40 6 0 / .72)); pointer-events: none; }
+.bass-words, .bass-now { z-index: 1; }
+.bass-words { position: absolute; left: 3.4cqw; bottom: 3.2cqw; width: min(25rem, 30cqw); pointer-events: none; }
+.bass-words p { margin: 0; font-size: clamp(1rem, 1.2cqw, 1.3rem); font-weight: 500; line-height: 1.35; text-wrap: pretty; }
+.bass-buttons { display: flex; gap: .5rem; margin: 1.2rem 0 .8rem; }
+.bass-section button { pointer-events: auto; min-height: 3.4rem; padding: 0 1.4rem; border: 0; border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; cursor: pointer; }
+.bass-play { display: flex; align-items: center; gap: .7rem; min-width: 8.2rem; }
+.bass-play svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.bass-section .bass-cut { background: none; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.bass-section button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (hover: hover) { .bass-section button:hover { background: var(--ink); color: #fff; box-shadow: none; } }
+.bass-section .bass-hint { min-height: 1.35em; font-size: .95rem; }
+.bass-now { position: absolute; right: 3.4cqw; bottom: 2.4cqw; margin: 0; display: flex; align-items: flex-end; gap: .7rem; pointer-events: none; }
+.bass-now b { font-size: min(11cqw, 22cqh); font-weight: 800; line-height: .74; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.bass-now span { min-width: 6.2rem; font-size: clamp(1rem, 1.2cqw, 1.3rem); font-weight: 700; line-height: 1.2; }
+.bass-now i { font-style: normal; font-weight: 500; }
+.bass-plain { position: absolute; left: 58%; top: 52%; width: min(58cqw, 100cqh); translate: -50% -50%; fill: var(--ink); overflow: visible; }
+.bass-plain g { transform-origin: 50% 190px; transform-box: view-box; transform: scale(calc(.72 + var(--power, 0) * .4), calc(.06 + var(--power, 0) * 1.5)); }
+.bass-section[data-plain] .bass-liquid { background: radial-gradient(80% 80% at 50% 55%, var(--red), #c93610) !important; }
+
+@container (max-aspect-ratio: 1/1) {
+  .bass-section h2 { left: 1.25rem; right: 1.25rem; top: 1.5rem; font-size: min(20.5cqw, 13cqh); line-height: .84; }
+  .bass-words { left: 1.25rem; right: 1.25rem; bottom: 1.5rem; width: auto; max-width: 30rem; }
+  .bass-now { left: 1.25rem; right: auto; bottom: 17.2rem; }
+  .bass-now b { font-size: 5.2rem; min-width: 1.02em; }
+}

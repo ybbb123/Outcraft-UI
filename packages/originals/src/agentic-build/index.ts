@@ -8,6 +8,7 @@ const schema = {
   trigger: p.select("visible", ["visible", "load", "click"] as const, { label: "Start", group: "Timing", description: "visible: when the section scrolls into view. click: on the first press." }),
   loop: p.boolean(true, { label: "Rebuild", group: "Timing", description: "Tear down and build again after a pause. Turn off for production pages." }),
   rewind: p.boolean(false, { label: "Rebuild on return", group: "Timing", description: "Scrolling back above the section resets it, so it builds again the next time it comes into view." }),
+  build: p.number(0, { min: 0, max: 9999, step: 1, label: "Build number", group: "Timing", description: "Change it to build again, for example after swapping the content." }),
   hold: p.number(4, { min: 1, max: 15, step: 0.5, label: "Pause", group: "Timing" }),
   guides: p.boolean(true, { label: "Snap guides", group: "Look" }),
   labels: p.boolean(true, { label: "Size labels", group: "Look" }),
@@ -86,7 +87,7 @@ interface Agent {
   x: number; y: number; ax: number; ay: number; bx: number; by: number; cx1: number; cy1: number; cx2: number; cy2: number; ox: number; oy: number;
   phase: "enter" | "idle" | "wait" | "travel" | "drag" | "build" | "park" | "gone";
   t: number; dur: number; task: Task | null; colour: string; rgb: [number, number, number]; seed: number;
-  cursor: HTMLDivElement; size: HTMLSpanElement; caret: [number, number, number, number];
+  name: string; cursor: HTMLDivElement; size: HTMLSpanElement; caret: [number, number, number, number];
 }
 
 const TEXT_TAGS = new Set(["H1", "H2", "H3", "H4", "H5", "H6", "P", "LI", "BLOCKQUOTE", "LABEL", "SMALL", "FIGCAPTION", "DT", "DD", "TD", "TH", "CODE", "PRE"]);
@@ -166,7 +167,7 @@ export const agenticBuild = defineOriginal({
   description:
     "Agents split up your section, take the nearest unbuilt element, and fly to it on hand-like paths that slow down and overshoot a little as they land. They drag out marquees with snap guides and live size labels, draw each container before what sits inside it, type headings and copy in place, wipe images in and click buttons into life. It is your actual DOM: nothing moves, nothing shifts, and every element is handed back untouched when the build is done. From 1 to 48 agents, or sized to the page automatically.",
   medium: "Recursive DOM build plan · visibility + clip-path reveals · instanced WebGL marquees, guides and carets",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["playful", "technical", "futuristic", "confident"],
     capability: ["dom", "typography", "reveal", "storytelling"],
@@ -195,7 +196,8 @@ export const agenticBuild = defineOriginal({
       "Put your section's markup inside the component. It walks the whole subtree: containers with their own paint are drawn first, then the text, images and controls inside them.",
       "Mark pieces with data-oc-part to choose the build steps yourself; data-oc-build=\"type|block|image|control\" overrides how one is built; data-oc-skip leaves an element (and its children) alone.",
       "Elements keep their real layout the whole time (visibility and clip-path only): no layout shift, and links work as soon as they are placed.",
-      "The host dispatches an `outcraft:built` event when a build finishes.",
+      "The host dispatches `outcraft:building` { elements, agents } when a build starts, `outcraft:piece` { element, agent, seconds } as each element is finished, and `outcraft:built` { elements, seconds } at the end.",
+      "To build a new version of the section, change your markup or class and the build number together.",
       "Reduced motion: everything is shown immediately, with no cursors.",
     ],
   },
@@ -358,7 +360,7 @@ export const agenticBuild = defineOriginal({
         // Enter from just outside the edges, spread around them.
         const a = (i / count) * Math.PI * 2 + 0.7;
         const x = W / 2 + Math.cos(a) * (W * 0.62), y = H / 2 + Math.sin(a) * (H * 0.62);
-        return { x, y, ax: x, ay: y, bx: x, by: y, cx1: x, cy1: y, cx2: x, cy2: y, ox: 0, oy: 0, phase: "idle", t: 0, dur: 0, task: null, colour, rgb, seed: ctx.random(), cursor, size, caret: [0, 0, 0, 0] } satisfies Agent;
+        return { x, y, ax: x, ay: y, bx: x, by: y, cx1: x, cy1: y, cx2: x, cy2: y, ox: 0, oy: 0, phase: "idle", t: 0, dur: 0, task: null, colour, rgb, seed: ctx.random(), name, cursor, size, caret: [0, 0, 0, 0] } satisfies Agent;
       });
       hudDots.textContent = "";
       for (const a of agents.slice(0, 6)) {
@@ -368,6 +370,7 @@ export const agenticBuild = defineOriginal({
       }
     }
 
+    const tell = (type: string, detail: Record<string, unknown>) => host.dispatchEvent(new CustomEvent(`outcraft:${type}`, { bubbles: true, detail }));
     function plan() {
       dom.restore();
       tasks = discover();
@@ -377,6 +380,7 @@ export const agenticBuild = defineOriginal({
       makeAgents();
       for (const a of agents) { a.phase = "idle"; a.task = null; a.cursor.style.opacity = "1"; }
       hud.style.opacity = params.hud ? "1" : "0";
+      tell("building", { elements: tasks.length, agents: agents.length });
     }
 
     function rewind() {
@@ -451,9 +455,11 @@ export const agenticBuild = defineOriginal({
       while (li < lines.length - 1 && remaining > lines[li]!.w) { remaining -= lines[li]!.w; li++; }
       const line = lines[li]!;
       const xc = line.x + Math.min(line.w, remaining) - b.x;
-      const top = line.y - b.y, bottom = top + line.h;
+      // Tight headlines have line boxes that overlap: share the overlap, so no line is cut or shown early.
+      const seam = (i: number) => { const p = lines[i - 1]!, n = lines[i]!; return (Math.max(p.y + p.h, n.y) + Math.min(p.y + p.h, n.y)) / 2 - b.y; };
+      const top = li ? seam(li) : line.y - b.y, bottom = li < lines.length - 1 ? seam(li + 1) : line.y + line.h - b.y + 3;
       const W = Math.max(b.w, line.x + line.w - b.x) + 6;
-      task.el.style.setProperty("clip-path", `polygon(-6px -6px, ${W}px -6px, ${W}px ${top}px, ${xc}px ${top}px, ${xc}px ${bottom + 3}px, -6px ${bottom + 3}px)`);
+      task.el.style.setProperty("clip-path", `polygon(-6px -6px, ${W}px -6px, ${W}px ${top}px, ${xc}px ${top}px, ${xc}px ${bottom}px, -6px ${bottom}px)`);
       return [line.x + Math.min(line.w, remaining), line.y, line.h];
     }
 
@@ -464,6 +470,7 @@ export const agenticBuild = defineOriginal({
       fading.push({ box: { ...task.box }, t: 1, c: a.rgb });
       if (task.kind === "control") rings.push({ x: a.x, y: a.y, t: 0, c: a.rgb });
       a.task = null; a.phase = "idle";
+      tell("piece", { element: task.el, agent: a.name, seconds: clock - buildStart });
     }
 
     function step(dt: number) {
@@ -555,7 +562,7 @@ export const agenticBuild = defineOriginal({
       const busy = tasks.some(t => !t.done);
       if (!busy && finishedAt < 0) {
         finishedAt = clock;
-        host.dispatchEvent(new CustomEvent("outcraft:built", { detail: { elements: tasks.length, seconds: finishedAt - buildStart } }));
+        tell("built", { elements: tasks.length, seconds: finishedAt - buildStart });
       }
       if (finishedAt >= 0 && clock - finishedAt > 1.8) hud.style.opacity = "0";
       if (finishedAt >= 0 && params.loop && clock - finishedAt > params.hold + 1) plan();
@@ -569,7 +576,7 @@ export const agenticBuild = defineOriginal({
         params = next;
         if (changed.includes("demo")) { dom.restore(); syncDemo(); }
         if (!next.hud) hud.style.opacity = "0";
-        if (started && changed.some(k => ["agents", "names", "palette", "demo", "trigger"].includes(k))) plan();
+        if (started && changed.some(k => ["agents", "names", "palette", "demo", "trigger", "build"].includes(k))) plan();
       },
       frame(frame) {
         if (ctx.reducedMotion) {

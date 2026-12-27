@@ -6,14 +6,16 @@ import { FIT } from "../_shared/subject";
 
 const schema = {
   images: p.text("", { label: "Images", group: "Pictures", maxLength: 4000, description: "Comma-separated image URLs, up to 8. Empty uses the built-in series." }),
-  after: p.select("next", ["next", "mend"] as const, { label: "Then", group: "Pictures", description: "next: the glass falls away and the next picture is behind it. mend: the pieces fly back together." }),
+  after: p.select("next", ["next", "mend", "clear"] as const, { label: "Then", group: "Pictures", description: "next: the glass falls away and the next picture is behind it. mend: the pieces fly back together. clear: nothing is behind it but your own page." }),
   shards: p.number(130, { min: 20, max: 240, step: 1, label: "Shards", group: "Break" }),
   force: p.number(1, { min: 0.2, max: 3, step: 0.01, label: "Force", group: "Break" }),
   spin: p.number(1, { min: 0, max: 3, step: 0.01, label: "Spin", group: "Break" }),
   thickness: p.number(1, { min: 0.2, max: 4, step: 0.05, label: "Glass thickness", group: "Break" }),
   gravity: p.number(1, { min: 0, max: 2.5, step: 0.01, label: "Gravity", group: "Break" }),
   hang: p.number(0.9, { min: 0, max: 6, step: 0.1, unit: "s", label: "Hang time", group: "Timing", description: "How long the pieces float in slow motion before they fall or fly back." }),
-  mode: p.select("loop", ["loop", "click"] as const, { label: "Trigger", group: "Timing", description: "loop: breaks on its own every few seconds, and on click. click: only when pressed." }),
+  mode: p.select("loop", ["loop", "click", "manual"] as const, { label: "Trigger", group: "Timing", description: "loop: breaks on its own every few seconds, and on click. click: only when pressed. manual: only when you change Broken." }),
+  broken: p.boolean(false, { label: "Broken", group: "Timing", description: "For manual: on breaks the glass, off plays it backwards until it is whole." }),
+  at: p.vec2([0.5, 0.5], { min: 0, max: 1, label: "Blow lands at", group: "Timing", description: "For manual: where the cracks start, from the left and from the top." }),
   rest: p.number(2.2, { min: 0.5, max: 12, step: 0.1, unit: "s", label: "Rest", group: "Timing", description: "Time on each picture before the loop breaks it." }),
   edge: p.color("#8fe0cf", { label: "Glass edge", group: "Look", description: "Colour of the cut edges, where glass shows its own tint." }),
   gloss: p.number(0.8, { min: 0, max: 2, step: 0.01, label: "Reflections", group: "Look" }),
@@ -76,8 +78,10 @@ void main() {
 }`;
 
 const PICTURE = `${HEADER}${HASH}${FIT}
-in vec2 vUv; out vec4 o; uniform sampler2D uTex, uSoft; uniform float uTexAspect, uAspect, uShadow, uZoom;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex, uSoft; uniform float uTexAspect, uAspect, uShadow, uZoom, uClear;
 void main() {
+  // With your page behind it there is no picture to darken, so the shadow is a dark film over the page.
+  if (uClear > 0.0) { float a = texture(uSoft, vUv).r * uShadow * uClear * 0.54; o = vec4(vec3(0.10, 0.02, 0.07) * a, a); return; }
   vec3 c = texture(uTex, fitUv((vUv - 0.5) / uZoom + 0.5, uAspect, uTexAspect, 0.0)).rgb;
   float s = texture(uSoft, vUv).r * uShadow;
   o = vec4(c * mix(vec3(1.0), vec3(0.20, 0.18, 0.24), s) + (hash12(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
@@ -106,7 +110,7 @@ export const shatter = defineOriginal({
   description:
     "The picture is printed on a sheet of real glass. Tap it and cracks run out from your finger in rings and rays, the way glass actually fails; the pieces lift toward you in slow motion, turning in the studio lights with thick green edges, then drop out of frame and leave the next picture behind them, or fly back and mend without a seam.",
   medium: "WebGL2 · radial fracture · extruded glass shards · studio reflections · soft shadows",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["dramatic", "bold", "cinematic", "playful"],
     capability: ["image", "3d", "transition", "gallery"],
@@ -122,6 +126,7 @@ export const shatter = defineOriginal({
     "plate glass": { shards: 44, thickness: 3.2, spin: 0.7, force: 0.8 },
     "zero gravity": { gravity: 0, hang: 2.4, after: "mend", spin: 1.4 },
     "on click": { mode: "click" },
+    "your page behind": { after: "clear", shards: 60, thickness: 2 },
   },
   reducedMotion: "static",
   fallback: "linear-gradient(135deg, #ff8fb0, #c2314f 55%, #0f3d2e)",
@@ -129,7 +134,7 @@ export const shatter = defineOriginal({
     summary: "A picture on glass that shatters from the point you tap and falls away to the next picture, or mends.",
     use: ["Launch and campaign heroes", "Playful 404 pages", "A dramatic step between two states or pictures"],
     avoid: ["Content that must stay readable at all times", "Frequent automatic breaks on calm pages (use mode: click)"],
-    notes: ["Tap anywhere: the cracks start there.", "outcraft:change fires on the host with { index } when a new picture is revealed.", "Images must be CORS-enabled when hosted elsewhere.", "Reduced motion: a tap simply shows the next picture."],
+    notes: ["Tap anywhere: the cracks start there.", "outcraft:change fires on the host with { index } when a new picture is revealed.", "outcraft:break fires with { index } as the glass gives way.", "after: clear needs one picture. It leaves the canvas empty, so put your real content under it and give the canvas pointer-events: none.", "mode: manual lets a button break the glass (broken: true, at: where) and put it back (broken: false).", "Images must be CORS-enabled when hosted elsewhere.", "Reduced motion: a tap simply shows the next picture."],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
@@ -138,18 +143,18 @@ export const shatter = defineOriginal({
     const glass = gl.program(VERTEX, GLASS), picture = gl.program(FULLSCREEN_VERTEX, PICTURE), soft = softShadow(ctx, 260);
     const pos = new Float32Array(MAX_VERTS * 3), uv = new Float32Array(MAX_VERTS * 4), nor = new Float32Array(MAX_VERTS * 4);
     const geometry: Geometry = gl.geometry([{ location: 0, data: pos, size: 3, dynamic: true }, { location: 1, data: uv, size: 4, dynamic: true }, { location: 2, data: nor, size: 4, dynamic: true }], 0, raw.TRIANGLES);
-    interface Pic { tex: Texture; aspect: number }
-    let pics: Pic[] = [], key: string | null = null, disposed = false, shards: Shard[] = [], aspect = 1.6, current = 0, breaking = false, t = 0, idle = 0, presses = -1, last = 0;
+    interface Pic { tex: Texture; aspect: number; ready: boolean }
+    let pics: Pic[] = [], key: string | null = null, disposed = false, shards: Shard[] = [], aspect = 1.6, current = 0, breaking = false, t = 0, idle = 0, presses = -1, last = 0, gone = false, back = false, asked = false;
     const drop = new Float32Array(2);
 
     function load() {
       if (params.images === key) return;
-      key = params.images; current = 0; breaking = false;
+      key = params.images; current = 0; breaking = gone = back = false;
       for (const q of pics) q.tex.dispose();
       pics = imageList(params.images).map(src => {
-        const pic: Pic = { tex: gl.texture({ flipY: true, mipmaps: true }), aspect: 1.6 };
+        const pic: Pic = { tex: gl.texture({ flipY: true, mipmaps: true }), aspect: 1.6, ready: false };
         pic.tex.upload(new Uint8Array([24, 24, 28, 255]), 1, 1);
-        ctx.loadImage(src).then(img => { if (disposed || !pics.includes(pic)) return; pic.tex.upload(img); pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); ctx.invalidate(); }).catch(() => {});
+        ctx.loadImage(src).then(img => { if (disposed || !pics.includes(pic)) return; pic.tex.upload(img); pic.aspect = img.naturalWidth / Math.max(1, img.naturalHeight); pic.ready = true; ctx.invalidate(); }).catch(() => {});
         return pic;
       });
     }
@@ -185,7 +190,9 @@ export const shatter = defineOriginal({
         shards.push({ poly, cx, cy, alt, vx: (dx / d) * f * (0.25 + 0.75 * near) * (0.6 + rnd() * 0.8), vy: (dy / d) * f * (0.25 + 0.75 * near) * (0.6 + rnd() * 0.8) + 0.12 * f, vz: f * (0.35 + 1.5 * near) * (0.5 + rnd()), ax: axis[0] / al, ay: axis[1] / al, az: axis[2] / al, spin: ((0.9 + rnd() * 2.2) * 0.32) / Math.max(size, 0.1), delay, z: 0 });
       });
     }
-    function hit(x: number, y: number) { fracture(x, y); breaking = true; t = 0; }
+    const tell = (name: string) => host.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { index: current } }));
+    function hit(x: number, y: number) { fracture(x, y); breaking = true; back = false; t = 0; tell("outcraft:break"); }
+    const over = () => last + params.hang + (params.after === "mend" ? 1.2 : params.gravity > 0.2 ? 1.25 : 1.6);
 
     /** Each piece's own clock: a sharp crack, slow motion while it hangs, then real time again. */
     function flight(local: number) {
@@ -232,23 +239,46 @@ export const shatter = defineOriginal({
     }
 
     return {
-      resize(w, h) { if (Math.abs(w / h - aspect) > 0.001) breaking = false; aspect = w / h; },
+      resize(w, h) {
+        if (Math.abs(w / h - aspect) > 0.001) { if (breaking && params.after === "clear") gone = !back; breaking = back = false; shards = []; }
+        aspect = w / h;
+      },
       update(next) { params = next; load(); },
       frame(frame) {
         const n = pics.length, dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, pressed = presses >= 0 && pt.presses !== presses && pt.inside;
         presses = pt.presses;
-        const reveal = () => { if (params.after === "next" && n > 1) { current = (current + 1) % n; host.dispatchEvent(new CustomEvent("outcraft:change", { bubbles: true, detail: { index: current } })); } };
-        if (ctx.reducedMotion) { if (pressed) reveal(); }
-        else if (!breaking) {
+        const clear = params.after === "clear", manual = params.mode === "manual", ready = pics[current % n]!.ready;
+        const reveal = () => { if (params.after === "next" && n > 1) { current = (current + 1) % n; tell("outcraft:change"); } };
+        const strike = () => manual ? hit((params.at[0] - 0.5) * aspect, 0.5 - params.at[1]) : hit((pt.x - 0.5) * aspect, pt.y - 0.5);
+        const mendNow = () => { if (!shards.length) fracture((params.at[0] - 0.5) * aspect, 0.5 - params.at[1]); gone = false; breaking = back = true; t = over(); };
+        if (!clear) gone = back = false;
+        if (ctx.reducedMotion) {
+          breaking = false;
+          if (clear) gone = manual ? params.broken : pressed ? !gone : gone; else if (pressed) reveal();
+        } else if (!breaking) {
           idle += dt;
-          if (pressed) hit((pt.x - 0.5) * aspect, pt.y - 0.5);
+          if (gone) { if (manual ? !params.broken : params.mode === "loop" && idle > params.rest) mendNow(); }
+          else if (!ready && (clear || manual)) idle = 0;
+          else if (manual) { if (params.broken && (clear || !asked)) strike(); asked = params.broken; }
+          else if (pressed) strike();
           else if (params.mode === "loop" && idle > params.rest) hit((ctx.random() - 0.5) * aspect * 0.55, (ctx.random() - 0.35) * 0.5);
+        } else if (back) {
+          // Backwards: quick up from the floor, slow while they gather, then the last crack closes with a snap.
+          t -= dt * (t > last + params.hang ? 1.5 : t > 0.5 ? 1.9 : 0.8);
+          if (manual && params.broken) back = false;
+          else if (t <= 0) { breaking = back = false; idle = 0; tell("outcraft:change"); }
         } else {
-          t += dt;
-          const end = last + params.hang + (params.after === "mend" ? 1.2 : params.gravity > 0.2 ? 1.25 : 1.6);
-          if (t > end || (params.after === "next" && pressed && t > 0.5)) { breaking = false; idle = 0; reveal(); if (pressed) hit((pt.x - 0.5) * aspect, pt.y - 0.5); }
+          t += dt; asked = params.broken;
+          if (manual && clear && !params.broken) back = true;
+          else if (t > over() || (params.after === "next" && pressed && !manual && t > 0.5)) {
+            breaking = false; idle = 0; gone = clear;
+            if (clear) tell("outcraft:change"); else reveal();
+            if (pressed && !manual && !clear) strike();
+          }
         }
         const a = pics[current % n]!, b = breaking && params.after === "next" ? pics[(current + 1) % n]! : a, verts = breaking ? build() : 0;
+        // Nothing of ours left to draw: the page shows through.
+        if (clear && !breaking && (gone || !ready)) { ctx.output(); gl.clear(); return; }
         raw.disable(raw.CULL_FACE);
         const uniforms = { uTex: a.tex, uTexAspect: a.aspect, uAspect: aspect, uEdge: rgb(params.edge), uGloss: params.gloss, uCam: CAM };
         drop[0] = 0.55; drop[1] = -0.75;
@@ -257,7 +287,7 @@ export const shatter = defineOriginal({
         ctx.output();
         // The next picture drifts forward as the glass clears, so the space behind has depth.
         const settle = breaking && params.after === "next" ? 1.08 - 0.08 * smooth(t / (params.hang + 1.2)) : 1, empty = breaking && params.after === "mend";
-        picture.use().uniforms({ uTex: b.tex, uTexAspect: b.aspect, uAspect: aspect, uSoft: soft.texture, uShadow: params.shadow, uZoom: settle });
+        picture.use().uniforms({ uTex: b.tex, uTexAspect: b.aspect, uAspect: aspect, uSoft: soft.texture, uShadow: params.shadow, uZoom: settle, uClear: clear && breaking ? 1 : 0 });
         if (empty) gl.clear(0.035, 0.035, 0.045, 1); else gl.fullscreen();
         if (verts) { glass.use().uniforms({ ...uniforms, uDrop: drop, uFlat: 0 }); geometry.draw(); }
       },

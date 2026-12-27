@@ -1,0 +1,36 @@
+/* One idea: everything outside the watch is colourless, and the only colour is what the liquid uncovers. */
+.watch-section {
+  --ground: #e3e6e8; --ink: #17181a; --ruby: #b3092c; --leather: #29292a;
+  position: relative; height: 100svh; min-height: 34rem; overflow: hidden; container-type: size;
+  background: var(--ground); color: var(--ink);
+}
+/* --r is the radius of the dial opening. Every size here follows from it. */
+.watch-stage { --r: min(35cqh, 21cqw); --x: 67%; --y: 50%; position: absolute; inset: 0; overflow: hidden; }
+.watch-liquid { position: absolute !important; inset: 0; transition: opacity .3s; }
+.watch-photo { position: absolute; left: var(--x); top: var(--y); height: calc(var(--r) * 6.4); width: auto; max-width: none; translate: -50% -50%; }
+.watch-hands { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; pointer-events: none; }
+.watch-hands span { position: absolute; inset: 0; filter: drop-shadow(0 calc(var(--r) * .014) calc(var(--r) * .012) rgb(0 0 0 / .34)); }
+.watch-hands img { position: absolute; left: 50%; top: 50%; height: calc(var(--r) * 2.1); width: calc(var(--r) * .336); max-width: none; translate: -50% -50%; }
+.watch-hands [data-hand="hour"] img { rotate: var(--hour, 304deg); }
+.watch-hands [data-hand="minute"] img { rotate: var(--minute, 48deg); }
+.watch-hands [data-hand="second"] img { rotate: var(--second, 210deg); }
+
+.watch-words { position: absolute; left: clamp(1.5rem, 4.4cqw, 5rem); bottom: clamp(1.5rem, 4.4cqw, 4.5rem); width: 33cqw; pointer-events: none; transition: color .25s; }
+.watch-words h2 { margin: 0; font-size: clamp(2.6rem, 5.5cqw, 7rem); font-weight: 500; line-height: .98; letter-spacing: -.045em; text-wrap: balance; }
+.watch-words p { margin: 1.6em 0 1.8em; max-width: 34ch; font-size: clamp(1rem, 1.15cqw, 1.25rem); line-height: 1.5; text-wrap: pretty; }
+.watch-words button { pointer-events: auto; min-height: 3rem; padding: 0 1.5rem; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; font-weight: 500; cursor: pointer; transition: background .25s, color .25s; }
+.watch-words button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@container (max-aspect-ratio: 1/1) { .watch-words button { background: #fff; color: var(--ink); } }
+@media (hover: hover) { .watch-words button:hover { background: var(--ruby); color: #fff; } }
+.watch-section[data-flooded] .watch-words { color: #fff; }
+.watch-section[data-flooded] .watch-words button { background: #fff; color: var(--ruby); }
+
+/* Upright screens: the strap runs down into the panel that holds the words. */
+@container (max-aspect-ratio: 1/1) {
+  .watch-stage { --r: min(33cqw, 21cqh); --x: 50%; --y: 47%; bottom: 37cqh; }
+  .watch-words { left: 0; right: 0; bottom: 0; width: auto; height: 37cqh; min-height: 0; padding: 1.75rem 1.5rem; box-sizing: border-box; background: var(--leather); color: #fff; pointer-events: auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+  .watch-words h2 { font-size: clamp(2rem, 10.5cqw, 5rem); }
+  .watch-words p { margin: 0; font-size: 1rem; color: #c9cbcd; }
+}
+@media (prefers-reduced-motion: reduce) { .watch-section *, .watch-section { transition: none !important; } }
+.watch-hands .watch-movement { position: absolute; left: -2%; top: -2%; width: 104%; height: 104%; translate: none; }

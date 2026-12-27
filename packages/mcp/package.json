@@ -3,7 +3,7 @@
   "version": "2.0.0-next.0",
   "private": true,
   "type": "module",
-  "description": "Outcraft MCP server: Originals plus the archive of third-party components.",
+  "description": "Outcraft MCP server: finished website sections and the effects behind them.",
   "exports": { ".": "./lib/mcp.mjs", "./originals": "./lib/originals.mjs" },
   "bin": { "outcraft-ui-mcp": "./bin/outcraft-mcp.mjs" }
 }

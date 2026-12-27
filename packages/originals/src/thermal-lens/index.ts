@@ -8,11 +8,17 @@ const SLUG = "thermal-lens";
 
 const schema = {
   image: p.image("", { label: "Image", group: "Subject", description: "The visible-light picture. Empty uses the built-in still life." }),
-  heat: p.image("", { label: "Heat map", group: "Subject", description: "Greyscale image registered to Image: black is 0 °C, white is 100 °C. Without one, temperature is guessed from brightness." }),
+  heat: p.image("", { label: "Heat map", group: "Subject", description: "Greyscale image registered to Image. Black is Coldest, white is Hottest. Without one, temperature is guessed from brightness." }),
+  coldest: p.number(0, { min: -60, max: 100, step: 1, label: "Coldest °C", group: "Subject", description: "The temperature black stands for in the heat map." }),
+  hottest: p.number(100, { min: -20, max: 500, step: 1, label: "Hottest °C", group: "Subject", description: "The temperature white stands for in the heat map." }),
+  tour: p.text("", { label: "Tour", group: "Camera", maxLength: 400, description: "Where the camera goes when nobody is holding it, as distances from the left and top of the picture, 0 to 1: \"0.2 0.4, 0.7 0.6\". One place keeps it there. Changing this moves the camera until the cursor next moves." }),
   mode: p.select("lens", ["lens", "full"] as const, { label: "View", group: "Camera", description: "lens: a viewfinder that follows the cursor. full: the whole stage is thermal." }),
-  size: p.number(0.26, { min: 0.14, max: 0.5, step: 0.005, label: "Lens size", group: "Camera" }),
+  size: p.number(0.26, { min: 0.06, max: 0.5, step: 0.005, label: "Lens size", group: "Camera" }),
+  clearBelow: p.number(0, { min: 0, max: 0.6, step: 0.01, label: "Keep clear below", group: "Camera", description: "Share of the stage, from the bottom, that the frame stays out of, so it never slides under your text. The crosshair still follows inside the frame." }),
   palette: p.select("iron", ["iron", "rainbow", "white hot", "black hot", "arctic", "lava"] as const, { label: "Palette", group: "Camera" }),
   autoRange: p.boolean(true, { label: "Auto range", group: "Camera", description: "Rescales the colours to whatever is in view, like a real camera. Faint heat appears when nothing hot is in frame." }),
+  rangeFrom: p.number(2, { min: -60, max: 200, step: 1, label: "Range from °C", group: "Camera", description: "With Auto range off: the temperature that gets the darkest colour." }),
+  rangeTo: p.number(95, { min: -40, max: 500, step: 1, label: "Range to °C", group: "Camera", description: "With Auto range off: the temperature that gets the brightest colour." }),
   resolution: p.number(240, { min: 60, max: 480, step: 10, label: "Sensor lines", group: "Camera" }),
   noise: p.number(0.4, { min: 0, max: 1, step: 0.01, label: "Sensor noise", group: "Camera" }),
   detail: p.number(0.45, { min: 0, max: 1, step: 0.01, label: "Edge detail", group: "Camera", description: "Etches contours from the visible picture into the thermal one, so small things stay readable." }),
@@ -43,15 +49,15 @@ void main() {
 const RENDER = `${HEADER}${HASH}${FIT}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uTex, uMap, uContact, uHud, uRamp;
-uniform vec2 uRes, uLens, uHalf, uRange;
-uniform float uAspect, uTexAspect, uHasMap, uLines, uNoise, uDetail, uDim, uTime, uFull, uShow, uCorner, uReady, uHudOn;
+uniform vec2 uRes, uLens, uHalf, uRange, uHudAt, uHudHalf;
+uniform float uAspect, uTexAspect, uHasMap, uLines, uNoise, uDetail, uDim, uTime, uFull, uShow, uCorner, uReady, uHudOn, uBody;
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-/** Surface temperature, 0..1 = 0..100 C, including the heat a finger left behind. */
+/** Surface temperature, 0..1 from coldest to hottest, including the heat a finger left behind. */
 float tempAt(vec2 uv) {
   vec2 t = fitUv(uv, uAspect, uTexAspect, 0.0);
   float base = uHasMap > 0.5 ? texture(uMap, t).r : 0.16 + 0.62 * luma(textureLod(uTex, t, 2.0).rgb);
-  return mix(base, max(base, 0.345), texture(uContact, uv).r);
+  return mix(base, max(base, uBody), texture(uContact, uv).r);
 }
 void main() {
   vec2 t = fitUv(vUv, uAspect, uTexAspect, 0.0);
@@ -61,7 +67,7 @@ void main() {
   vec2 q = abs(d) - half_ + uCorner;
   float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCorner;
   float px = 1.0 / uRes.y;
-  float inside = uFull > 0.5 ? 1.0 : (1.0 - smoothstep(-px, px, sd)) * uShow;
+  float inside = uFull > 0.999 ? 1.0 : (1.0 - smoothstep(-px, px, sd)) * uShow;
 
   // Outside: the room, dimmed, with the instrument's soft shadow on it.
   float shadow = exp(-max(sd + 0.01, 0.0) * 14.0) * uShow * (1.0 - uFull);
@@ -89,14 +95,14 @@ void main() {
     vec3 heat = texture(uRamp, vec2(k * 0.996 + 0.002, 0.5)).rgb;
     heat *= 1.0 + clamp(edge * 4.0, -0.45, 0.45) * uDetail * uReady;
     heat *= 1.0 - (1.0 - uFull) * 0.28 * smoothstep(0.5, 1.6, dot(n, n));
-    vec2 huv = d / uHalf * 0.5 + 0.5;
-    vec4 hud = texture(uHud, huv) * uHudOn;
+    vec2 huv = (vUv - uHudAt) * vec2(uAspect, 1.0) / uHudHalf * 0.5 + 0.5;
+    vec4 hud = texture(uHud, huv) * uHudOn * step(max(abs(huv.x - 0.5), abs(huv.y - 0.5)), 0.5);
     heat = heat * (1.0 - hud.a) + hud.rgb;
     col = mix(col, heat, inside);
   }
   // A thin machined bezel with a light side and a dark side.
-  if (uFull < 0.5) {
-    float ring = (1.0 - smoothstep(0.6 * px, 1.8 * px, abs(sd))) * uShow;
+  if (uFull < 0.999) {
+    float ring = (1.0 - smoothstep(0.6 * px, 1.8 * px, abs(sd))) * uShow * (1.0 - uFull);
     vec2 nn = normalize(d + 1e-5);
     col = mix(col, vec3(mix(0.16, 0.92, smoothstep(-0.7, 0.9, dot(nn, vec2(-0.5, 0.86))))), ring);
   }
@@ -121,7 +127,7 @@ export const thermalLens = defineOriginal({
   description:
     "A working thermal viewfinder. Under it, every surface shows its temperature: the kettle that just boiled, the ice, the ring a cup left behind, a handprint nobody can see in visible light. The camera rescales its colours to whatever is in frame, tracks the hottest point and reads the spot under the crosshair, with real sensor grain. Your cursor is a warm finger, so it leaves its own fading trail.",
   medium: "WebGL2 · registered heat map · auto-ranging sensor · diffusing contact heat",
-  version: "2.0.0",
+  version: "2.1.0",
   tags: {
     mood: ["technical", "mysterious", "playful", "cinematic"],
     capability: ["image", "simulation", "shader", "reveal"],
@@ -144,7 +150,7 @@ export const thermalLens = defineOriginal({
     summary: "A thermal-camera viewfinder over an image, with real temperatures and a warm-finger trail.",
     use: ["Hardware and product launches (show the hidden layer)", "Portfolios and campaign pages", "Before-and-after stories where the second layer is a surprise"],
     avoid: ["As the only way to see key content", "Tiny thumbnails"],
-    notes: ["Supply heat, a greyscale map registered to image (black 0 °C, white 100 °C), for truthful results. Without it, brighter areas read as warmer.", "mode: full turns the whole stage thermal; the cursor still leaves heat.", "Images must be CORS-enabled, because the readout samples them.", "The built-in pair loads from the Outcraft site; self-host via globalThis.OUTCRAFT_ASSET_BASE."],
+    notes: ["Supply heat, a greyscale map registered to image, for truthful results, and say what black and white stand for with coldest and hottest. Without it, brighter areas read as warmer.", "mode: full opens the viewfinder until the whole stage is thermal; the reading then follows the cursor.", "For keyboards and lists, set tour to one place: the camera goes there and stays until the cursor moves.", "The host fires outcraft:reading about 12 times a second with { x, y, celsius, by }: x and y from the left and top of the picture, by is visitor, aim or tour.", "Images must be CORS-enabled, because the readout samples them.", "The built-in pair loads from the Outcraft site; self-host via globalThis.OUTCRAFT_ASSET_BASE."],
   },
   setup(ctx, initial) {
     const { gl } = ctx;
@@ -157,9 +163,11 @@ export const thermalLens = defineOriginal({
 
     let aspectTex = 1.6, ready = 0, hasMap = false, wantScene = "", wantMap: string | null = null, disposed = false;
     // A small CPU copy of the heat map feeds the numbers on the readout.
-    const PW = 160, PH = 100;
+    let PW = 1, PH = 1;
     let probe: Float32Array | null = null;
     const measure = (img: HTMLImageElement, isMap: boolean) => {
+      const r = img.naturalWidth / Math.max(1, img.naturalHeight), k = 640 / Math.max(r, 1 / r, 1);
+      PW = Math.max(8, Math.round(r > 1 ? 640 : k)); PH = Math.max(8, Math.round(r > 1 ? k : 640));
       const { canvas, ctx: c } = makeCanvas(PW, PH);
       c.drawImage(img, 0, 0, canvas.width, canvas.height);
       try {
@@ -201,11 +209,24 @@ export const thermalLens = defineOriginal({
     }
     paintRamp();
 
-    let width = 1, height = 1, cw = 8, ch = 8, dpr = 1, show = 0, lo = 0.05, hi = 0.95, spot = 0.21, held = 0, lastHud = -1;
+    let width = 1, height = 1, cw = 8, ch = 8, dpr = 1, show = 0, lo = -1, hi = -1, spot = 0.21, grow = initial.mode === "full" ? 1 : 0, stops: [number, number][] = [], aimed = false, held = 0, lastHud = -1, lastTold = -1;
     let plate: ReturnType<typeof makeCanvas> | null = null;
     const hot = { x: 0, y: 0, t: 0 };
-    const lens = new Float32Array([0.3, 0.5]), from = new Float32Array(2), to = new Float32Array(2), res = new Float32Array(2), half = new Float32Array(2), range = new Float32Array(2), texel = new Float32Array(2);
-    let px = 0.5, py = 0.5, wasInside = false;
+    const lens = new Float32Array([0.3, 0.5]), aim = new Float32Array([0.3, 0.5]), hudAt = new Float32Array(2), hudHalf = new Float32Array(2), from = new Float32Array(2), to = new Float32Array(2), res = new Float32Array(2), half = new Float32Array(2), range = new Float32Array(2), texel = new Float32Array(2);
+    let px = 0.5, py = 0.5, wasInside = false, seenX = -1, seenY = -1, seenPresses = 0, rested = 1e3, finger = false, pressX = 0, pressY = 0, lift = 0, offset = 0;
+    const host = ctx.element;
+    const onKind = (e: PointerEvent) => { finger = e.pointerType === "touch"; };
+    host.addEventListener("pointerdown", onKind, { passive: true, capture: true });
+    host.addEventListener("pointermove", onKind, { passive: true, capture: true });
+    const span = () => Math.max(1, params.hottest - params.coldest);
+    const norm = (c: number) => (c - params.coldest) / span();
+    const clamp = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
+    function readTour() {
+      const n = (params.tour.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+      stops = [];
+      for (let i = 0; i + 1 < n.length; i += 2) stops.push([n[i]!, 1 - n[i + 1]!]);
+    }
+    readTour();
 
     const cover = (): [number, number] => { const r = width / height / aspectTex; return r > 1 ? [1, 1 / r] : [r, 1]; };
     const tempAt = (u: number, v: number) => {
@@ -214,11 +235,12 @@ export const thermalLens = defineOriginal({
       const x = Math.max(0, Math.min(PW - 1, Math.round(((u - 0.5) * sx + 0.5) * PW - 0.5))), y = Math.max(0, Math.min(PH - 1, Math.round((0.5 - (v - 0.5) * sy) * PH - 0.5)));
       return probe[y * PW + x]!;
     };
-    const degrees = (t: number) => (params.unit === "F" ? t * 180 + 32 : t * 100).toFixed(1);
+    const celsius = (t: number) => params.coldest + t * span();
+    const degrees = (t: number) => { const c = celsius(t); return (params.unit === "F" ? c * 1.8 + 32 : c).toFixed(1).replace("-", "\u2212"); };
 
     function drawHud() {
       // The readout is sized in stage pixels so its type stays constant whatever the lens size.
-      const u = Math.max(1, dpr), W = Math.round(half[0]! * 2 * height), H = Math.round(half[1]! * 2 * height);
+      const u = Math.max(1, dpr), W = Math.round(hudHalf[0]! * 2 * height), H = Math.round(hudHalf[1]! * 2 * height), full = grow > 0.5;
       if (W < 8 || H < 8) return;
       if (!plate || plate.canvas.width !== W || plate.canvas.height !== H) plate = makeCanvas(W, H);
       const { canvas, ctx: c } = plate;
@@ -227,15 +249,20 @@ export const thermalLens = defineOriginal({
       c.fillStyle = params.accent; c.strokeStyle = params.accent; c.lineWidth = 1.25 * u; c.textBaseline = "top";
       c.shadowColor = "rgba(0,0,0,0.55)"; c.shadowBlur = 5 * u;
       // Crosshair, open in the middle.
-      const cx = W / 2, cy = H / 2;
+      const cx = full ? W / 2 : ((aim[0]! - lens[0]!) * width / 2 / (hudHalf[0]! * height) + 0.5) * W, cy = full ? H / 2 : (0.5 - (aim[1]! - lens[1]!) / hudHalf[1]! / 2) * H;
       c.beginPath();
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { c.moveTo(cx + dx * 5 * u, cy + dy * 5 * u); c.lineTo(cx + dx * 15 * u, cy + dy * 15 * u); }
       c.stroke();
-      c.textAlign = "left"; c.font = `500 ${big}px ${FONT_STACKS.mono}`;
-      c.fillText(degrees(spot), pad, pad * 0.9);
+      // In the full view there is no frame to write in, so the reading sits beside the crosshair, on whichever side has room.
+      const flip = full && hudAt[0]! > 0.8, tx = full ? cx + (flip ? -24 : 24) * u : pad, ty = full ? cy - big * 0.5 : pad * 0.9;
+      c.font = `500 ${big}px ${FONT_STACKS.mono}`;
+      const wide = flip ? c.measureText(degrees(spot)).width + 24 * u : 0;
+      c.textAlign = "left";
+      c.fillText(degrees(spot), tx - wide, ty);
       const w = c.measureText(degrees(spot)).width;
       c.font = `500 ${small}px ${FONT_STACKS.mono}`;
-      c.fillText(`°${params.unit}`, pad + w + 4 * u, pad * 0.9 + 3 * u);
+      c.fillText(`°${params.unit}`, tx - wide + w + 4 * u, ty + 3 * u);
+      if (full) { hud.upload(canvas); return; }
       // Colour scale with its live limits.
       if (H > 150 * u) {
         const bw = 6 * u, bx = W - pad - bw, by = pad + small * 1.7, bh = H - pad * 2 - small * 3.4, g = c.createLinearGradient(0, by + bh, 0, by), stops = RAMPS[params.palette];
@@ -248,7 +275,7 @@ export const thermalLens = defineOriginal({
         c.beginPath(); c.moveTo(bx - 4 * u, at); c.lineTo(bx - 9 * u, at - 3.5 * u); c.lineTo(bx - 9 * u, at + 3.5 * u); c.fill();
       }
       // The hottest point in frame, tagged when it is worth a look.
-      if (hot.t > spot + 0.04) {
+      if (hot.t > spot + 4 / span()) {
         const hx = ((hot.x - lens[0]!) * (width / height) / half[0]! * 0.5 + 0.5) * W, hy = (0.5 - ((hot.y - lens[1]!) / half[1]!) * 0.5) * H, s = 5 * u;
         if (hx > pad && hx < W - pad * 3 && hy > pad * 2.6 && hy < H - pad) {
           c.beginPath(); c.moveTo(hx, hy - s); c.lineTo(hx + s, hy); c.lineTo(hx, hy + s); c.lineTo(hx - s, hy); c.closePath(); c.stroke();
@@ -268,31 +295,53 @@ export const thermalLens = defineOriginal({
         params = next;
         if (changed.includes("image") || changed.includes("heat")) load();
         if (changed.includes("palette")) paintRamp();
+        if (changed.includes("tour")) { readTour(); aimed = stops.length === 1; }
         lastHud = -1;
       },
       frame(frame) {
-        const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, aspect = width / height, full = params.mode === "full";
+        const dt = Math.min(frame.delta, 1 / 30), pt = frame.pointer, aspect = width / height, calm = ctx.reducedMotion;
         dpr = frame.dpr;
         const k = (r: number) => 1 - Math.exp(-dt * r);
-        const active = pt.inside && pt.idle < 8;
+        // Who holds the camera: the visitor, until they leave it alone; then whoever set the tour.
+        const moved = Math.abs(pt.x - seenX) + Math.abs(pt.y - seenY) > 1e-4 || pt.presses !== seenPresses;
+        if (pt.presses !== seenPresses) { pressX = pt.x; pressY = pt.y; lift = 0; }
+        if (moved && seenX >= 0) { aimed = false; rested = 0; } else rested += frame.delta;
+        seenX = pt.x; seenY = pt.y; seenPresses = pt.presses;
+        const active = !aimed && rested < (pt.inside || finger ? 8 : 1.2);
+
+        half[1] = Math.min(params.size, (aspect * 0.46) / 1.3); half[0] = half[1]! * 1.3;
         let tx = pt.x, ty = pt.y;
-        if (!active) {
-          // Idle: the camera is carried from one warm (or cold) thing to the next, and lingers at each.
-          const s = frame.time / 3.4, i = Math.floor(s), f = Math.min(1, (s - i) * 2.2), e = f * f * (3 - 2 * f);
+        if (active) {
+          // A dragged lens rides above the finger, so the hand does not cover it. A tap aims exactly.
+          if (finger && grow < 0.5) {
+            if (pt.down) lift = Math.max(lift, Math.min(1, Math.max(0, Math.hypot((pt.x - pressX) * width, (pt.y - pressY) * height) - 8) / 60));
+            ty += lift * (half[1]! + 30 / height);
+          }
+        } else {
+          // Idle: the camera is carried from one place to the next, and lingers at each.
+          const s = calm || stops.length === 1 ? 0 : frame.time / 3.4, i = Math.floor(s), f = Math.min(1, (s - i) * 2.2), e = f * f * (3 - 2 * f);
           const [sx, sy] = cover();
           const stop = (n: number): [number, number] => {
-            const q = params.image ? [0.5 + Math.cos(n * 2.4) * 0.26, 0.5 + Math.sin(n * 1.7) * 0.22] : TOUR[n % TOUR.length]!;
-            return [Math.max(0.12, Math.min(0.88, (q[0]! - 0.5) / sx + 0.5)), Math.max(0.12, Math.min(0.88, (q[1]! - 0.5) / sy + 0.5))];
+            const q = stops.length ? stops[n % stops.length]! : params.image ? [0.5 + Math.cos(n * 2.4) * 0.26, 0.5 + Math.sin(n * 1.7) * 0.22] : TOUR[n % TOUR.length]!;
+            return [(q[0]! - 0.5) / sx + 0.5, (q[1]! - 0.5) / sy + 0.5];
           };
-          const a = stop(i), b = stop(i + 1);
-          tx = a[0] + (b[0] - a[0]) * e + Math.sin(frame.time * 1.1) * 0.004; ty = a[1] + (b[1] - a[1]) * e + Math.sin(frame.time * 1.7) * 0.005;
+          const a = stop(i), b = stop(i + 1), hand = calm || aimed ? 0 : 1;
+          tx = a[0] + (b[0] - a[0]) * e + Math.sin(frame.time * 1.1) * 0.004 * hand; ty = a[1] + (b[1] - a[1]) * e + Math.sin(frame.time * 1.7) * 0.005 * hand;
         }
-        if (frame.index === 0) { lens[0] = tx; lens[1] = ty; }
-        lens[0] = lens[0]! + (tx - lens[0]!) * k(active ? 16 : 5); lens[1] = lens[1]! + (ty - lens[1]!) * k(active ? 16 : 5);
-        show += (ready - show) * k(5);
-        if (full) { half[0] = aspect / 2; half[1] = 0.5; } else {
-          half[1] = Math.min(params.size, (aspect * 0.46) / 1.3); half[0] = half[1] * 1.3;
-        }
+        // The frame never leaves the stage; past that point the crosshair goes on alone, inside the frame.
+        const wants = params.mode === "full" ? 1 : 0, mx = (half[0]! + 12 / height) / aspect, my = half[1]! + 12 / height;
+        tx = clamp(tx, 0, 1); ty = clamp(ty, 0, 1);
+        const jump = frame.index === 0 || calm ? 1 : 0, follow = k(active ? 16 : 5);
+        aim[0] = aim[0]! + (tx - aim[0]!) * (jump || follow); aim[1] = aim[1]! + (ty - aim[1]!) * (jump || follow);
+        show += (ready - show) * (calm ? 1 : k(5));
+
+        // Between the lens and the full view, the frame itself opens until it has passed the edges.
+        grow = jump ? wants : wants ? Math.min(1, grow + dt / 1.1) : Math.max(0, grow - dt / 0.8);
+        const fx = clamp(aim[0]!, mx, 1 - mx), fy = clamp(aim[1]!, Math.min(my + params.clearBelow, 1 - my), 1 - my), off = Math.abs(fx - aim[0]!) + Math.abs(fy - aim[1]!), slid = Math.abs(off - offset) > 0.0015;
+        const g = grow * grow * grow * (grow * (6 * grow - 15) + 10), full = grow > 0.5, still = grow === 0 || grow === 1;
+        half[0] = half[0]! + (aspect * 0.5 + 0.03 - half[0]!) * g; half[1] = half[1]! + (0.53 - half[1]!) * g;
+        lens[0] = fx + (0.5 - fx) * g; lens[1] = fy + (0.5 - fy) * g;
+        if (full) { hudHalf[0] = Math.min(aspect, 280 / height) / 2; hudHalf[1] = Math.min(1, 90 / height) / 2; hudAt.set(aim); } else { hudHalf.set(half); hudAt.set(lens); }
 
         // The finger.
         if (pt.inside !== wasInside) { px = pt.x; py = pt.y; }
@@ -307,7 +356,7 @@ export const thermalLens = defineOriginal({
         }
 
         // Meter what is in frame.
-        const cxL = full ? 0.5 : lens[0]!, cyL = full ? 0.5 : lens[1]!;
+        const cxL = lens[0]!, cyL = lens[1]!, body = clamp(norm(34.5), 0, 1), c1 = 1 / span();
         let min = 1, max = 0;
         for (let j = 0; j < 14; j++) for (let i = 0; i < 18; i++) {
           const u = cxL + (((i + 0.5) / 18) * 2 - 1) * half[0]! / aspect, v = cyL + (((j + 0.5) / 14) * 2 - 1) * half[1]!;
@@ -317,16 +366,21 @@ export const thermalLens = defineOriginal({
           if (t > max) { max = t; hot.x = u; hot.y = v; }
         }
         hot.t = max;
-        if (!params.autoRange || max < min) { min = 0.02; max = 0.95; }
-        if (touching && params.autoRange) max = Math.max(max, 0.2 + 0.15 * Math.min(1, held * 2));
-        if (max - min < 0.12) { const mid = (max + min) / 2; min = mid - 0.05; max = mid + 0.07; }
+        if (!params.autoRange || max < min) { min = norm(params.rangeFrom) + 0.01; max = Math.max(norm(params.rangeTo), min + 0.02) - 0.01; }
+        if (touching && params.autoRange && params.touch > 0) max = Math.max(max, norm(20) + 15 * c1 * Math.min(1, held * 2));
+        if (params.autoRange && max - min < 12 * c1) { const mid = (max + min) / 2; min = mid - 5 * c1; max = mid + 7 * c1; }
+        if (lo < 0 && hi < 0) { lo = min - 0.01; hi = max + 0.01; }
         lo += (min - 0.01 - lo) * k(3.2); hi += (max + 0.01 - hi) * k(3.2);
-        const under = tempAt(cxL, cyL);
-        const seen = under + (Math.max(under, 0.345) - under) * Math.min(1, held);
+        const under = tempAt(aim[0]!, aim[1]!);
+        const seen = under + (Math.max(under, body) - under) * Math.min(1, held);
         spot += (seen - spot) * k(9);
-        if (full) { lens[0] = lens[1] = 0.5; }
 
-        if (params.readout && (lastHud < 0 || frame.time - lastHud > 0.08 || frame.time < lastHud)) {
+        if (frame.time - lastTold > 0.08 || frame.time < lastTold) {
+          lastTold = frame.time;
+          if (probe) { const [sx, sy] = cover(); host.dispatchEvent(new CustomEvent("outcraft:reading", { bubbles: true, detail: { x: (aim[0]! - 0.5) * sx + 0.5, y: 0.5 - (aim[1]! - 0.5) * sy, celsius: celsius(under), by: active ? "visitor" : aimed ? "aim" : "tour" } })); }
+        }
+        if (params.readout && still && (lastHud < 0 || frame.time - lastHud > 0.08 || frame.time < lastHud || slid)) {
+          offset = off;
           lastHud = frame.time; drawHud();
         }
         res[0] = width; res[1] = height; range[0] = lo; range[1] = hi;
@@ -334,11 +388,12 @@ export const thermalLens = defineOriginal({
         render.use().uniforms({
           uTex: scene, uMap: map, uContact: contact.read, uHud: hud, uRamp: ramp, uRes: res, uLens: lens, uHalf: half, uRange: range,
           uAspect: aspect, uTexAspect: aspectTex, uHasMap: hasMap ? 1 : 0, uLines: params.resolution, uNoise: params.noise, uDetail: params.detail,
-          uDim: full ? 0 : params.dim, uTime: frame.time, uFull: full ? 1 : 0, uShow: show, uCorner: 0.028, uReady: ready, uHudOn: params.readout ? show : 0,
+          uDim: params.dim, uTime: frame.time, uFull: g, uShow: show, uCorner: 0.028 * (1 - g), uReady: ready, uBody: body,
+          uHudAt: hudAt, uHudHalf: hudHalf, uHudOn: params.readout && still ? show : 0,
         });
         gl.fullscreen();
       },
-      dispose() { disposed = true; },
+      dispose() { disposed = true; host.removeEventListener("pointerdown", onKind, { capture: true }); host.removeEventListener("pointermove", onKind, { capture: true }); },
     };
   },
 });

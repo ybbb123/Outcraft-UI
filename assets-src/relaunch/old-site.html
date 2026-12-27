@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!--
+  The old website, as it might have looked in 2003. Ours, and nobody's in particular.
+  `node assets-src/relaunch/old-site.mjs <outdir>` photographs it as old-wide.jpg and old-tall.jpg.
+  For your own section, use a screenshot of your real old site instead.
+-->
+<html><head><meta charset="utf-8"><title>:: WELCOME TO SUNSET BOWL ::</title>
+<style>
+  html { background: #000060; }
+  body { margin: 0; min-height: 100vh; font: 16px/1.35 "Comic Sans MS", "Comic Sans", cursive; color: #ffff66;
+    background: #000070 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Ccircle cx='38' cy='40' r='26' fill='%23101098'/%3E%3Ccircle cx='30' cy='32' r='4' fill='%23000050'/%3E%3Ccircle cx='42' cy='28' r='4' fill='%23000050'/%3E%3Ccircle cx='40' cy='42' r='4' fill='%23000050'/%3E%3Cpath d='M112 82c-7 0-8 9-5 17c2 7-7 16-7 28c0 9 5 14 12 14s12-5 12-14c0-12-9-21-7-28c3-8 2-17-5-17z' fill='%23181898'/%3E%3C/svg%3E"); }
+  table { border-collapse: separate; } center { display: block; }
+  .page { display: grid; grid-template-columns: 230px 1fr 244px; }
+  .page { width: 1060px; margin: 0 auto; border: 6px ridge #ffcc00; background: #c0c0c0; color: #000; }
+  .top { background: linear-gradient(#ff0066, #ff9900 45%, #ffff00); text-align: center; padding: 14px 0 6px; border-bottom: 4px ridge #ffcc00; position: relative; overflow: hidden; }
+  .logo { font: italic 900 104px/1 "Arial Black", Impact, sans-serif; letter-spacing: -4px; transform: skewX(-8deg) scaleY(1.12); display: inline-block; background: linear-gradient(#fff 10%, #33ccff 42%, #0033cc 50%, #00ffcc 56%, #fff 96%); -webkit-background-clip: text; color: transparent; filter: drop-shadow(2px 2px 0 #000) drop-shadow(5px 5px 0 #660033); }
+  .slogan { margin-top: 10px; font: bold 22px "Times New Roman", serif; color: #0000cc; }
+  .marquee { background: #000; color: #00ff00; font: bold 20px "Courier New", monospace; padding: 5px 0 5px 60px; white-space: nowrap; overflow: hidden; }
+  .top, .marquee, .foot { grid-column: 1 / -1; }
+  .nav { background: #000099; padding: 12px 10px; vertical-align: top; }
+  .nav a, .btn { display: block; margin: 0 0 8px; padding: 9px 4px; background: #c0c0c0; border: 4px outset #f4f4f4; color: #0000ee; font: bold 18px Arial; text-align: center; text-decoration: underline; }
+  .nav a.v { color: #551a8b; }
+  .main { background: #ffffcc; padding: 16px 22px; vertical-align: top; }
+  .side { background: #ff99cc; padding: 12px; vertical-align: top; text-align: center; font-size: 15px; }
+  h1 { margin: 0 0 6px; color: #cc0000; font: bold 34px "Times New Roman", serif; text-align: center; text-decoration: underline; }
+  p { margin: 0 0 11px; } a { color: #0000ee; }
+  .new { display: inline-block; background: #ff0000; color: #ffff00; font: bold 13px Arial; padding: 2px 6px; transform: rotate(-9deg); border-radius: 50%; border: 2px solid #ffff00; }
+  .count { display: inline-flex; gap: 2px; background: #333; padding: 4px; border: 3px inset #999; } .count b { background: #000; color: #ff3300; font: bold 26px "Courier New", monospace; padding: 0 5px; }
+  .dig { background: repeating-linear-gradient(45deg, #000 0 22px, #ffcc00 22px 44px); padding: 9px; margin: 4px 0 12px; } .dig span { background: #ffcc00; color: #000; font: bold 19px Arial; padding: 3px 12px; }
+  hr.r { height: 7px; border: 0; background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta); margin: 10px 0; }
+  .foot { background: #000; color: #fff; text-align: center; font: 14px "Times New Roman", serif; padding: 9px; border-top: 4px ridge #ffcc00; } .foot a { color: #00ffff; }
+  .prices td, .prices th { border: 2px inset #aaa; padding: 3px 9px; font: 16px Arial; background: #fff; } .prices th { background: #00cccc; }
+  @media (max-width: 700px) {
+    .page { width: auto; margin: 0; grid-template-columns: 168px 1fr; border-left: 0; border-right: 0; } .logo { font-size: 70px; letter-spacing: -3px; } .slogan { font-size: 16px; } .nav a { font-size: 16px; padding: 8px 2px; }
+    .main { padding: 14px 16px; font-size: 17px; } h1 { font-size: 29px; } .dig { padding: 7px; } .dig span { font-size: 14px; padding: 3px 6px; } .side { grid-column: 1 / -1; display: grid; grid-template-columns: 190px 1fr; column-gap: 18px; text-align: left; align-items: start; font-size: 18px; } .side svg { grid-row: 1 / 9; } .side > * { grid-column: 2; } .side > svg { grid-column: 1; } .side hr { width: 100%; } .foot { font-size: 15px; } .btn { width: 220px !important; } .count b { font-size: 20px; padding: 0 4px; }
+  }
+</style></head><body><div style="height:14px"></div>
+<div class="page">
+<div class="top"><span class="logo">SUNSET BOWL</span><div class="slogan">~*~ Your No. 1 choice for tenpin fun in the local area since 1974!!! ~*~</div></div>
+<div class="marquee">+++ WELCOME TO OUR WEB SITE +++ LANE 6 IS STILL OUT OF ORDER, SORRY +++ NEW SHOES HAVE ARRIVED +++ WELC</div>
+<div class="nav"><a>HOME</a><a class="v">Our Lane's</a><a>Price's</a><a class="v">Birthday Partys</a><a>Photo's <span class="new">NEW!</span></a><a>Meet The Team</a><a>Guest Book</a><a>Links</a><a class="v">Site Map</a><a>Links (old)</a>
+  <center style="color:#fff;font:15px Arial;margin-top:12px">You are visitor no.<br><span class="count"><b>0</b><b>0</b><b>4</b><b>8</b><b>2</b><b>1</b></span></center></div>
+<div class="main"><h1>Welcome To Our Home Page!</h1>
+  <center><div class="dig"><span>THIS PAGE IS UNDER CONSTRUCTION</span></div></center>
+  <p><b>Hi and welcome</b> to the official web site of Sunset Bowl. We have <font color="red"><b>8 (eight)</b></font> lanes, a snack bar and a <u>large</u> car park. Please have a look around and don't forget to <a href="#">sign our guest book</a>!</p>
+  <center><table class="prices" cellspacing="2"><tr><th>Day</th><th>Before 6</th><th>After 6</th></tr><tr><td>Mon - Thur</td><td>&pound;3.50</td><td>&pound;4.25</td></tr><tr><td>Fri + Sat</td><td>&pound;4.25</td><td>Please ring</td></tr><tr><td>Sun</td><td colspan="2">See notice on door</td></tr></table></center>
+  <hr class="r">
+  <p><span class="new">NEW!</span> &nbsp;To book a lane, <a href="#">CLICK HERE</a> to download the booking form (14 MB). Print it, fill it in and <b>fax</b> it to us. We will fax you back within 5 days.</p>
+  <p style="color:#009900"><b>Q.</b> Do you do disco bowling?<br><b>A.</b> Yes but not since the incident.</p>
+  <center><span class="btn" style="width:300px;margin:4px auto">&gt;&gt; ENTER SITE &lt;&lt;</span></center></div>
+<div class="side"><b style="color:#cc0000;font-size:20px">BOWLER OF THE MONTH</b>
+  <svg viewBox="0 0 120 130" width="170" style="background:#00ccff;border:4px inset #eee;margin:6px 0"><path d="M60 8c-15 0-17 15-11 30c4 12-14 26-14 50c0 20 10 32 25 32s25-12 25-32c0-24-18-38-14-50c6-15 4-30-11-30z" fill="#fff" stroke="#000" stroke-width="3"/><path d="M48 40h24M47 47h26" stroke="#f00" stroke-width="4"/><circle cx="54" cy="22" r="3"/><circle cx="66" cy="22" r="3"/><path d="M52 29q8 8 16 0" fill="none" stroke="#000" stroke-width="2.5"/><path d="M36 80L14 62M84 80l22-18" stroke="#000" stroke-width="4"/><circle cx="12" cy="58" r="7" fill="#ff0"/><circle cx="108" cy="58" r="7" fill="#ff0"/></svg>
+  <p>Congratulation's to <b>DEREK</b> with a score of <b>141</b>!</p><hr class="r">
+  <p><b>WEATHER</b><br><font color="#0000cc">Not available</font></p><p><a href="#">Add this page to your favourites!</a></p>
+  <p style="font:bold 14px Arial;background:#ffff00;border:2px dashed #f00;padding:6px">Best viewed in 800 x 600</p></div>
+<div class="foot">Last updated: 3 March 2003 | Web site by my nephew | <a>E-mail the webmaster</a> | <a>Turn music off</a> | &copy; 1999, 2000, 2001, 2002 Sunset Bowl</div>
+</div><div style="height:200px"></div></body></html>

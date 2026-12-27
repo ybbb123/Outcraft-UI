@@ -1,39 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Param } from "@outcraft/core";
-import { originals } from "@outcraft/originals";
 import { CopyChip } from "@/components/CopyButton";
 import { Icon } from "@/components/Icon";
+import { listed, sectionHref, sections } from "@/lib/sections";
 import { COST_DETAIL, MCP_URL, REPO_URL, SITE_URL, installCommand, studioHref } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Docs",
-  description: "Install Originals and Kit components with the outcraft CLI, theme the Kit, render Originals in React or plain TypeScript, and let your coding agent do the same.",
+  description: "Add a finished section, put your own words and pictures in it, use an effect on its own, and let your coding agent do the same.",
 };
 
 const toc = [
-  ["install", "Install"],
+  ["install", "Add a section"],
+  ["words", "Change the words"],
+  ["pictures", "Change the pictures"],
   ["cli", "The outcraft CLI"],
-  ["kit", "Using the Kit"],
-  ["theming", "Theming"],
-  ["react", "Originals in React"],
+  ["agents", "Agents and MCP"],
+  ["react", "Effects in React"],
   ["vanilla", "Without React"],
   ["presets", "Presets and sharing"],
   ["performance", "Performance and fallbacks"],
-  ["agents", "Agents and MCP"],
-  ["reference", "Parameter reference"],
+  ["reference", "Effect settings"],
+  ["kit", "If you use the Kit"],
 ] as const;
-
-const kitExample = `import { Select } from "@/components/outcraft/kit/select";
-
-<Select
-  placeholder="Region"
-  options={[
-    { value: "fra", label: "Frankfurt" },
-    { value: "hnd", label: "Tokyo" },
-  ]}
-  onValueChange={setRegion}
-/>`;
 
 const themeExample = `[data-oc-theme="light"], :root {
   --oc-accent: #0f9f6e;
@@ -55,36 +45,65 @@ export default function Docs() {
     <>
       <header className="page-head wrap">
         <h1>Docs</h1>
-        <p>Everything you need to put Outcraft into production, and to let your agent do it for you.</p>
+        <p>Put a section on your site, make it yours, or have your agent do both.</p>
       </header>
       <div className="doc wrap">
         <nav className="doc__toc" aria-label="On this page">
           {toc.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
         </nav>
         <article className="prose">
-          <h2 id="install">Install</h2>
+          <h2 id="install">Add a section</h2>
           <p>
-            Everything installs as source with the <code>outcraft</code> CLI. You own the code: it lands in your project, not in{" "}
-            <code>node_modules</code>. Run <code>npx outcraft init</code> once; it finds your framework, source folder and path
-            alias. Each Original brings the shared runtime with it the first time.
+            Run <code>init</code> once; it finds your framework, source folder and path alias. Then add the section whose
+            idea fits what you have to say.
           </p>
-          <pre tabIndex={0} className="code code--light"><code>{`npx outcraft@latest init\n${installCommand("fluid-canvas")}\n${installCommand("select")}`}</code></pre>
+          <pre tabIndex={0} className="code code--light"><code>{`npx outcraft@latest init\n${installCommand("watch")}`}</code></pre>
+          <p>Put it on a page and give it the full width. It sets its own height, colours and type.</p>
+          <pre tabIndex={0} className="code code--light"><code>{`import { WatchSection } from "@/components/outcraft/sections/watch";
+
+export default function Page() {
+  return <WatchSection />;
+}`}</code></pre>
+          <p>You own all of it. It lands in your project, not in <code>node_modules</code>, and needs nothing beyond React:</p>
+          <table className="doc__paths">
+            <thead><tr><th>Where</th><th>What</th></tr></thead>
+            <tbody>
+              <tr><td><code>components/outcraft/sections/watch/</code></td><td>The section: one <code>.tsx</code> file, one CSS file and a README on making it yours.</td></tr>
+              <tr><td><code>components/outcraft/liquid-cursor-reveal/</code></td><td>The effect it is built around.</td></tr>
+              <tr><td><code>public/outcraft/watch/</code></td><td>Its pictures. They are ours, original, and free to keep.</td></tr>
+              <tr><td><code>lib/outcraft/</code></td><td>The runtime every effect shares, installed once.</td></tr>
+            </tbody>
+          </table>
+
+          <h2 id="words">Change the words</h2>
           <p>
-            That writes <code>components/outcraft/fluid-canvas/</code> (the engine and a React wrapper),{" "}
-            <code>components/outcraft/kit/select/</code>, and <code>lib/outcraft/</code>: the shared runtime, installed
-            once. There are no runtime dependencies beyond React.
+            Every section’s words sit together in its <code>index.tsx</code>, and the README beside it says exactly where.
+            Keep the headline short and let the effect prove it. If your headline works just as well with the effect
+            taken away, another section probably fits better.
           </p>
+
+          <h2 id="pictures">Change the pictures</h2>
+          <p>
+            Put yours in the section’s folder in <code>public/outcraft/</code> under the same names, or keep them anywhere
+            and pass the address. If your site lives under a sub-path, include it.
+          </p>
+          <pre tabIndex={0} className="code code--light"><code>{`<WatchSection files="/images/our-watch" />`}</code></pre>
+          <p>Each section’s page lists every picture, its shape and how to make it:</p>
+          <table>
+            <thead><tr><th>Section</th><th>What you need to make</th></tr></thead>
+            <tbody>{sections.map(s => <tr key={s.slug}><td><Link href={`${sectionHref(s.slug)}#pictures`}>{s.name}</Link></td><td>{s.pictures.length ? `${s.pictures.length} ${s.pictures.some(p => p.file.endsWith(".mp3")) ? "sound file" : s.pictures.length === 1 ? "picture" : "files"}` : "Nothing"}</td></tr>)}</tbody>
+          </table>
 
           <h2 id="cli">The outcraft CLI</h2>
           <table>
             <thead><tr><th>Command</th><th>Does</th></tr></thead>
             <tbody>
               <tr><td><code>init</code></td><td>Detects Next.js, Vite or React Router, your source folder and path alias, and writes <code>outcraft.json</code>.</td></tr>
-              <tr><td><code>add &lt;name…&gt;</code></td><td>Writes the items and everything they require, rewriting runtime imports to your alias (or relative paths). Files you changed are kept unless you pass <code>--overwrite</code>.</td></tr>
-              <tr><td><code>list [originals|kit]</code></td><td>Everything you can add, by category.</td></tr>
+              <tr><td><code>add &lt;name…&gt;</code></td><td>Writes the items, their pictures and everything they need, with imports set to your alias. Files you changed are kept unless you pass <code>--overwrite</code>.</td></tr>
+              <tr><td><code>list [sections|originals|kit]</code></td><td>Everything you can add.</td></tr>
               <tr><td><code>diff [name…]</code></td><td>How your copies differ from the registry, line by line.</td></tr>
               <tr><td><code>update &lt;name…&gt;</code></td><td>Takes the registry’s version of your copies.</td></tr>
-              <tr><td><code>preset &lt;original&gt; [name]</code></td><td>Prints a preset’s params as JSON.</td></tr>
+              <tr><td><code>preset &lt;effect&gt; [name]</code></td><td>Prints a preset’s settings as JSON.</td></tr>
             </tbody>
           </table>
           <p>
@@ -93,41 +112,50 @@ export default function Docs() {
             <a href={`${SITE_URL}/r/schema.json`}>its schema</a>.
           </p>
 
-          <h2 id="kit">Using the Kit</h2>
+          <h2 id="agents">Agents and MCP</h2>
           <p>
-            Each <Link href="/kit">Kit component</Link> is a folder with one <code>.tsx</code> file and one CSS file. Import
-            it from where it landed; its styles come with it.
+            Connect it once. Tell your agent what the page has to say and it finds the section that fits, tells you which
+            pictures it needs, and puts the files in your project.
           </p>
-          <pre tabIndex={0} className="code code--light"><code>{kitExample}</code></pre>
+          <div className="doc__chips">
+            <CopyChip light text={`claude mcp add --transport http outcraft-ui ${MCP_URL}`} label="Copy Claude Code command">claude mcp add --transport http outcraft-ui {MCP_URL.replace("https://", "")}</CopyChip>
+            <CopyChip light text={`codex mcp add outcraft-ui --url ${MCP_URL}`} label="Copy Codex command">codex mcp add outcraft-ui --url {MCP_URL.replace("https://", "")}</CopyChip>
+          </div>
+          <table>
+            <thead><tr><th>Tool</th><th>Returns</th></tr></thead>
+            <tbody>
+              <tr><td><code>suggest</code></td><td>The section that fits a goal such as “we’re relaunching our site”, or an effect when no section does.</td></tr>
+              <tr><td><code>list_sections</code></td><td>Every section: its idea, when to use it, when not to, and the pictures it needs.</td></tr>
+              <tr><td><code>get_item</code></td><td>Everything about one section or effect.</td></tr>
+              <tr><td><code>add</code></td><td>The exact files the CLI would write, for agents without a shell.</td></tr>
+              <tr><td><code>get_preset</code></td><td>An effect’s preset, ready to pass as props.</td></tr>
+            </tbody>
+          </table>
           <p>
-            Components are controlled or uncontrolled with the same props (<code>value</code> or <code>defaultValue</code>,
-            plus <code>onValueChange</code>). Popups render in a portal, carry your theme and text direction with them, and
-            return focus where it came from. Each component’s page lists its keyboard map and accessibility notes.
+            Agents without MCP can read <a href={`${SITE_URL}/llms.txt`}>llms.txt</a>. Every item at{" "}
+            <code>/r/&lt;name&gt;.json</code> carries the same guidance.
           </p>
 
-          <h2 id="theming">Theming</h2>
+          <h2 id="react">Effects in React</h2>
           <p>
-            The Kit reads about thirty <code>--oc-*</code> custom properties. Put <code>data-oc-theme="dark"</code> on any
-            element for dark mode, or <code>"auto"</code> to follow the system, and override any token on any ancestor.
-            The <Link href="/kit/remix">Remix</Link> page writes a theme for you.
+            The <Link href="/originals">effects behind the sections</Link> also install on their own, for when you are
+            designing the section yourself. Every setting is a typed prop. The effect fills its parent, so give the parent
+            a size.
           </p>
-          <pre tabIndex={0} className="code code--light"><code>{themeExample}</code></pre>
-
-          <h2 id="react">Originals in React</h2>
-          <p>Every parameter is a typed prop. The canvas fills its parent, so give the parent a size.</p>
-          <pre tabIndex={0} className="code code--light"><code>{`import { FluidCanvas } from "@/components/outcraft/fluid-canvas";
+          <pre tabIndex={0} className="code code--light"><code>{installCommand("ferrofluid")}</code></pre>
+          <pre tabIndex={0} className="code code--light"><code>{`import { Ferrofluid } from "@/components/outcraft/ferrofluid";
 
 export function Hero() {
   return (
     <section style={{ position: "relative", height: "100svh" }}>
-      <FluidCanvas preset="aurora" curl={32} />
-      <h1 className="hero-title">Your headline stays in the DOM</h1>
+      <Ferrofluid preset="noir" spikeHeight={0.9} />
+      <h1 className="hero-title">Your headline stays real text</h1>
     </section>
   );
 }`}</code></pre>
           <p>
             Components are client-only and safe to import from server components: nothing touches the browser until
-            mount. Props update live without re-creating GPU resources. Besides the schema props, every Original accepts:
+            mount. Props update live without re-creating GPU resources. Besides its own settings, every effect accepts:
           </p>
           <table>
             <thead><tr><th>Prop</th><th>Default</th><th>What it does</th></tr></thead>
@@ -149,7 +177,7 @@ export function Hero() {
 import { ferrofluid } from "@/components/outcraft/ferrofluid/engine";
 
 const controller = mount(document.querySelector("#stage")!, ferrofluid, {
-  preset: "mercury",
+  preset: "noir",
   params: { spikeHeight: 0.9 },
 });
 
@@ -159,7 +187,7 @@ controller.dispose();`}</code></pre>
 
           <h2 id="presets">Presets and sharing</h2>
           <p>
-            Every Original ships named presets. In the <Link href={studioHref("particle-morph")}>Studio</Link>, any change
+            Every effect ships with named presets. In its <Link href={studioHref("ferrofluid")}>Studio</Link>, any change
             is encoded into the URL (only the values that differ from defaults), so a link is a complete, reproducible
             configuration. Export a preset as JSON and pass it straight back as props.
           </p>
@@ -169,43 +197,17 @@ controller.dispose();`}</code></pre>
             <li>One animation loop for the whole page; off-screen instances cost nothing.</li>
             <li>A frame-time governor lowers internal resolution before frames drop, and raises it back when there is headroom.</li>
             <li>Device tiers cap particle counts, simulation size and ray-march steps.</li>
-            <li>Without WebGL2, a CSS rendition of the same palette is shown. With reduced motion, each Original either holds a still frame or slows down, as its definition declares.</li>
+            <li>Without WebGL2, a CSS rendition of the same palette is shown. With reduced motion, each effect holds a still frame or slows down. Sections go further: each has its own version for both cases, listed on its page.</li>
             <li>Lost GPU contexts are restored automatically.</li>
           </ul>
           <table>
-            <thead><tr><th>Original</th><th>GPU load</th></tr></thead>
-            <tbody>{originals.map(o => <tr key={o.slug}><td>{o.name}</td><td>{COST_DETAIL[o.cost]}</td></tr>)}</tbody>
+            <thead><tr><th>Effect</th><th>GPU load</th></tr></thead>
+            <tbody>{listed.map(o => <tr key={o.slug}><td>{o.name}</td><td>{COST_DETAIL[o.cost]}</td></tr>)}</tbody>
           </table>
 
-          <h2 id="agents">Agents and MCP</h2>
-          <p>
-            Outcraft speaks MCP. Connect it once and your coding agent can browse the Originals, read their schemas and
-            guidance, pick presets, find the right Kit component, and still search the archived third-party catalogue.
-          </p>
-          <div style={{ display: "grid", gap: 10, margin: "0 0 20px" }}>
-            <CopyChip light text={`claude mcp add --transport http outcraft-ui ${MCP_URL}`} label="Copy Claude Code command">claude mcp add --transport http outcraft-ui {MCP_URL.replace("https://", "")}</CopyChip>
-            <CopyChip light text={`codex mcp add outcraft-ui --url ${MCP_URL}`} label="Copy Codex command">codex mcp add outcraft-ui --url {MCP_URL.replace("https://", "")}</CopyChip>
-          </div>
-          <table>
-            <thead><tr><th>Tool</th><th>Returns</th></tr></thead>
-            <tbody>
-              <tr><td><code>suggest_originals</code></td><td>Originals ranked for an intent such as “calm hero for a fintech landing page”, with a preset.</td></tr>
-              <tr><td><code>list_originals</code></td><td>Every Original with tags, cost and presets.</td></tr>
-              <tr><td><code>get_original</code></td><td>Schema, presets, install command, usage example and do/don’t guidance.</td></tr>
-              <tr><td><code>get_preset</code></td><td>One preset as resolved params, ready to pass as props.</td></tr>
-              <tr><td><code>list_kit</code></td><td>Kit components by category, or ranked for a need such as “dropdown with search”.</td></tr>
-              <tr><td><code>get_kit_component</code></td><td>Install command, exports, keyboard map, accessibility notes and an example.</td></tr>
-              <tr><td><code>search_components</code>, <code>get_component</code>, <code>get_install_plan</code>, <code>list_libraries</code></td><td>The <Link href="/archive">Archive</Link> of third-party components, unchanged.</td></tr>
-            </tbody>
-          </table>
-          <p>
-            Agents without MCP can read <a href={`${SITE_URL}/llms.txt`}>llms.txt</a>, and every registry item at{" "}
-            <code>/r/&lt;slug&gt;.json</code> carries the same guidance.
-          </p>
-
-          <h2 id="reference">Parameter reference</h2>
-          <p>Generated from each Original’s schema, the same source the Studio controls and the MCP read.</p>
-          {originals.map(o => (
+          <h2 id="reference">Effect settings</h2>
+          <p>Generated from each effect’s own definition, the same source the Studio and the MCP read.</p>
+          {listed.map(o => (
             <section key={o.slug}>
               <h3 id={o.slug}><Link href={studioHref(o.slug)}>{o.name}</Link></h3>
               <p>{o.guidance.summary}</p>
@@ -224,6 +226,20 @@ controller.dispose();`}</code></pre>
               <p style={{ fontSize: "0.9rem", color: "var(--stone)" }}>Presets: {Object.keys(o.presets).join(", ")}</p>
             </section>
           ))}
+          <h2 id="kit">If you use the Kit</h2>
+          <p>
+            Outcraft also made a <Link href="/kit">Kit</Link> of everyday components and an{" "}
+            <Link href="/archive">Archive</Link> of other people’s. Neither is part of the catalogue any more. Their
+            pages, install commands and MCP tools still work, so nothing you built on them breaks.
+          </p>
+          <h3 id="theming">Theming the Kit</h3>
+          <p>
+            The Kit reads about thirty <code>--oc-*</code> custom properties. Put <code>data-oc-theme="dark"</code> on any
+            element for dark mode, or <code>"auto"</code> to follow the system, and override any token on any ancestor.
+            The <Link href="/kit/remix">Remix</Link> page writes a theme for you.
+          </p>
+          <pre tabIndex={0} className="code code--light"><code>{themeExample}</code></pre>
+
           <p className="docs__star">
             <span><strong>That’s everything.</strong> If Outcraft saved you an afternoon, a star helps the next person find it.</span>
             <a className="btn btn--sm" href={REPO_URL}><Icon name="star" /> Star on GitHub</a>

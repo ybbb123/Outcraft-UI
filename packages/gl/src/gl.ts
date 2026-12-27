@@ -220,12 +220,12 @@ export class GL {
       const info = gl.getActiveUniform(handle, i);
       if (info) types.set(info.name.replace(/\[0\]$/, ""), info.type);
     }
-    const self = this;
+    const rewind = () => { this.unit = 0; }, assign = (at: WebGLUniformLocation, type: number, value: UniformValue) => this.setUniform(at, type, value);
     const program: Program = {
       handle,
       use() {
         gl.useProgram(handle);
-        self.unit = 0;
+        rewind();
         return program;
       },
       uniforms(values) {
@@ -238,7 +238,7 @@ export class GL {
             locations.set(name, location);
           }
           if (location === null) continue;
-          self.setUniform(location, types.get(name) ?? 0, value);
+          assign(location, types.get(name) ?? 0, value);
         }
         return program;
       },

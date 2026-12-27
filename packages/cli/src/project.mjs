@@ -38,7 +38,7 @@ export async function detect(cwd) {
     config: {
       $schema: "https://outcraft-ui.vercel.app/r/config.schema.json",
       framework,
-      paths: { components: at("components/outcraft"), lib: at("lib/outcraft") },
+      paths: { components: at("components/outcraft"), lib: at("lib/outcraft"), public: "public" },
       aliases: alias ? { lib: `${alias}/lib/outcraft`, components: `${alias}/components/outcraft` } : {},
       ...(framework === "next" ? { rsc: true } : {}),
     },
@@ -50,11 +50,11 @@ export async function loadConfig(cwd) {
   return config;
 }
 
-/** Where an item file lands. */
+/** Where an item file or picture lands. Projects set up before sections existed have no public path. */
 export function target(cwd, config, file) {
-  const base = file.root === "lib" ? config.paths.lib : config.paths.components;
+  const base = file.root === "lib" ? config.paths.lib : file.root === "public" ? config.paths.public ?? "public" : config.paths.components;
   const path = posix.normalize(file.path);
-  if (path.startsWith("..") || posix.isAbsolute(path)) throw new Error(`Refusing to write outside the project: ${file.path}`);
+  if (path.startsWith("..") || posix.isAbsolute(path) || /[\\:]/.test(path)) throw new Error(`Refusing to write outside the project: ${file.path}`);
   return join(cwd, base, path);
 }
 

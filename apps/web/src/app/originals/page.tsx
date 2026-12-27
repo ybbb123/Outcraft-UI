@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Explore } from "@/components/Explore";
 
 export const metadata: Metadata = {
-  title: "Originals",
-  description: "Eighteen real-time effects, each tunable, shareable and yours to own. Browse them live.",
+  title: "The effects on their own",
+  description: "The effects behind the sections, live. Tune one, share the link and take the code.",
 };
 
 export default function Page() {
   return (
     <>
       <header className="page-head wrap">
-        <h1>The Originals</h1>
-        <p>Every work on this wall is running live. Open one to tune it, save a preset and take the code.</p>
+        <h1>The effects on their own</h1>
+        <p>These are the effects behind the <Link href="/sections">sections</Link>, without the design around them. Start here if you already have an idea of your own.</p>
       </header>
       <Explore />
     </>

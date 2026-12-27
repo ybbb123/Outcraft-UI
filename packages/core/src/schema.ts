@@ -82,7 +82,7 @@ export function coerce<P extends Param>(param: P, value: unknown): ValueOf<P> {
       return [c(x), c(y)] as unknown as ValueOf<P>;
     }
     case "image":
-      return (typeof value === "string" && (value === "" || /^(https?:|data:image\/|\/|\.\.?\/)/.test(value)) ? value : fallback) as ValueOf<P>;
+      return (typeof value === "string" && (value === "" || /^(https?:|blob:|data:image\/|\/|\.\.?\/)/.test(value)) ? value : fallback) as ValueOf<P>;
   }
 }
 

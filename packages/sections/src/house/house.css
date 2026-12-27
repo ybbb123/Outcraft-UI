@@ -1,0 +1,47 @@
+/* One idea: a cold blue evening where the only bright colour is escaping heat, in the camera and in the words it has earned. */
+.house-section {
+  --night: #041c40; --frost: #eef4fd; --heat: #ffc065;
+  position: relative; height: 100svh; min-height: 38rem; overflow: hidden; container-type: size;
+  background: var(--night); color: var(--frost);
+}
+/* Nearly square windows would cut the gable off, so the picture keeps its width and loses sky on the left instead. */
+.house-stage { position: absolute; top: 0; bottom: 0; right: 0; width: max(100%, 142cqh); overflow: hidden; }
+.house-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.house-camera { position: absolute !important; inset: 0; transition: opacity .3s; }
+.house-plain { transition: opacity .6s; }
+.house-section::after { content: ""; position: absolute; inset: auto 0 0; height: 34cqh; background: linear-gradient(transparent, rgb(4 20 48 / .62)); pointer-events: none; }
+
+.house-words { position: absolute; z-index: 1; left: clamp(1.5rem, 3.6cqw, 5rem); top: clamp(1.75rem, 6cqh, 5rem); width: min(47cqw, 100cqh); pointer-events: none; }
+.house-words h2 { margin: 0; font-family: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: min(5.9cqw, 10.4cqh); font-weight: 600; line-height: .96; letter-spacing: -.035em; text-wrap: balance; }
+.house-words p { margin: 1.1em 0 1.3em; max-width: min(42ch, 36cqw); font-size: clamp(1rem, 1.15cqw, 1.3rem); line-height: 1.45; text-wrap: pretty; }
+.house-words button { pointer-events: auto; min-height: 2.9rem; padding: 0 1.15rem; border: 0; border-radius: 5px; background: var(--frost); color: var(--night); font: inherit; font-weight: 600; cursor: pointer; }
+.house-words button:focus-visible, .house-leaks button:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
+
+.house-leaks { position: absolute; z-index: 1; left: clamp(1.5rem, 3.6cqw, 5rem); right: clamp(1.5rem, 3.6cqw, 5rem); bottom: clamp(1.25rem, 3.4cqh, 2.5rem); margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 clamp(1rem, 2cqw, 2.5rem); }
+.house-leaks button { position: relative; display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-content: start; width: 100%; height: 100%; min-height: 5.4rem; padding: .85rem 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: clamp(.94rem, 1.02cqw, 1.12rem); line-height: 1.35; text-align: left; cursor: pointer; }
+.house-leaks button::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: currentColor; opacity: .38; transition: opacity .2s, background .2s; }
+.house-leaks strong { grid-column: 1; font-weight: 600; text-wrap: balance; }
+.house-leaks span { grid-column: 1 / -1; color: #c3d0e6; text-wrap: pretty; }
+.house-leaks b { grid-column: 2; grid-row: 1; color: var(--heat); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.house-leaks [data-live] button::before { opacity: 1; }
+.house-leaks [data-found] button::before { opacity: 1; background: var(--heat); }
+.house-leaks li:not([data-found]) span { text-decoration: underline; text-decoration-color: rgb(195 208 230 / .45); text-underline-offset: .22em; }
+@media (hover: hover) { .house-words button:hover { background: var(--heat); } .house-leaks button:hover::before { opacity: 1; } .house-leaks li:not([data-found]) button:hover span { color: var(--frost); text-decoration-color: currentColor; } }
+.house-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 60rem) and (min-aspect-ratio: 1/1) { .house-leaks { grid-template-columns: repeat(2, 1fr); } .house-leaks button { min-height: 0; padding: .6rem 0 .7rem; } }
+
+/* Upright screens have their own picture: sky for the headline, snow for the list. */
+@media (max-aspect-ratio: 1/1) {
+  .house-section { min-height: 48rem; }
+  .house-stage { width: 100%; }
+  .house-words { right: 1.5rem; top: 1.75rem; width: auto; }
+  .house-words h2 { font-size: min(11.6cqw, 7.4cqh); }
+  .house-words p { margin: .9rem 0 1rem; font-size: 1.0625rem; max-width: 36ch; }
+  .house-section::after { height: 46cqh; background: linear-gradient(transparent, rgb(4 20 48 / .72) 45%); }
+  .house-leaks { grid-template-columns: 1fr; bottom: .75rem; }
+  .house-leaks button { min-height: 3.55rem; padding: .5rem 0; gap: 0 1rem; font-size: .97rem; }
+  .house-leaks button::before { height: 1px; }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 40rem) { .house-leaks { grid-template-columns: repeat(2, 1fr); bottom: 2rem; } .house-leaks button { min-height: 6rem; font-size: 1.05rem; } .house-words { left: 2.5rem; top: 3rem; } .house-leaks { left: 2.5rem; right: 2.5rem; } }
+@media (prefers-reduced-motion: reduce) { .house-section * { transition: none !important; } }

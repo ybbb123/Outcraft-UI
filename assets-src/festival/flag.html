@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>Tent Peg flag</title>
+<!-- The line-up as it is printed on the flag. Change the names and run flag.mjs. The left edge is the sleeve round the pole, so nothing is printed there. -->
+<style>
+  * { margin: 0; box-sizing: border-box }
+  body { width: 100vw; height: 100vh; background: #ffce12; color: #14215c; overflow: hidden; font-family: Impact, sans-serif; text-transform: uppercase; }
+  .flag { position: absolute; inset: 4.6vh 3.4vw 4.6vh 6.4vw; display: flex; flex-direction: column; justify-content: space-between; }
+  .line { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; line-height: .84; }
+  .line span { display: block; transform-origin: 0 50%; }
+  .red { color: #e6321e; }
+  .box { background: #14215c; color: #ffce12; padding: .12em .2em .14em; }
+  .rbox { background: #e6321e; color: #fff4d2; padding: .12em .2em .14em; }
+  svg { height: 1em; width: auto; flex: none; }
+</style>
+<body><div class="flag"></div>
+<script>
+  // Each line is stretched to the full width of the flag, the way wood type was. "*" is a sun, "~" a gust, "," parts two names.
+  const wide = [["Tent Peg 27", "box"], ["Big Marjorie", ""], ["Moth Committee * Cold Tea", "red"], ["Slow Ferry to Denise", ""], ["Auntie Static ~ Goose Permit", ""], ["Half a Ladder * Nine Kettles", "rbox"], ["Nettle Hill, 9 to 11 July 2027", ""]];
+  const tall = [["Tent Peg 27", "box"], ["Big Marjorie", ""], ["Moth Committee", "red"], ["Slow Ferry to Denise", ""], ["Auntie Static", ""], ["Goose Permit * Cold Tea", "rbox"], ["Nettle Hill, 9 to 11 July", ""]];
+  const SUN = `<svg viewBox="-50 -50 100 100" fill="currentColor"><circle r="21"/>${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M-5.5-27 0-49 5.5-27z"/>`).join("")}</svg>`;
+  const GUST = `<svg viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"><path d="M6 30h66a14 14 0 1 0-13-19M6 52h92a13 13 0 1 1-12 18"/></svg>`;
+  const flag = document.querySelector(".flag"), W = flag.clientWidth, H = flag.clientHeight, lines = innerWidth / innerHeight > 1.3 ? wide : tall, gap = H * .02;
+  const share = lines === wide ? [.17, .245, .125, .15, .1, .12, .09] : [.15, .2, .145, .12, .165, .12, .1];
+  lines.forEach(([text, look], i) => {
+    const h = (H - gap * (lines.length - 1)) * share[i], row = document.createElement("div"), ink = document.createElement("span");
+    row.className = "line"; row.style.height = h + "px"; row.style.overflow = "visible";
+    ink.className = look; ink.style.fontSize = "100px"; ink.style.display = "flex"; ink.style.gap = ".22em"; ink.style.alignItems = "center";
+    ink.innerHTML = text.split(/ ([*~]) /).map(t => t === "*" ? SUN.replace("<svg", '<svg style="height:.72em"') : t === "~" ? GUST.replace("<svg", '<svg style="height:.6em"') : `<b style="font-weight:400">${t}</b>`).join("");
+    row.append(ink); flag.append(row);
+    // Impact's capitals are 0.79 of its size.
+    const boxed = /box/.test(look), size = h / (boxed ? 1.1 : .79); ink.style.fontSize = size + "px"; ink.style.lineHeight = boxed ? .84 : .79;
+    row.style.lineHeight = .79; ink.style.transform = `scaleX(${W / ink.offsetWidth})`; ink.style.width = "max-content";
+  });
+</script>

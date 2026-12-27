@@ -17,6 +17,7 @@
     "@outcraft/motion": "*",
     "@outcraft/originals": "*",
     "@outcraft/react": "*",
+    "@outcraft/sections": "*",
     "geist": "1.10.0",
     "lenis": "^1.3.32",
     "next": "16.5.3",
