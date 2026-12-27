@@ -19,12 +19,14 @@
   "scripts": {
     "dev": "npm run dev -w @outcraft/web",
     "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "test": "vitest run",
     "registry": "node scripts/registry.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "puppeteer-core": "26.3.0",
     "zod": "4.4.3"
   },
   "devDependencies": {
@@ -33,6 +35,7 @@
     "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "jsdom": "31.3.0",
+    "serve-handler": "6.1.8",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   },

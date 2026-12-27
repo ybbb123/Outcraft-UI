@@ -8,6 +8,7 @@ import { SiteCommand } from "./SiteCommand";
 
 const links = [
   { href: "/sections", label: "Sections" },
+  { href: "/try", label: "Try it" },
   { href: "/docs", label: "Docs" },
 ];
 

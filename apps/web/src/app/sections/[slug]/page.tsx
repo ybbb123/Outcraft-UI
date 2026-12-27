@@ -19,6 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return s ? { title: `${s.name}: ${s.headline.replace(/\.$/, "")}`, description: s.idea, openGraph: { images: `/films/${s.slug}.jpg` } } : {};
 }
 
+/** The three effects /try can show on a picture of someone's own page. */
+const TRY: Record<string, string> = { festival: "cloth", trail: "fly", relaunch: "break" };
+
 const kb = (bytes: number) => `${Math.round(bytes / 1024).toLocaleString("en")} KB`;
 const weight = (bytes: number) => bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : kb(bytes);
 /** File and setting names in the instructions read as code. */
@@ -58,6 +61,7 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
             <div className="label__actions">
               <CopyChip light text={installCommand(slug)} label="Copy install command">{shortInstall(slug)}</CopyChip>
               <CopyButton text={prompt} label="Copy for your agent" className="btn btn--sm btn--ghost" />
+              {TRY[slug] ? <Link href={`/try#${TRY[slug]}`} className="btn btn--sm btn--ghost">Try the effect on your site</Link> : null}
             </div>
           </div>
         </header>

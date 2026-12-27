@@ -126,7 +126,7 @@ for (const slug of SECTIONS)
     expect(errors).toEqual([]);
   });
 
-for (const path of ["/", "/sections", "/sections/watch", "/sections/trail", "/docs", "/originals"])
+for (const path of ["/", "/sections", "/sections/watch", "/sections/trail", "/docs", "/try", "/originals"])
   test(`${path} never scrolls sideways on a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);

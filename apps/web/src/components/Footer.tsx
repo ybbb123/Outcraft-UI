@@ -18,6 +18,7 @@ export function Footer() {
             <div>
               <h3>Build</h3>
               <ul>
+                <li><Link href="/try">Try it on your site</Link></li>
                 <li><Link href="/docs">Documentation</Link></li>
                 <li><Link href="/docs#agents">MCP for agents</Link></li>
                 <li><a href="/llms.txt">llms.txt</a></li>

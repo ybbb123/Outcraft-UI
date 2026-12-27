@@ -32,6 +32,7 @@ export function SiteCommand() {
       items: [
         { label: "Home", onSelect: () => router.push("/") },
         { label: "All sections", onSelect: () => router.push("/sections") },
+        { label: "Try it on your own site", hint: "Your page in the wind, tipped back or broken", keywords: ["preview", "url", "screenshot", "demo"], onSelect: () => router.push("/try") },
         { label: "The effects on their own", onSelect: () => router.push("/originals") },
         { label: "Docs", onSelect: () => router.push("/docs") },
       ],
