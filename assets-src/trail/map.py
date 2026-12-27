@@ -227,9 +227,9 @@ def printed(x0, x1, y0, y1, w, line, names=True, route=False):
     return im
 print("printing"); half = .5 if preview else 1
 save = lambda im, n, q_: (im.save(f"{out}/{n}.webp", quality=q_, method=6), print(n, im.size, os.path.getsize(f"{out}/{n}.webp") // 1024, "KB"))
-a = PAGE["wide"] / 2; save(printed(-a, a, 0, 1, int(2000 * half), 1.4 * half, route=preview), "map-wide", 80)
-a = PAGE["tall"] / 2; save(printed(-a, a, 0, 1, int(1000 * half), 2.1 * half, route=preview), "map-tall", 80)
-save(printed(-LAND["x"], LAND["x"], LAND["top"], LAND["foot"], int(3200 * half), 1.0 * half + .25, route=preview), "land", 78)
+a = PAGE["wide"] / 2; save(printed(-a, a, 0, 1, int(2000 * half), 1.4 * half, route=preview), "map-wide", 50)
+a = PAGE["tall"] / 2; save(printed(-a, a, 0, 1, int(1000 * half), 2.1 * half, route=preview), "map-tall", 50)
+save(printed(-LAND["x"], LAND["x"], LAND["top"], LAND["foot"], int(3200 * half), 1.0 * half + .25, route=preview), "land", 50)
 v = np.clip((resize(M, 300, 390) - 300) / (2200 - 300), 0, 1) * 65535; v = v.astype(np.uint16)
 Image.fromarray(np.stack([v >> 8, v & 255, v >> 8], -1).astype(np.uint8)).save(f"{out}/heights.webp", lossless=True, quality=100, method=6, exact=True); print("heights", os.path.getsize(f"{out}/heights.webp") // 1024, "KB")
 save(Image.fromarray(np.clip(LIGHT * 127.5, 0, 255).astype(np.uint8)).resize((900, 1170), Image.BICUBIC), "light", 86)

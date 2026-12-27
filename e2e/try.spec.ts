@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const picture = readFileSync("apps/web/public/try/ours.jpg");
+const picture = readFileSync("apps/web/public/try/ours.webp");
 const answer = (page: Page, status: number, body: object | Buffer) => page.route("**/api/capture", route => Buffer.isBuffer(body)
-  ? route.fulfill({ status, contentType: "image/jpeg", body }) : route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
+  ? route.fulfill({ status, contentType: "image/webp", body }) : route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
 const tag = (page: Page) => page.locator(".try__tag");
 
 // The address box is only in builds that can open one: OUTCRAFT_TRY_ADDRESS=1 npm run build, then the same variable for the tests.
@@ -19,7 +19,7 @@ test("a screenshot is all it asks for, and it never leaves the browser", async (
   const upload = page.getByLabel("Choose a screenshot");
   await upload.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await expect(page.getByRole("alert").filter({ hasText: "Use a picture file" })).toBeVisible();
-  await upload.setInputFiles({ name: "mine.jpg", mimeType: "image/jpeg", buffer: picture });
+  await upload.setInputFiles({ name: "mine.webp", mimeType: "image/webp", buffer: picture });
   await expect(tag(page)).toHaveText("Effect preview your screenshot");
   for (const [name, hash] of [["Tip it back", "fly"], ["Break it", "break"], ["Hang it in the wind", "cloth"]]) {
     await page.getByRole("group", { name: "What to do with it" }).getByRole("button", { name }).click();
@@ -74,7 +74,7 @@ test("a refusal is said in words, and a screenshot works instead without leaving
   await expect(page.locator(".try__note")).toHaveText(/Use a picture file/);
   await upload.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
   await expect(page.locator(".try__note")).toHaveText(/isn’t a picture/);
-  await upload.setInputFiles({ name: "mine.jpg", mimeType: "image/jpeg", buffer: picture });
+  await upload.setInputFiles({ name: "mine.webp", mimeType: "image/webp", buffer: picture });
   await expect(tag(page)).toHaveText("Effect preview your screenshot");
   expect(sent).toEqual([]);
 });

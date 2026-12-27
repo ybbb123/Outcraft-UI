@@ -84,7 +84,7 @@ export default function Page() {
 | [**Optician**](https://outcraft-ui.vercel.app/sections/optician) | Opticians, glasses, contact lenses, eye tests | Nothing | 13 KB | None |
 | [**Relaunch**](https://outcraft-ui.vercel.app/sections/relaunch) | A redesign, a rebrand, a new version, a new name | Two screenshots of your old site | 11 KB | 938 KB |
 | [**Festival**](https://outcraft-ui.vercel.app/sections/festival) | Festivals, outdoor events, sports days, races | Your artwork, printed flat | 16 KB | 1.5 MB |
-| [**Trail**](https://outcraft-ui.vercel.app/sections/trail) | A walk, a ride, a race route, a national park | A height map of your hill; a script does the rest | 24 KB | 5.3 MB |
+| [**Trail**](https://outcraft-ui.vercel.app/sections/trail) | A walk, a ride, a race route, a national park | A height map of your hill; a script does the rest | 24 KB | 3.6 MB |
 
 Code is the section and its effect, gzipped and measured on every build. Every section also shares one runtime of about 13 KB. Trail is a whole page, not a section for the middle of one.
 

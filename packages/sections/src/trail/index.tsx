@@ -56,7 +56,7 @@ export function TrailSection({ files = "/outcraft/trail" }: { files?: string }) 
   // No heights, no mountain: show the photograph of it, as browsers without WebGL do.
   useEffect(() => {
     let here = true;
-    for (const name of ["land", "heights"]) Object.assign(new Image(), { crossOrigin: "anonymous", onerror: () => { if (here) setPlain(true); }, src: `${files}/${name}.webp` });
+    for (const name of ["land", "heights"]) Object.assign(new Image(), { crossOrigin: "anonymous", fetchPriority: "low", onerror: () => { if (here) setPlain(true); }, src: `${files}/${name}.webp` });
     return () => { here = false; };
   }, [files]);
 

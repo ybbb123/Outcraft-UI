@@ -1,3 +1,4 @@
+import { PhoneFrame } from "@/components/PhoneFrame";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -117,7 +118,7 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
             </ol>
           </div>
           <aside className="phone" aria-labelledby="phone-title">
-            <div className="phone__body"><iframe src={`/lab/${slug}`} title={`${s.name} on a phone`} loading="lazy" /></div>
+            <PhoneFrame src={`/lab/${slug}`} title={`${s.name} on a phone`} />
             <p id="phone-title">The phone version, live. <a href={`/lab/${slug}`} target="_blank" rel="noreferrer">Open it on its own</a></p>
           </aside>
         </div>

@@ -18,7 +18,7 @@ const EFFECTS: { id: Kind; label: string; section: string; line: string }[] = [
   { id: "fly", label: "Tip it back", section: "trail", line: "Here it is a picture, cut up. For real it works on the page itself, so the links and forms still do." },
   { id: "break", label: "Break it", section: "relaunch", line: "Press anywhere on the glass. For real, your new site is the page behind it." },
 ];
-const OURS = "/try/ours.jpg", OWN = "this site";
+const OURS = "/try/ours.webp", OWN = "this site";
 const isKind = (v: string): v is Kind => v in STAGES;
 
 export function TryIt({ byAddress }: { byAddress: boolean }) {
