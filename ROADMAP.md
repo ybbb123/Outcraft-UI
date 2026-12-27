@@ -4,7 +4,7 @@ What is planned, in rough order. Nothing here is promised by a date.
 
 ## Next
 
-- **Try it on your own site**: give the address of a page and see a section’s effect on it before you install anything.
+- **Try it with just an address**: [/try](https://outcraft-ui.vercel.app/try) works on a screenshot you choose. Next, type the address and it takes the picture for you.
 
 ## More sections, when the idea is good enough
 

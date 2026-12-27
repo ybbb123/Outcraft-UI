@@ -21,7 +21,7 @@ const EFFECTS: { id: Kind; label: string; section: string; line: string }[] = [
 const OURS = "/try/ours.jpg", OWN = "this site";
 const isKind = (v: string): v is Kind => v in STAGES;
 
-export function TryIt() {
+export function TryIt({ byAddress }: { byAddress: boolean }) {
   const id = useId(), stage = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), asking = useRef<AbortController | null>(null);
   const [kind, setKind] = useState<Kind>("cloth");
   const [picture, setPicture] = useState<Picture | null>(null);
@@ -82,13 +82,14 @@ export function TryIt() {
   }, [take]);
 
   const effect = EFFECTS.find(e => e.id === kind)!, section = getSection(effect.section)!, Stage = STAGES[kind];
+  const file = <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" aria-describedby={`${id}-note`} onChange={e => { void take(e.target.files?.[0]); e.target.value = ""; }} />;
   const pick = (k: Kind) => { setKind(k); history.replaceState(null, "", `#${k}`); };
 
   return (
     <div className="try">
       <header className="try__head wrap">
         <h1>Try it on your own&nbsp;site.</h1>
-        <form className="try__form" onSubmit={ask} noValidate>
+        {byAddress ? <form className="try__form" onSubmit={ask} noValidate>
           <label htmlFor={`${id}-url`}>Your site’s address</label>
           <div className="try__field" data-wrong={Boolean(problem)}>
             <input id={`${id}-url`} type="text" inputMode="url" autoComplete="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="yoursite.com" maxLength={2000}
@@ -98,11 +99,12 @@ export function TryIt() {
           <p id={`${id}-note`} className="try__note" role={problem ? "alert" : undefined} data-wrong={Boolean(problem)}>
             {problem || (busy ? `Opening ${busy}. Most sites take about five seconds.` : "We open it once and take a picture. Nothing on your site changes.")}
           </p>
-          <label className="try__upload">
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" onChange={e => { void take(e.target.files?.[0]); e.target.value = ""; }} />
-            <span>Use a screenshot instead</span>
-          </label>
-        </form>
+          <label className="try__upload">{file}<span>Use a screenshot instead</span></label>
+        </form> : <div className="try__form">
+          <p className="try__how">Take a screenshot of your home page, then choose it here.<span> Pasting it or dropping it on the preview works too.</span></p>
+          <label className="try__upload btn btn--cobalt">{file}<span>Choose a screenshot</span></label>
+          <p id={`${id}-note`} className="try__note" role={problem ? "alert" : undefined} data-wrong={Boolean(problem)}>{problem || "It never leaves your browser."}</p>
+        </div>}
       </header>
 
       <div ref={top} className="try__top">
@@ -129,7 +131,8 @@ export function TryIt() {
         </div>
         <div>
           <h2>What happens to your page</h2>
-          <p>A browser run by Cloudflare opens it once and sends back one picture. We keep neither the address nor the picture. A screenshot you choose yourself never leaves your browser.</p>
+          <p>{byAddress ? "A browser run by Cloudflare opens it once and sends back one picture. We keep neither the address nor the picture. A screenshot you choose yourself never leaves your browser."
+            : "Your screenshot is opened and drawn on your own device. We never receive it, and it is gone when you close the page."}</p>
         </div>
       </div>
     </div>

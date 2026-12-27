@@ -663,7 +663,11 @@ html { scroll-padding-top: 76px; }
 .try__note { min-height: 1.45em; margin: 0; padding-left: 2px; color: var(--stone); }
 .try__note[data-wrong="true"] { color: #b3230c; }
 .try__upload { position: relative; cursor: pointer; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; padding-block: 6px; }
-.try__upload:hover { color: var(--cobalt-ink); }
+.try__upload:not(.btn):hover { color: var(--cobalt-ink); }
+.try__upload.btn { padding-block: 0; text-decoration: none; overflow: clip; }
+.try__upload.btn:focus-within { border-radius: 999px; }
+@media (hover: none) and (pointer: coarse) { .try__how span { display: none; } }
+.try__how { margin: 0 0 8px; max-width: 30em; font-size: var(--step-1); line-height: 1.4; letter-spacing: -0.01em; }
 .try__upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .try__upload:focus-within { outline: 2px solid var(--cobalt); outline-offset: 4px; border-radius: 4px; }
 

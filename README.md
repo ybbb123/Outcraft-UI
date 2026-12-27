@@ -45,6 +45,8 @@ npx outcraft@latest init
 
 **Outcraft UI is a set of finished website sections.** Each is designed around one effect, and the effect proves the headline. Nobody is told the watch is running: they wipe the dial and find out. You add a section to your site as source code, then change the words and the pictures until nothing of ours is left.
 
+**Not sure it suits your site?** [Try three of the effects on a screenshot of it](https://outcraft-ui.vercel.app/try). The screenshot never leaves your browser.
+
 ## Quick start
 
 **1. Set up once.** This finds your framework, source folder and import alias.

@@ -1,28 +1,30 @@
 # Try it on your own site
 
-`/try` shows Cloth Banner, Page Fly-through and Shatter on a picture of the visitor's own page. The picture comes from `api/capture.js`, or from a screenshot, which never leaves their browser.
+`/try` shows Cloth Banner, Page Fly-through and Shatter on a picture of the visitor's own page. The picture is a screenshot they choose, which never leaves their browser.
+
+It can also open an address and take the picture itself, through `api/capture.js`. That part is built and tested but switched off: the address box appears only when the site is built with both keys below.
 
 ## Run it here
 
 ```bash
-npm run build
+OUTCRAFT_TRY_ADDRESS=1 npm run build
 npm run serve
 ```
 
-`serve` runs the built site and its functions on http://localhost:4311 with Playwright's Chromium. `npm run dev` has no functions, so there only screenshots work.
+The variable puts the address box in the page without any keys; leave it out to see what visitors see today. `serve` runs the built site and its functions on http://localhost:4311 with Playwright's Chromium. `npm run dev` has no functions, so there only screenshots work.
 
 To take pictures through Cloudflare instead, as the live site will, put both keys below in `.env.local` at the top of the repository and restart `serve`. It prints which browser it uses. Git ignores that file.
 
-## Switch it on
+## Switch the address box on
 
-Two environment variables in Vercel, for Production only:
+Add two environment variables in Vercel, for Production only, and deploy again:
 
 | Name | Value |
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | The account's ID |
 | `CLOUDFLARE_BROWSER_TOKEN` | A custom API token with one permission: Browser Run, Edit |
 
-Then add one rate-limit rule in the Vercel firewall for `/api/capture`: a fixed window of 10 minutes, 4 requests, counted by IP, answering 429. Remove either variable to switch it off; the page then asks for a screenshot.
+Then add one rate-limit rule in the Vercel firewall for `/api/capture`: a fixed window of 10 minutes, 4 requests, counted by IP, answering 429. To switch it off, remove either variable and deploy again.
 
 ## Cost
 
