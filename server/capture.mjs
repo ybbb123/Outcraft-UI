@@ -39,7 +39,9 @@ export async function connectBrowser(env = process.env) {
         headers: { Authorization: `Bearer ${env.CLOUDFLARE_BROWSER_TOKEN}` },
       });
     } catch (fault) {
-      if (/429/.test(String(fault?.message ?? fault))) throw full();
+      const said = String(fault?.message ?? fault);
+      if (/\b429\b/.test(said)) throw full();
+      if (/\b40[0134]\b/.test(said)) { console.error("capture: Cloudflare refused the keys. Check both, and the token's Browser Run permission."); throw off(); }
       throw fault;
     }
   }

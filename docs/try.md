@@ -11,6 +11,8 @@ npm run serve
 
 `serve` runs the built site and its functions on http://localhost:4311 with Playwright's Chromium. `npm run dev` has no functions, so there only screenshots work.
 
+To take pictures through Cloudflare instead, as the live site will, put both keys below in `.env.local` at the top of the repository and restart `serve`. It prints which browser it uses. Git ignores that file.
+
 ## Switch it on
 
 Two environment variables in Vercel, for Production only:
@@ -18,13 +20,13 @@ Two environment variables in Vercel, for Production only:
 | Name | Value |
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | The account's ID |
-| `CLOUDFLARE_BROWSER_TOKEN` | An API token with one permission: Browser Run, Edit |
+| `CLOUDFLARE_BROWSER_TOKEN` | A custom API token with one permission: Browser Run, Edit |
 
-Then add one rate-limit rule in the Vercel firewall for `/api/capture`: 4 requests in 10 minutes per IP address. Remove either variable to switch it off; the page then asks for a screenshot.
+Then add one rate-limit rule in the Vercel firewall for `/api/capture`: a fixed window of 10 minutes, 4 requests, counted by IP, answering 429. Remove either variable to switch it off; the page then asks for a screenshot.
 
 ## Cost
 
-$0 on Cloudflare's Workers Free plan, checked in December 2026. It gives 10 minutes of browser time a day, then stops until the next day. It cannot bill. One picture may take 15 seconds, so 40 pictures always fit. Do not move the account to a paid plan without a decision: beyond its included hours, a paid plan charges for use.
+$0 on Cloudflare's Workers Free plan, checked in December 2026. It gives 10 minutes of browser time a day, then stops until the next day (midnight UTC). Cloudflare lists charges for extra use only on its paid plan. One picture may take 15 seconds, so 40 pictures always fit. Do not move the account to a paid plan without a decision: beyond its included hours, a paid plan charges for use.
 
 ## What protects it
 
